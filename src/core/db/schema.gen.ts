@@ -25,11 +25,44 @@ export interface Tables {
     blocked_id: string;
     created_at: string;
   };
+  circle_meets: {
+    id: string;
+    circle_id: string;
+    author_id: string;
+    title: string;
+    place: string;
+    note: string;
+    starts_at: string;
+    created_at: string;
+  };
+  circle_members: {
+    circle_id: string;
+    profile_id: string;
+    joined_at: string;
+  };
+  circle_things: {
+    circle_id: string;
+    thing_id: string;
+    created_at: string;
+  };
+  circles: {
+    id: string;
+    topic_id: string;
+    name: string;
+    line: string;
+    talk_id: string;
+    created_at: string;
+  };
   marks: {
     owner_id: string;
     part: WorldPart;
     from_id: string;
     thing_id: string | null;
+    created_at: string;
+  };
+  meet_people: {
+    meet_id: string;
+    profile_id: string;
     created_at: string;
   };
   messages: {
@@ -153,6 +186,20 @@ export interface Tables {
     name_ru: string;
     sort: number;
   };
+  wave_people: {
+    wave_id: string;
+    profile_id: string;
+    doing: string;
+    made: string;
+    photo: string | null;
+    came_at: string;
+  };
+  waves: {
+    id: string;
+    circle_id: string | null;
+    starts_at: string;
+    ends_at: string;
+  };
   worlds: {
     id: string;
     a: string;
@@ -176,7 +223,12 @@ export interface Tables {
 export interface Optional {
   accounts: 'locale' | 'age_ok_at' | 'rules_ok_at' | 'immune' | 'notify_at' | 'timezone' | 'settings';
   blocks: 'owner_id' | 'created_at';
+  circle_meets: 'id' | 'author_id' | 'note' | 'created_at';
+  circle_members: 'joined_at';
+  circle_things: 'created_at';
+  circles: 'id' | 'name' | 'line' | 'created_at';
   marks: 'owner_id' | 'thing_id' | 'created_at';
+  meet_people: 'profile_id' | 'created_at';
   messages: 'id' | 'author_id' | 'kind' | 'body' | 'file' | 'ref_id' | 'created_at' | 'edited_at' | 'gone_at';
   moderators: never;
   notices: 'id' | 'from_id' | 'thing_id' | 'data' | 'created_at' | 'seen_at';
@@ -191,6 +243,8 @@ export interface Optional {
   thing_topics: never;
   things: 'id' | 'author_id' | 'kind' | 'state' | 'want' | 'craft' | 'body' | 'how' | 'tools' | 'question' | 'from_thing_id' | 'poster' | 'created_at' | 'live_at';
   topics: 'sort';
+  wave_people: 'profile_id' | 'doing' | 'made' | 'photo' | 'came_at';
+  waves: 'id' | 'circle_id' | 'starts_at';
   worlds: 'a' | 'b' | 'edge' | 'name' | 'fx' | 'font' | 'tex' | 'shape' | 'motif' | 'move' | 'extra' | 'sound_thing_id' | 'poster_path' | 'updated_at';
 }
 
@@ -206,10 +260,35 @@ export const SCHEMA: { [T in keyof Tables]: { key: (keyof Tables[T] & string)[];
     columns: ['owner_id', 'blocked_id', 'created_at'],
     defaults: { owner_id: 'me', created_at: 'now' },
   },
+  circle_meets: {
+    key: ['id'],
+    columns: ['id', 'circle_id', 'author_id', 'title', 'place', 'note', 'starts_at', 'created_at'],
+    defaults: { id: 'uuid', author_id: 'me', note: { value: "" }, created_at: 'now' },
+  },
+  circle_members: {
+    key: ['circle_id', 'profile_id'],
+    columns: ['circle_id', 'profile_id', 'joined_at'],
+    defaults: { joined_at: 'now' },
+  },
+  circle_things: {
+    key: ['circle_id', 'thing_id'],
+    columns: ['circle_id', 'thing_id', 'created_at'],
+    defaults: { created_at: 'now' },
+  },
+  circles: {
+    key: ['id'],
+    columns: ['id', 'topic_id', 'name', 'line', 'talk_id', 'created_at'],
+    defaults: { id: 'uuid', name: { value: "" }, line: { value: "" }, created_at: 'now' },
+  },
   marks: {
     key: ['owner_id', 'part'],
     columns: ['owner_id', 'part', 'from_id', 'thing_id', 'created_at'],
     defaults: { owner_id: 'me', created_at: 'now' },
+  },
+  meet_people: {
+    key: ['meet_id', 'profile_id'],
+    columns: ['meet_id', 'profile_id', 'created_at'],
+    defaults: { profile_id: 'me', created_at: 'now' },
   },
   messages: {
     key: ['id'],
@@ -280,6 +359,16 @@ export const SCHEMA: { [T in keyof Tables]: { key: (keyof Tables[T] & string)[];
     key: ['id'],
     columns: ['id', 'name_uk', 'name_ru', 'sort'],
     defaults: { sort: { value: 0 } },
+  },
+  wave_people: {
+    key: ['wave_id', 'profile_id'],
+    columns: ['wave_id', 'profile_id', 'doing', 'made', 'photo', 'came_at'],
+    defaults: { profile_id: 'me', doing: { value: "" }, made: { value: "" }, came_at: 'now' },
+  },
+  waves: {
+    key: ['id'],
+    columns: ['id', 'circle_id', 'starts_at', 'ends_at'],
+    defaults: { id: 'uuid', starts_at: 'now' },
   },
   worlds: {
     key: ['id'],
