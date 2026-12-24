@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { db } from '@/core/data/client';
 import { files as store, useFile } from '@/core/data/files';
@@ -8,6 +8,7 @@ import { useAct, useProfile, useRow, useRows } from '@/core/data/query';
 import type { NewRow, Row } from '@/core/db/types';
 import { useTheme } from '@/core/design/theme';
 import { words } from '@/core/i18n';
+import { Slot } from '@/core/slots';
 import { BubbleThing, Buddy, Choice, Clear, FeedThing, Field, Gel, Glass, Icon, IconButton, Loading, Press, Screen, T, TapeThing, Toggle, say, type ThingFile } from '@/core/ui';
 import { pickSound, soundFile, type PickedSound } from '@/features/music';
 import { LabelPicker, saveLabels, type Label } from '@/features/safety';
@@ -48,6 +49,8 @@ function Form({ old, files, on, warn, kind: first }: { old: Row<'things'> | null
   const ratio = shots[0]?.photo ? shots[0].photo.width / shots[0].photo.height : shots[0]?.row?.width && shots[0].row.height ? shots[0].row.width / shots[0].row.height : 1, show: Show = look ?? (ratio > 0.8 && ratio < 1.25 ? 'print' : 'raw');
   const lack = !v.title.trim() ? t.needTitle : v.kind === 'sound' && !audio ? t.needAudio : v.kind === 'sound' && !own ? t.needOwn : !shots.length && !audio && !v.body.trim() ? t.needBody : null;
 
+  // Поля других направлений пишут своё сами, когда у вещи уже есть id.
+  const extra = useRef(new Map<string, (thing: string) => Promise<void>>()), later = useCallback((key: string, fn: ((thing: string) => Promise<void>) | null) => { if (fn) extra.current.set(key, fn); else extra.current.delete(key); }, []);
   /** Если связь пропала посередине, повтор продолжит с того же места: вещь и дошедшие файлы не двоятся. */
   const persist = async () => {
     const row = { ...v, title: v.title.trim(), craft: v.craft.trim(), body: v.body.trim(), question: v.want === 'show' ? '' : v.question.trim(), how: v.how.trim(), tools: v.tools.trim(), poster: v.kind === 'idea' && v.want === 'give' ? 'idea' : (tags[0] ?? 'calm') } satisfies Partial<NewRow<'things'>>;
@@ -66,6 +69,7 @@ function Form({ old, files, on, warn, kind: first }: { old: Row<'things'> | null
       else if (!done.current.has(s.key)) { await db.insert('thing_files', { thing_id, sort, label, meta, ...(await uploadPhoto(s.photo!)) }); done.current.add(s.key); }
     }
     if (fresh && !done.current.has(fresh.file.uri)) { await soundFile(thing_id, fresh, (fresh.file.name ?? '').replace(/\.[^.]+$/, '').slice(0, 60)); done.current.add(fresh.file.uri); }
+    for (const fn of extra.current.values()) await fn(thing_id);
     return thing_id;
   };
   const go = useAct(async (out: boolean) => { const id = await persist(); if (out && !live) await db.rpc('publish', { thing: id }); return { id, out }; }, ({ id, out }) => { say(live ? t.saved : out ? t.out : t.kept); if (out || live) { if (live && router.canGoBack()) router.back(); else router.replace(`/thing/${id}`); } else router.replace('/me'); });
@@ -95,6 +99,7 @@ function Form({ old, files, on, warn, kind: first }: { old: Row<'things'> | null
       </Glass>
       <Glass style={{ gap: 10 }}><T look="title">{t.topics}</T><T look="soft">{t.topicsHint}</T><Tags value={tags} options={topics.list} onChange={setTags} /></Glass>
       {more || v.kind === 'idea' ? <Glass style={{ gap: 12 }}><T look="title">{t.want}</T><Choice label={t.want} value={v.want} options={[...wants]} onChange={(want) => set({ want })} />{v.want === 'look' || v.want === 'together' ? <Field label={t.question} hint={t.questionHint} value={v.question} maxLength={200} onChangeText={(question) => set({ question })} /> : null}</Glass> : null}
+      <Slot name="make.fields" props={{ thing: old, kind: v.kind, more, save: later }} />
       {more ? <Glass><LabelPicker value={labels} onChange={setLabels} /></Glass> : null}
       {more ? <Glass style={{ gap: 12 }}><Field label={t.how} value={v.how} maxLength={2000} multiline onChangeText={(how) => set({ how })} /><Field label={t.tools} hint={t.toolsHint} value={v.tools} maxLength={400} multiline onChangeText={(tools) => set({ tools })} /></Glass> : <Clear title={t.extra} onPress={() => setMore(true)} />}
       {old ? <Clear danger icon="trash" title={sure ? t.delSure : t.del} busy={del.busy} onPress={() => (sure ? del.run() : setSure(true))} /> : null}

@@ -11,6 +11,10 @@ export interface Slots {
   'thing.sections': { thing: Row<'things'>; files: Row<'thing_files'>[] };
   /** Меню вещи: пожаловаться, скрыть. */
   'thing.menu': { thing: Row<'things'>; close: () => void };
+  /** Поля в «Положить». save: что записать, когда вещь уже сохранена; повтор с тем же id заменяет прежнее, null убирает. Может вызваться дважды при плохой связи, поэтому запись не должна двоить. */
+  'make.fields': { thing: Row<'things'> | null; kind: Row<'things'>['kind']; /** Человек раскрыл «Ещё»: всё необязательное показывай только тогда. */ more: boolean; save: (id: string, fn: ((thing: string) => Promise<void>) | null) => void };
+  /** Кнопки в карточке чужого мира, под «Взять след». */
+  'world.actions': { profile: Row<'profiles'> };
   /** Блоки в чужом мире и меню человека. */
   'world.sections': { profile: Row<'profiles'> };
   'world.menu': { profile: Row<'profiles'>; close: () => void };

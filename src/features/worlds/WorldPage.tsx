@@ -33,6 +33,7 @@ export function WorldPage() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><Buddy color={world.edge} size={72} /><View style={{ flex: 1 }}><T look="face" size={24 * c.face.size}>{world.name || p.name}</T><T look="soft">{[p.focus, p.city].filter(Boolean).join(', ')}</T></View><Motif world={world} size={34} color={c.dark ? world.a : undefined} /></View>
         {p.can || p.near ? <View style={{ flexDirection: 'row', gap: 12 }}>{([['can', p.can], ['near', p.near]] as const).map(([k, v]) => v ? <View key={k} style={{ flex: 1 }}><T look="small">{t[k]}</T><T>{v}</T></View> : null)}</View> : null}
         {mine ? <Clear title={t.edit} icon="edit" onPress={() => router.push('/settings/world')} /> : p.status === 'member' ? <TakeMark author={p.id} /> : null}
+        {mine ? null : <Slot name="world.actions" props={{ profile: p }} />}
       </Glass>
       {list.length ? <View style={{ flexDirection: 'row', gap: 8 }}>{[0, 1].map((n) => <View key={n} style={{ flex: 1, gap: 8 }}>{list.filter((_, i) => i % 2 === n).map((x, i) => <Animated.View key={x.id} entering={c.calm ? undefined : FadeInDown.delay(160 + (i * 2 + n) * 60).springify().damping(16)}><Tile thing={x} height={(i + n) % 2 ? 186 : 212} /></Animated.View>)}</View>)}</View>
         : things.isPending ? <Loading /> : <Empty title={t.none} text={t.noneText} />}
