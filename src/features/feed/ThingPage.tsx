@@ -39,10 +39,8 @@ function Shown({ thing }: { thing: NonNullable<ReturnType<typeof useRow<'things'
       <View style={{ minHeight: player ? 0 : 300, alignItems: 'center', justifyContent: 'center', paddingVertical: 12 }}>
         {player ? <Slot name="thing.body" props={body} only /> : near && shown ? <Look key={shown.id} file={shown} alt={thing.title} width={width - 24} max={520} points={points} point={point} onPoint={my?.status === 'member' ? (p) => { setPoint(p); setFocus((n) => n + 1); } : undefined} /> : <ThingArt thing={thing} files={shown ? [shown] : files} width={width * 0.78} max={400} />}
       </View>
-      {!player && shown ? <Glass style={{ gap: 10 }}>
-        {pictures.length > 1 ? <Choice label={t.step} value={shown.id} options={pictures.map((x, i) => ({ id: x.id, name: x.label || t.stepN(i + 1) }))} onChange={setStep} /> : null}
-        <Clear title={near ? t.shelf : t.look} onPress={() => setNear(!near)} />{near && my?.status === 'member' ? <T look="small">{t.hint}</T> : null}
-      </Glass> : null}
+      {!player && shown && pictures.length > 1 ? <Glass><Choice label={t.step} value={shown.id} options={pictures.map((x, i) => ({ id: x.id, name: x.label || t.stepN(i + 1) }))} onChange={setStep} /></Glass> : null}
+      {!player && shown ? <Clear title={near ? (my?.status === 'member' ? t.hint : t.shelf) : t.look} label={near ? t.shelf : t.look} icon={near ? 'close' : undefined} onPress={() => setNear(!near)} /> : null}
       <Glass style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}><Author thing={thing} /></View>{keep.can && !mine ? <IconButton name="save" label={f.save} on={keep.saved} onPress={() => { if (!keep.saved) say(f.saved); keep.run(); }} /> : null}</View>
         {thing.body ? <T look="face" size={thing.body.length > 90 ? 20 : undefined}>{thing.body}</T> : null}

@@ -7,8 +7,9 @@ import { db } from '@/core/data/client';
 import { files as store, useFile } from '@/core/data/files';
 import { useAct, useProfile, useRow, useRows } from '@/core/data/query';
 import type { NewRow, Row } from '@/core/db/types';
+import { useTheme } from '@/core/design/theme';
 import { words } from '@/core/i18n';
-import { Choice, Clear, Empty, Field, Gel, Glass, IconButton, Loading, Screen, T, Toggle, say, type ThingFile } from '@/core/ui';
+import { Choice, Clear, Empty, Field, Gel, Glass, IconButton, Loading, Press, Screen, T, Toggle, say, type ThingFile } from '@/core/ui';
 import { pickPhotos, uploadPhoto, type Photo } from './photo';
 import { useTopics } from './use';
 
@@ -86,11 +87,16 @@ function Form({ old, files, on, kind: first }: { old: Row<'things'> | null; file
         <Field label={v.kind === 'idea' ? t.bodyIdea : v.kind === 'meet' ? t.bodyMeet : t.body} value={v.body} maxLength={600} multiline onChangeText={(body) => set({ body })} />
         <Field label={t.craft} placeholder={t.craftHint} value={v.craft} maxLength={40} onChangeText={(craft) => set({ craft })} />
       </Glass>
-      <Glass style={{ gap: 10 }}><T look="title">{t.topics}</T><T look="soft">{t.topicsHint}</T>{topics.list.map((x) => <Toggle key={x.id} title={x.name} value={tags.includes(x.id)} onChange={(yes) => setTags((s) => (yes ? [...s, x.id] : s.filter((y) => y !== x.id)))} />)}</Glass>
+      <Glass style={{ gap: 10 }}><T look="title">{t.topics}</T><T look="soft">{t.topicsHint}</T><Tags value={tags} options={topics.list} onChange={setTags} /></Glass>
       <Glass style={{ gap: 12 }}><T look="title">{t.want}</T><Choice label={t.want} value={v.want} options={[...wants]} onChange={(want) => set({ want })} />{v.want === 'look' || v.want === 'together' ? <Field label={t.question} hint={t.questionHint} value={v.question} maxLength={200} onChangeText={(question) => set({ question })} /> : null}</Glass>
       {more ? <Glass style={{ gap: 12 }}><Field label={t.how} value={v.how} maxLength={2000} multiline onChangeText={(how) => set({ how })} /><Field label={t.tools} hint={t.toolsHint} value={v.tools} maxLength={400} multiline onChangeText={(tools) => set({ tools })} /></Glass> : <Clear title={t.more} onPress={() => setMore(true)} />}
       {old ? <Clear danger icon="trash" title={sure ? t.delSure : t.del} busy={del.busy} onPress={() => (sure ? del.run() : setSure(true))} /> : null}
     </Screen>
   );
+}
+/** Несколько тем сразу. */
+function Tags({ value, options, onChange }: { value: string[]; options: { id: string; name: string }[]; onChange: (v: string[]) => void }) {
+  const c = useTheme();
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{options.map((o) => { const on = value.includes(o.id); return <Press key={o.id} accessibilityRole="checkbox" aria-checked={on} label={o.name} onPress={() => onChange(on ? value.filter((x) => x !== o.id) : [...value, o.id])} style={{ minHeight: 46, justifyContent: 'center', paddingHorizontal: 16, borderRadius: Math.min(23, c.radius), backgroundColor: on ? c.chip : c.field, borderWidth: 1, borderColor: on ? c.chip : c.line }}><T look="bold" size={15} color={on ? c.on : c.ink}>{o.name}</T></Press>; })}</View>;
 }
 function Thumb({ shot }: { shot: Shot }) { const own = useFile('things', shot.row?.thumb_path ?? shot.row?.path); return <Image source={shot.photo ? { uri: shot.photo.uri } : own} contentFit="cover" accessible={false} style={{ width: 64, height: 64, borderRadius: 10 }} />; }

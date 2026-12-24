@@ -1,6 +1,7 @@
 import { fillSlot } from '@/core/slots';
 import { LessMenu } from './Less';
 import { KinBlock } from './Kin';
+import './pick';
 import { Shelf } from './Shelf';
 import { MarksSync } from './use';
 

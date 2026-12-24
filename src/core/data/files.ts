@@ -6,6 +6,7 @@ import { uuid } from '../db/local';
 import { DbError } from '../db/types';
 import { ASSETS, type AssetName } from './assets.gen';
 import { bytes, localGet, localPut } from './blobs';
+import { clean } from './clean';
 import { supabase } from './client';
 import { useSession } from './who';
 
@@ -17,13 +18,14 @@ const extOf = (f: Picked) => (/\.([a-z0-9]{1,5})$/i.exec(f.name ?? '')?.[1] ?? E
 export const assetOf = (path: string) => (path.startsWith('asset:') ? (ASSETS[path.slice(6) as AssetName] ?? null) : null);
 
 export const files = {
-  /** Загрузить оригинал. Возвращает путь, который кладут в базу. */
+  /** Загрузить оригинал без места съёмки. Возвращает путь, который кладут в базу. */
   async put(bucket: Bucket, file: Picked): Promise<string> {
     const me = useSession.getState().id; if (!me) throw new DbError('signed_out');
     if ((file.bytes ?? 0) > LIMITS.upload) throw new DbError('too_big');
     const name = `${uuid()}.${extOf(file)}`;
-    if (!supabase) return `local:${await localPut(name, file.uri)}`;
-    const body = await bytes(file.uri); if (body.byteLength > LIMITS.upload) throw new DbError('too_big');
+    const raw = new Uint8Array(await bytes(file.uri)); if (raw.byteLength > LIMITS.upload) throw new DbError('too_big');
+    const body = clean(raw) as Uint8Array<ArrayBuffer>;
+    if (!supabase) return `local:${await localPut(name, body, file.type)}`;
     const path = `${me}/${name}`, { error } = await supabase.storage.from(bucket).upload(path, body, { contentType: file.type ?? undefined });
     if (error) throw new DbError(/network|fetch/i.test(error.message) ? 'offline' : 'other', error.message);
     return path;

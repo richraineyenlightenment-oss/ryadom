@@ -15,6 +15,9 @@ describe('таблицы', () => {
   it('у каждой таблицы включён RLS', async () => {
     expect(await t.admin("select relname from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r','p') and not relrowsecurity")).toEqual([]);
   });
+  it('серверу открыта каждая таблица: сами права не появятся', async () => {
+    expect(await t.admin("select relname from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r','p') and not has_table_privilege('service_role', oid, 'select, insert')")).toEqual([]);
+  });
   it('у security definer закреплён search_path', async () => {
     expect(await t.admin("select proname from pg_proc where pronamespace in ('public'::regnamespace, 'private'::regnamespace) and prosecdef and not coalesce(array_to_string(proconfig, ','), '') like '%search_path=%'")).toEqual([]);
   });

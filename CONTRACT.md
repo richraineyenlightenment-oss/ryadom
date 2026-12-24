@@ -14,7 +14,7 @@ npm run build:web      # собрать веб (без сети: EXPO_OFFLINE=1)
 npm run look           # снять все экраны и поймать ошибки; npm run look -- /talks --as=none --skin=lack
 ```
 
-Сдать: `git fetch && git merge origin/main`, проверки зелёные, `git push -u origin feature/<направление>`, затем сообщить треду «Построить основу приложения для запуска». Он сливает в main. Каждую ветку GitHub проверяет сам, красную не сливаем. Сдавай частями: первый рабочий кусок раньше, чем всё целиком.
+Сдать: `git fetch && git merge origin/main`, проверки зелёные, `git push -u origin <своя ветка>` (`feature/…` или `claude/…`), затем сообщить треду «Построить основу приложения для запуска». Он сливает в main. Каждую ветку GitHub проверяет сам, красную не сливаем. Сдавай частями: первый рабочий кусок раньше, чем всё целиком.
 
 **Личные фото и бит в репозиторий не попадают**: Микита выбрал «только код». Они лежат в `assets/personal`, git их не видит. Снимки экранов с ними тоже не коммитим.
 
@@ -55,7 +55,7 @@ const send = useAct(() => db.insert('replies', { thing_id: id, body }));   // se
 - Ошибка всегда `DbError` с коротким `code`. `useAct` показывает её словами из `core/i18n.ts` и не даёт нажать дважды.
 - Типы таблиц собираются из миграций: поменял SQL, запусти `npm run db:types`. `schema.gen.ts` руками не правят; при конфликте собирают заново.
 
-**Своя таблица.** Включить RLS. В Supabase новая таблица по умолчанию открыта всем ролям, поэтому сразу `revoke all on public.x from anon, authenticated;`, затем выдать нужное, лучше по столбцам. Функции с `security definer`: `set search_path = ''`, полные имена, `revoke … from public, anon`. Общие тесты это проверяют. Свои правила проверяешь в `supabase/tests/<направление>.test.ts`: кто видит, кто не видит, кто не может подделать. Помощник `testDb()` в `harness.ts`.
+**Своя таблица.** Включить RLS. В нашем проекте Supabase новая таблица закрыта для всех ролей, и `grant … on all tables` из core на неё не действует. Поэтому в той же миграции: `revoke all on public.x from anon, authenticated;` (на случай другого проекта), нужные права для `authenticated`, лучше по столбцам, и `grant all on public.x to service_role;`. Функции с `security definer`: `set search_path = ''`, полные имена, `revoke … from public, anon`. Общие тесты это проверяют. Свои правила проверяешь в `supabase/tests/<направление>.test.ts`: кто видит, кто не видит, кто не может подделать. Помощник `testDb()` в `harness.ts`.
 
 **Готовые проверки в SQL** (схема `private`): `is_member()`, `is_moderator()`, `blocked(id)`, `owns_thing(id)`, `sees_thing(id)`, `in_talk(id)`, `may_write(talk)`, `own_path(path)`, `notify(кому, повод, от кого, вещь, данные)`. Блокировку проверяй везде, где встречаются двое.
 
@@ -65,6 +65,7 @@ const send = useAct(() => db.insert('replies', { thing_id: id, body }));   // se
 declare module '@/core/db/types' { interface Rpcs { today: { args: { day: string }; result: string[] } } }
 localRpc('today', async ({ day }, { db, me }) => […]);      // из '@/core/db/local'
 afterInsert('replies', (row, { db }) => …);                  // замена триггера
+localHide('messages', (row, { rows, me }) => …);             // замена политики: true значит не отдавать
 ```
 
 **Примеры** для показа: `src/features/<x>/seed.ts` возвращает `Data`, строка в `seeds.ts`. Собирай через `row()` и `uid()` из `core/data/seed.ts`; тест сверит их с настоящей базой. Память с примерами сбрасывается сама, когда примеры меняются.
