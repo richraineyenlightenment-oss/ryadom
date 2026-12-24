@@ -1,8 +1,8 @@
-// Единственное место с именем и адресами. Имя ещё не выбрано: Микита и Матвей придумывают сами.
+// Единственное место с именем и адресами. Имя придумали Микита и Матвей 24.12.2026.
 export const APP = {
-  name: 'project C(reativity)',
+  name: 'project Coherence',
   /** Коротко, для иконки и заголовков. */
-  short: 'project C',
+  short: 'Coherence',
   scheme: 'projectc',
   /** Адрес миров по ссылке. Пустой, пока нет домена. */
   site: process.env.EXPO_PUBLIC_SITE ?? '',

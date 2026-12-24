@@ -1,4 +1,4 @@
-// Название на входе. Собирается «project / Creativity», потом буквы после C разбегаются, и каждая становится чьей-то вещью. Из C вырастают новые.
+// Название на входе. Собирается «project / Coherence», потом буквы после C разбегаются, и каждая становится чьей-то вещью. Из C вырастают новые.
 import { useFonts } from 'expo-font';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
@@ -42,7 +42,7 @@ export function Mark({ width, low, calm, seats, bloom }: Props) {
   }, [calm]);
 
   return (
-    <Pressable accessibilityRole="header" accessibilityLabel="project Creativity" onPress={() => skip.current()} style={{ width, height: high + big, alignSelf: 'center' }}>
+    <Pressable accessibilityRole="header" accessibilityLabel="project Coherence" onPress={() => skip.current()} style={{ width, height: high + big, alignSelf: 'center' }}>
       <View pointerEvents="none" style={{ position: 'absolute', inset: 0 }}>
         {TOP.map((c, i) => <Stand key={i} x={up.at[i]} y={high / 2} calm={calm} look={top[i]}><Sign char={c} look={top[i]} size={up.size} /></Stand>)}
         {LOW.map((c, i) => i ? <Runner key={i} i={i} x={down.at[i]} y={high + big / 2} from={down.at[0]} run={runs?.[i - 1] ?? null} born={born}><Pop look={word[i]} calm={calm}><Sign char={c} look={word[i]} size={down.size} /></Pop></Runner> : null)}

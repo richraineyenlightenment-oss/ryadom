@@ -8,5 +8,5 @@ it('название целиком помещается на любом экр�
     expect(size).toBeGreaterThan(26);
   }
 });
-it('самые широкие буквы тоже помещаются', () => { FACES.forEach((_, face) => { const { at, size } = lay(LOW, LOW.map(() => ({ face, fill: 'ink' })), 288, 90); expect(at[9] + (wide('y', face) * size) / 2).toBeLessThanOrEqual(288.01); }); });
+it('самые широкие буквы тоже помещаются', () => { FACES.forEach((_, face) => { const { at, size } = lay(LOW, LOW.map(() => ({ face, fill: 'ink' })), 288, 90); expect(at[LOW.length - 1] + (wide('e', face) * size) / 2).toBeLessThanOrEqual(288.01); }); });
 it('ширина известна для каждой буквы названия', () => { for (const [i] of FACES.entries()) for (const c of [...TOP, ...LOW]) expect(wide(c, i)).toBeGreaterThan(0.1); });

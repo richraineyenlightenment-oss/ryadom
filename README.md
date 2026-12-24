@@ -1,4 +1,4 @@
-# project C(reativity)
+# project Coherence
 
 Приложение для тех, кто делает сам. Имя рабочее.
 
