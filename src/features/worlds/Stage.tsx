@@ -36,7 +36,7 @@ export function Stage({ scenes, rule, onScene, corners, children, under = 0, own
   const top = ins.top + 64, end = H - foot - ins.bottom - dock - under, mid = top + (end - top) * 0.43, line = useMemo(() => lay(chars, worn, W - 40, MOST), [chars, worn, W]), text = mid + HIGH / 2 + 8;
   const live = useRef({ line, n: chars.length, mid, top, end, W, own }); useEffect(() => { live.current = { line, n: chars.length, mid, top, end, W, own }; });
   const seats = useCallback(() => { const { mid: m, top: a, end: b, W: w } = live.current, high = m - HIGH / 2 - a, gap = Math.max(40, b - m - HIGH / 2 - 64); return [...ABOVE.map(([x, y]) => ({ x: x * w, y: a + y * high })), ...BELOW.map(([x, y]) => ({ x: x * w, y: m + HIGH / 2 + 64 + y * gap }))]; }, []);
-  const show = useCallback((at: { x: number; y: number; delay: number }[], kind: Kind) => setFinds((was) => [...was.slice(-9), ...at.map((s, i) => { const mine = live.current.own; return bloom(s.x, s.y, s.delay, kind, mine?.length ? mine[(i + was.length) % mine.length] : undefined); })]), []);
+  const shown = useRef<Record<string, number>>({}), show = useCallback((at: { x: number; y: number; delay: number }[], kind: Kind, thing?: Row<'things'>) => setFinds((was) => [...was.slice(-9), ...at.map((s, i) => { return bloom(s.x, s.y, s.delay, kind, thing); })]), []);
   /** Буква i бежит на место s. */
   const run = (i: number, s: { x: number; y: number }, late: number): Run => { const { line: l, mid: m } = live.current, dx = s.x - 20 - l.at[i], dy = s.y - m, long = Math.hypot(dx, dy) || 1, bend = Math.random() < 0.5 ? -46 : 46; return { dx, dy, bx: (-dy / long) * bend, by: (dx / long) * bend, turn: (Math.random() - 0.5) * 300, late, time: 820 + Math.random() * 260 }; };
 
@@ -66,8 +66,10 @@ export function Stage({ scenes, rule, onScene, corners, children, under = 0, own
   useEffect(() => {
     if (many || calm || !here || rule === 'breath') return; const later: ReturnType<typeof setTimeout>[] = [];
     const go = () => {
-      const { n: size } = live.current, i = (Math.random() * size) | 0, s = shuffle(seats())[0], r = run(i, s, 0); if (own && !own.length) return;
-      setRuns(Array.from({ length: size }, (_, k) => (k === i ? r : null))); show([{ ...s, delay: r.time * 0.6 }], scene.kind);
+      const { n: size } = live.current, i = (Math.random() * size) | 0, s = shuffle(seats())[0], r = run(i, s, 0), now = Date.now(), mine = [...(live.current.own ?? [])].sort((x, y) => (shown.current[x.id] ?? 0) - (shown.current[y.id] ?? 0)).find((x) => now - (shown.current[x.id] ?? 0) > 8600);
+      // Своя вещь на экране одна: пока она не ушла, второй раз не вылетает.
+      if (own) { if (!mine) return; shown.current = { ...shown.current, [mine.id]: now }; }
+      setRuns(Array.from({ length: size }, (_, k) => (k === i ? r : null))); show([{ ...s, delay: r.time * 0.6 }], scene.kind, mine);
       later.push(setTimeout(() => { setRuns([]); setBorn((b) => Array.from({ length: size }, (_, k) => (b[k] ?? 0) + (k === i ? 1 : 0))); }, r.time + 260));
     };
     const first = setTimeout(go, 1300), id = setInterval(go, 2700); return () => { clearInterval(id); clearTimeout(first); later.forEach(clearTimeout); setRuns([]); };

@@ -60,3 +60,39 @@ export function pair(a: Ring, b: Ring): Ring {
 }
 /** Где человек последний раз нажал: отсюда набухает комок, если кнопка обычная. */
 export const touch = { x: 40, y: 60 };
+
+/** Ход покадровой съёмки: поза постоит и быстро перетекает в следующую. Рывка нет, но видно, что лепили руками. */
+export function pose(p: number, steps: number) { 'worklet'; if (p <= 0 || p >= 1) return p; const k = p * steps, f = k - Math.floor(k), g = Math.max(0, (f - 0.3) / 0.7); return (Math.floor(k) + g * g * (3 - 2 * g)) / steps; }
+/** Помять: в каждой позе бугры чуть другие, как следы пальцев. */
+export function dint(r: Ring, high: number, seed: number): Ring {
+  'worklet';
+  const n = r.length / 2, out: Ring = []; let cx = 0, cy = 0; for (let i = 0; i < n; i++) { cx += r[i * 2] / n; cy += r[i * 2 + 1] / n; }
+  for (let i = 0; i < n; i++) { const dx = r[i * 2] - cx, dy = r[i * 2 + 1] - cy, long = Math.sqrt(dx * dx + dy * dy) || 1, a = (i / n) * Math.PI * 2, v = high * (0.6 * Math.sin(a * 7 + seed * 3.1) + 0.4 * Math.sin(a * 11 - seed * 5.3)); out.push(r[i * 2] + (dx / long) * v, r[i * 2 + 1] + (dy / long) * v); }
+  return out;
+}
+/** Повернуть вокруг стоячей оси и скрутить: верх уходит вперёд низа, как у вещи, которую вертят в пальцах. */
+export function twist(r: Ring, cx: number, cy: number, turn: number, wring: number, half: number): Ring {
+  'worklet';
+  const out: Ring = []; for (let i = 0; i < r.length; i += 2) { const y = r[i + 1] - cy, a = turn + (wring * y) / half; out.push(cx + (r[i] - cx) * Math.cos(a) + Math.sin(a) * half * 0.16, r[i + 1]); } return out;
+}
+/** Валик длиной w и толщиной 2r. bend: прогиб середины. Обход как у осколка: слева по верху и назад по низу. */
+export function roll(x: number, y: number, w: number, r: number, bend: number, wave: number, n = 40): Ring {
+  const out: Ring = [], side = n / 2; for (let i = 0; i < n; i++) { const back = i >= side, s = back ? 1 - (i - side) / (side - 1) : i / (side - 1), end = Math.min(1, Math.min(s, 1 - s) * 7), t = r * (0.25 + 0.75 * Math.sqrt(end)); out.push(x + (s - 0.5) * w, y + bend * (1 - 4 * (s - 0.5) ** 2) + Math.sin(s * Math.PI * 3 + wave) * r * 0.5 + (back ? t : -t)); } return out;
+}
+/** Жгут: откуда смотрит, как закручен, насколько виляет, какой длины и когда вылезает. */
+export interface Rope { x: number; y: number; head: number; curl: number; wig: number; long: number; late: number; seed: number }
+/** Жгуты одной линией. grow: 0 в точке, 1 во всю длину. live: шевеление. */
+export function ropes(all: readonly Rope[], grow: number, live: number): string {
+  'worklet';
+  const f = (v: number) => Math.round(v * 10) / 10; let d = '';
+  for (const o of all) {
+    const g = ease(grow * (1 + o.late) - o.late); if (g < 0.02) continue; const m = 11, step = (o.long * g) / m; let a = o.head - o.curl * 0.6 * (1 - g), x = o.x, y = o.y; d += `M${f(x)} ${f(y)}`;
+    for (let j = 1; j <= m; j++) { a += (o.curl * (0.35 + 0.65 * g) * j) / (m * 3) + o.wig * Math.sin(j * 1.25 + o.seed + live); const nx = x + Math.cos(a) * step, ny = y + Math.sin(a) * step; d += `Q${f(x)} ${f(y)} ${f((x + nx) / 2)} ${f((y + ny) / 2)}`; x = nx; y = ny; }
+    d += `L${f(x)} ${f(y)}`;
+  }
+  return d;
+}
+/** Клубок из точки: жгуты во все стороны. */
+export function tangle(x: number, y: number, count: number, long: number, r: () => number = Math.random): Rope[] {
+  const turn = r() * 6; return Array.from({ length: count }, (_, i) => ({ x: x + (r() - 0.5) * 24, y: y + (r() - 0.5) * 16, head: turn + (i / count) * Math.PI * 2 + (r() - 0.5) * 0.7, curl: (r() < 0.5 ? -1 : 1) * (1.2 + r() * 2.6), wig: 0.2 + r() * 0.32, long: long * (0.6 + r() * 0.6), late: r() * 0.7, seed: r() * 6 }));
+}

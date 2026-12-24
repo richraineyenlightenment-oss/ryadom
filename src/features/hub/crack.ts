@@ -31,8 +31,9 @@ export function crack(W: number, top: number, end: number, at: { x: number; y: n
   }
   // Пиксельный край держит высоту ступени, остальные идут прямо от точки к точке. Точек всегда поровну: тесто одно, застывает по-разному.
   const pick = (a: number[], s: number, step: boolean) => { const at = s * (n - 1), i = Math.min(n - 2, Math.floor(at)); return step ? a[Math.round(at)] : a[i] + (a[i + 1] - a[i]) * (at - i); }, all = Array.from({ length: DENSE }, (_, i) => i / (DENSE - 1)), hold = edge === 'pixel';
+  const stair = (i: number) => Math.max(1, Math.min(n - 2, Math.round((Math.floor(i / 2) / (DENSE / 2 - 1)) * (n - 1)))) / (n - 1);
   const rows = hold ? all.map((_, i) => { const k = Math.floor((i + 1) / 2) * (n - 1) / (DENSE / 2); return Math.min(1, k / (n - 1)); }) : all;
-  return { edge, inside: INSIDES[last.inside], y: rows.map((s) => top + (end - top) * s), mid: all.map((s) => pick(mid, s, false)), left: all.map((s, i) => (hold ? pick(left, Math.floor(i / 2) / (DENSE / 2 - 1), true) : pick(left, s, false))), right: all.map((s, i) => (hold ? pick(right, Math.floor(i / 2) / (DENSE / 2 - 1), true) : pick(right, s, false))), from: Math.max(1, Math.min(DENSE - 2, Math.round((from / (n - 1)) * (DENSE - 1)))), round: ROUND[edge], seed: r() * 6 };
+  return { edge, inside: INSIDES[last.inside], y: rows.map((s) => top + (end - top) * s), mid: all.map((s) => pick(mid, s, false)), left: all.map((s, i) => (hold ? pick(left, stair(i), true) : pick(left, s, false))), right: all.map((s, i) => (hold ? pick(right, stair(i), true) : pick(right, s, false))), from: Math.max(1, Math.min(DENSE - 2, Math.round((from / (n - 1)) * (DENSE - 1)))), round: ROUND[edge], seed: r() * 6 };
 }
 /** Контур разлома. run: докуда добежала трещина, open: насколько разошлись края. Расходятся они как тесто: сначала у кнопки, края бугрятся и тянутся, а застывают уже в свой рисунок. */
 export function outline(k: Crack, run: number, open: number, grow = 0): string {
