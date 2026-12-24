@@ -21,7 +21,7 @@ try {
   const hook = () => p.evaluate(() => [...document.querySelectorAll('[role="button"]')].filter((e) => e.getAttribute('aria-label') === 'Зацепило').map((e) => e.getBoundingClientRect()).filter((r) => r.top > 0 && r.bottom < 700).map((r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 }))[0]);
   const h = await hook(); must(h, 'кнопка «Зацепило» на экране'); await p.touchscreen.tap(h.x, h.y); await p.getByText('Автор увидит число, но не имя').waitFor(); console.log('✓ «Зацепило» принято');
   await swipe(320); must(Math.round(await deck()) === n + 1, 'лента листается по одной');
-  for (let k = 0; k < 22; k++) { await finger('touchStart', [{ x: 195, y: 560 }]); for (let j = 1; j <= 6; j++) await finger('touchMove', [{ x: 195, y: 560 - 70 * j }]); await finger('touchEnd', []); await p.waitForTimeout(650); }
+  for (let k = 0; k < 22; k++) { await finger('touchStart', [{ x: 195, y: 470 }]); for (let j = 1; j <= 6; j++) await finger('touchMove', [{ x: 195, y: 470 - 70 * j }]); await finger('touchEnd', []); await p.waitForTimeout(650); }
   const far = Math.round(await deck()); must(far > 16, `лента не кончается: вещь ${far + 1}`); must(await p.getByText('Уже было').first().isVisible(), 'о повторе сказано честно');
   await drag((k) => [{ x: 195, y: 200 + 90 * k }, { x: 195, y: 460 - 90 * k }]); must((await deck()) < 0, 'щипок возвращает к сетке'); must((await tiles()).some((x) => x.top > 0 && x.bottom < 700), 'сетка стоит там, где остановилась лента');
   await p.goto(`${base}/vibe`); await p.getByLabel('Розовый').click(); await p.getByLabel(/^Гриб дышит/).waitFor(); console.log('✓ по вайбу: цвет находит вещь');
