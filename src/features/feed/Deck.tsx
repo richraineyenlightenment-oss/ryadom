@@ -92,7 +92,7 @@ interface PostProps { item: Item; index: number; y: SharedValue<number>; size: {
 function Post(p: PostProps) { return <InWorld world={useWorld(p.item.thing.author_id)} level={0.5} mine><Page {...p} /></InWorld>; }
 function Page({ item: { thing, pick }, index, y, size, active, here }: PostProps) {
   const own = useWorld(thing.author_id), air = useMemo(() => { const [x, y] = airOf([own], true), first = airOf([{ a: own.a, b: own.a, edge: own.a }])[0], lead = first === y ? y : x; return [lead, lead === x ? y : x, lead]; }, [own]);
-  const c = useTheme(), art = thing.poster && thing.poster !== 'calm' ? ASSETS[`posters/${c.id}-${thing.poster}` as AssetName] : undefined, ins = useInsets(), files = useThingFiles(thing.id), dock = useDock((s) => s.height), free = size.h - ins.top - ins.bottom - 70 - SIZE.tabs - dock - 20, sound = files.some((f) => f.kind === 'audio'), seen = useSharedValue(1), step = useSharedValue(1), calm = c.calm;
+  const c = useTheme(), art = thing.poster && thing.poster !== 'calm' ? ASSETS[`posters/${c.id}-${thing.poster}` as AssetName] : undefined, ins = useInsets(), focused = useIsFocused(), files = useThingFiles(thing.id), dock = useDock((s) => s.height), free = size.h - ins.top - ins.bottom - 70 - SIZE.tabs - dock - 20, sound = files.some((f) => f.kind === 'audio'), seen = useSharedValue(1), step = useSharedValue(1), calm = c.calm;
   // Слои едут с разной скоростью: плакат медленнее, вещь быстрее.
   const far = useAnimatedStyle(() => ({ transform: [{ translateY: calm ? 0 : -(index - y.value / size.h) * size.h * 0.2 }] }));
   const near = useAnimatedStyle(() => { const d = calm ? 0 : Math.max(-1, Math.min(1, index - y.value / size.h)); return { transform: [{ translateY: d * 110 }, { rotate: `${d * -8}deg` }, { scale: (1 - Math.abs(d) * 0.16) * seen.value * step.value }] }; });
@@ -102,9 +102,9 @@ function Page({ item: { thing, pick }, index, y, size, active, here }: PostProps
   const measured = (plate: number) => setFit((f) => { const tight = f.free === free ? f.tight : 0; return { free, plate, tight: !open && tight < 3 && free - plate < least ? ((tight + 1) as Tight) : tight }; });
   useEffect(() => setOpen(false), [free, sound]);
   const room = Math.max(0, free - now.plate), body = { thing, files, large: false, room }, text = ins.top + 70 + room - (sound && room >= 190 ? 70 : 0);
-  // Сбой и лес приходят с боков. Широкая вещь чуть отступает, чтобы им было где встать, и возвращается, когда мир ушёл.
-  const fx = useMood((s) => (s.world?.by === thing.author_id ? s.world.fx : null)), [wide, setWide] = useState(0), crowd = active && c.parts.has('bits') && (fx === 'glitch' || fx === 'forest') && (sound || wide > size.w * 0.54);
-  useEffect(() => { if (!active) return; const bottom = size.h - SIZE.tabs - ins.bottom - dock - 10; useDock.setState({ text: crowd && sound ? text - room * 0.08 : text, card: { top: bottom - now.plate, bottom }, thing: thing.id, by: thing.author_id }); return () => useDock.setState({ text: null, card: null, thing: null, by: null }); }, [active, text, size.h, ins.bottom, dock, now.plate, thing.id, thing.author_id, crowd, sound, room]);
+  // Миры приходят с боков. Широкая вещь чуть отступает, чтобы им было где встать, и возвращается, когда мир ушёл.
+  const fx = useMood((s) => (s.world?.by === thing.author_id ? s.world.fx : null)), [wide, setWide] = useState(0), crowd = active && c.parts.has('bits') && !!fx && fx !== 'bare' && (sound || wide > size.w * 0.54);
+  useEffect(() => { if (!active || !focused) return; const bottom = size.h - SIZE.tabs - ins.bottom - dock - 10; useDock.setState({ text: crowd && sound ? text - room * 0.08 : text, card: { top: bottom - now.plate, bottom }, thing: thing.id, by: thing.author_id }); return () => useDock.setState({ text: null, card: null, thing: null, by: null }); }, [active, text, size.h, ins.bottom, dock, now.plate, thing.id, thing.author_id, focused, crowd, sound, room]);
   useEffect(() => { const to = crowd ? (sound ? 0.82 : (size.w * 0.54) / wide) : 1; step.value = calm ? to : withTiming(to, { duration: 520, easing: Easing.bezier(0.22, 0.8, 0.24, 1) }); }, [crowd, sound, wide, size.w, calm, step]);
   return (
     <View style={{ height: size.h, width: size.w, overflow: 'hidden', paddingTop: ins.top + 70, paddingBottom: SIZE.tabs + ins.bottom + dock + 10, paddingHorizontal: 12, gap: 10 }}>

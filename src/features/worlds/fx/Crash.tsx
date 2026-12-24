@@ -12,13 +12,13 @@ import { usePlayer } from '@/features/music/player';
 import { Copy } from './Caught';
 import { Come, useTurn } from './motion';
 import { Fill } from './Piece';
-import { cutAt, type Cut, type Scene } from './scenes';
+import { cutAt, type Cut } from './scenes';
 import { rand, rows } from './shapes';
+import type { Rear, Stage } from './stage';
 
 const RED = '#ff2d4a', CYAN = '#16e0ff', BLACK = '#0b0b0b', HEIGHTS = [4, 6, 8, 12, 16, 22];
 /** Рывок: 0 покой, дальше номер кадра. */
 export const useTear = create<{ n: number }>(() => ({ n: 0 }));
-export interface Stage { W: number; H: number; /** Нижняя кромка: верх панели. */ low: number; top: number; /** Где начинается текст. */ text: number; card: { top: number; bottom: number } | null; k: number; calm: boolean; seed: string; w: World; scenes: Scene[] }
 
 /** Растянутые пиксели: крайний столбик картинки тянется в сторону. */
 function Smear({ cut, x, y, long, t, h, id, world, end }: { cut: Cut; x: number; y: number; long: number; t: number; h: number; id: string; world: World; end: boolean }) {
@@ -104,13 +104,13 @@ function Slice({ i, y, t, children }: { i: number; y: number; t: number; childre
 }
 
 /** Сзади, на плакате: от карточки остался след, как от зависшего окна, а плакат рвётся от краёв к середине. */
-export function CrashBehind({ W, top, text, card, k, calm, seed, w }: Omit<Stage, 'H' | 'low' | 'scenes'>) {
+export function CrashBehind({ W, top, text, card, k, calm, seed, w }: Rear) {
   const { panel, id } = useTheme(), full = k > 0.5, up = top + 62, room = text - up;
   const tears = useMemo(() => { const r = rand(`${seed}p`); return Array.from({ length: full ? 7 : 3 }, (_, i) => { const long = Math.round(W * (0.12 + r() * 0.26)), t = 6 + Math.round(r() * 20); return { left: i % 2 > 0, y: Math.round(up + ((i + r() * 0.7) / 7) * room), long, t, d: rows(long, t, r) }; }); }, [seed, W, up, room, full]);
   return (
     <>
       {tears.map((b, i) => <Come key={i} way="step" delay={200 + i * 80} calm={calm} style={{ top: b.y, [b.left ? 'left' : 'right']: 0 }}><Svg width={b.long} height={b.t}><Rect width={b.long} height={b.t} fill={BLACK} /><Path d={b.d.dim} fill="#6c6a64" /><Path d={b.d.bright} fill={mix(w.a, '#ffffff', 0.3)} /></Svg></Come>)}
-      {card ? Array.from({ length: full ? 4 : 2 }, (_, i, a = full ? 4 : 2) => a - i).map((i) => <Come key={`${id}${i}`} way="step" delay={500 + i * 110} calm={calm} style={{ left: 12 + i * 2.5, top: card.top - i * 9, width: W - 24, height: 90, borderRadius: 24, backgroundColor: panel[0].slice(0, 7), boxShadow: '0 0 0 1.2px #0b0b0b55' }}>{null}</Come>) : null}
+      {card ? Array.from({ length: full ? 4 : 2 }, (_, i, a = full ? 4 : 2) => a - i).map((i) => <Come key={`${id}${i}`} way="step" delay={500 + i * 110} calm={calm} style={{ left: 12 + i * 2.5, top: card.top - i * 9, width: W - 24, height: card.bottom - card.top, borderRadius: 24, backgroundColor: `${panel[0].slice(0, 7)}4d`, boxShadow: '0 0 0 1.2px #0b0b0b55' }}>{null}</Come>) : null}
     </>
   );
 }

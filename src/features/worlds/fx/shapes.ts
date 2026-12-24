@@ -75,3 +75,14 @@ export function ivy(points: [number, number][], r: Rand) {
   points.forEach(([x, y], i) => { const [px, py] = points[Math.max(0, i - 1)], [qx, qy] = points[Math.min(points.length - 1, i + 1)], a = Math.atan2(qy - py, qx - px), off = Math.sin(i * 1.3) * 2.2, X = x - Math.sin(a) * off, Y = y + Math.cos(a) * off; stem += `${i ? 'L' : 'M'}${f(X)} ${f(Y)}`; if (i % 2) leaves.push({ x: f(X), y: f(Y), turn: Math.round((a * 180) / Math.PI + (i % 4 === 1 ? -64 : 58) + r() * 24 - 12), size: f((i % 4 === 1 ? 15 : 9.5) + r() * 4), color: leafColor(r) }); });
   return { stem, leaves };
 }
+/** Почтовая марка: край в зубчиках. */
+export function perf(w: number, h: number, step = 7) {
+  const nx = Math.round(w / step), ny = Math.round(h / step), a = w / nx, b = h / ny; let d = 'M0 0';
+  for (let i = 0; i < nx; i++) d += `h${f(a * 0.28)}a${f(a * 0.22)} ${f(a * 0.22)} 0 0 0 ${f(a * 0.44)} 0h${f(a * 0.28)}`; for (let i = 0; i < ny; i++) d += `v${f(b * 0.28)}a${f(b * 0.22)} ${f(b * 0.22)} 0 0 0 0 ${f(b * 0.44)}v${f(b * 0.28)}`;
+  for (let i = 0; i < nx; i++) d += `h${f(-a * 0.28)}a${f(a * 0.22)} ${f(a * 0.22)} 0 0 0 ${f(-a * 0.44)} 0h${f(-a * 0.28)}`; for (let i = 0; i < ny; i++) d += `v${f(-b * 0.28)}a${f(b * 0.22)} ${f(b * 0.22)} 0 0 0 0 ${f(-b * 0.44)}v${f(-b * 0.28)}`;
+  return `${d}z`;
+}
+/** Рваная полоска бумаги: сверху неровно, снизу прямо. */
+export function shred(w: number, h: number, r: Rand) { let d = `M0 ${f(h)}`; for (let x = 0; x <= w; x += 7) d += `L${f(Math.min(w, x + r() * 3))} ${f(r() * h * 0.7)}`; return `${d}L${f(w)} ${f(h)}z`; }
+/** Сетка печатных точек, к одному краю они мельчают. */
+export function dots(w: number, h: number, step = 5) { let d = ''; for (let y = step / 2, i = 0; y < h; y += step, i++) for (let x = i % 2 ? step : step / 2; x < w; x += step) { const s = step * 0.46 * (1 - (x + y) / (w + h)); if (s > 0.35) d += `M${f(x - s)} ${f(y)}a${f(s)} ${f(s)} 0 1 0 ${f(2 * s)} 0a${f(s)} ${f(s)} 0 1 0 ${f(-2 * s)} 0z`; } return d; }
