@@ -32,7 +32,7 @@ export function TabBar(_: BottomTabBarProps) {
       {home ? <>{item('turn', 'turn', tr[lens], `${tr.turn}: ${tr[lens]}`, () => bar.turn())}{put}{map}</> : <>
         {way ? item('up', 'up', way[lang], way[lang], () => router.navigate(`/to/${way.id}` as Href)) : item('turn', 'turn', tr.turn, `${tr.turn}: ${tr[lens]}`, () => bar.turn())}{put}
         <View style={{ width: 70, alignItems: 'center' }}><Press label={tr.home} onPress={() => router.navigate('/')} style={{ width: 66, height: SIZE.tabs - 6, alignItems: 'center', justifyContent: 'center' }}><Alive text="C" w={42} h={46} suits={ALL} turn={turns[0]} seed={4} /></Press></View>
-        {item('me', 'me', tr.me, tr.me, () => router.navigate('/me'), path === '/me', 'me')}{map}
+        {item('me', 'me', tr.me, tr.me, () => router.navigate('/to/center' as Href), path === '/to/center' || path === '/me', 'me')}{map}
       </>}
     </View>
   );

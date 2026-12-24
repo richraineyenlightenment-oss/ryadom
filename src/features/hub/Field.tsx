@@ -8,10 +8,8 @@ import { useTheme } from '@/core/design/theme';
 import { useLang, pickLang, type Lang } from '@/core/i18n';
 import { ALL, Alive, ThingArt, canSpell, type Suit } from '@/core/ui';
 import { upper } from './looks';
+import { LENSES, type Lens } from './state';
 
-/** Поворот меняет, по какой связи собран фон. */
-export const LENSES = ['theme', 'color', 'sound', 'author'] as const;
-export type Lens = (typeof LENSES)[number];
 const HUES: Record<Lang, string[]> = { ru: ['Янтарь', 'Уголь', 'Малина', 'Ржавчина', 'Мел', 'Лёд'], uk: ['Бурштин', 'Вугілля', 'Малина', 'Іржа', 'Крейда', 'Лід'] };
 const NOISE: Record<Lang, string[]> = { ru: ['Гул', 'Шорох', 'Бит', 'Эхо', 'Тишина', 'Голос'], uk: ['Гул', 'Шурхіт', 'Біт', 'Луна', 'Тиша', 'Голос'] };
 

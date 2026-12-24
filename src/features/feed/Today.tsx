@@ -10,19 +10,19 @@ import { useTheme } from '@/core/design/theme';
 import { SIZE } from '@/core/design/tokens';
 import { words } from '@/core/i18n';
 import { Slot } from '@/core/slots';
-import { Clear, Cut, Empty, Failed, Glass, IconButton, Loading, Poster, T, useDock, useInsets } from '@/core/ui';
-import { Leak, useLeak } from '@/features/worlds/fx/Leak';
+import { Clear, Cut, cellsOf, Empty, Failed, Glass, IconButton, Loading, Poster, T, useDock, useInsets } from '@/core/ui';
+import { twist as turn } from '@/features/hub/turn';
+import { useHub } from '@/features/hub/state';
 import { Deck, type Box, type Item } from './Deck';
-import { Tile } from './Tile';
+import { Letter } from './Letter';
+import { chop, useLink } from './lens';
 import { useToday } from './use';
 
 export { Tile } from './Tile';
 const useT = words({
-  uk: { title: 'Сьогодні', news: 'Що нового', tune: 'Як підібрано день', end: 'На сьогодні все', endText: 'Завтра прийдуть інші речі. Оновлювати не потрібно.', none: 'Нових речей поки немає', noneText: 'Ти бачиш усе, що люди встигли покласти. Можна додати своє.', put: 'Покласти річ' },
-  ru: { title: 'Сегодня', news: 'Что нового', tune: 'Как подобран день', end: 'На сегодня всё', endText: 'Завтра придут другие вещи. Обновлять не нужно.', none: 'Новых вещей пока нет', noneText: 'Ты видишь всё, что люди успели положить. Можно добавить своё.', put: 'Положить вещь' },
+  uk: { title: 'Стрічка', turn: 'Поворот: зібрати інакше', news: 'Що нового', tune: 'Як підібрано день', end: 'На сьогодні все', endText: 'Завтра прийдуть інші речі. Оновлювати не потрібно.', none: 'Нових речей поки немає', noneText: 'Ти бачиш усе, що люди встигли покласти. Можна додати своє.', put: 'Покласти річ' },
+  ru: { title: 'Лента', turn: 'Поворот: собрать по-другому', news: 'Что нового', tune: 'Как подобран день', end: 'На сегодня всё', endText: 'Завтра придут другие вещи. Обновлять не нужно.', none: 'Новых вещей пока нет', noneText: 'Ты видишь всё, что люди успели положить. Можно добавить своё.', put: 'Положить вещь' },
 });
-const GROW = [[1.2, 1, 1.1, 0.95], [1, 1.15, 0.95, 1.15]];
-
 type Node = ComponentRef<typeof View>;
 
 /** Без аккаунта день не подбирается: просто свежие вещи, по одной от человека. */
@@ -51,22 +51,22 @@ export function Today() {
   }, [measure, size.h]);
   const under = useCallback(async (x: number, y: number) => { for (let i = 0; i < items.length; i++) { const b = await measure(i); if (b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return dive(i); } }, [items.length, measure, dive]);
   const pinch = Gesture.Pinch().enabled(!deck).onEnd((e) => { if (e.scale > 1.14) runOnJS(under)(e.focalX, e.focalY); });
-  const rows = Math.max(1, Math.ceil(items.length / 2)), column = Math.max(rows * 142, Math.min(rows * 230, size.h - ins.top - ins.bottom - SIZE.tabs - 100)) - (rows - 1) * 8;
-
-  const leak = useLeak(items.map((x) => x.thing.author_id), !deck);
+  const lens = useHub((v) => v.lens), link = useLink(items.map((x) => x.thing), lens), groups: { word: string; own: (Item & { i: number })[] }[] = [];
+  items.forEach((x, i) => { const word = link(x.thing), g = groups.find((v) => v.word === word); if (g) g.own.push({ ...x, i }); else groups.push({ word, own: [{ ...x, i }] }); });
+  const spin = Gesture.Rotation().enabled(!deck).onEnd((e) => { if (Math.abs(e.rotation) > 0.35) runOnJS(turn)(e.rotation > 0 ? 1 : -1); });
 
   return (
     <View ref={root} collapsable={false} onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; setSize({ w, h }); }} style={{ flex: 1, backgroundColor: c.back }}>
       <Poster name="calm" />
-      <GestureDetector gesture={pinch} touchAction="pan-y">
-        <ScrollView ref={scroll} style={{ marginBottom: ins.bottom + SIZE.under }} aria-hidden={!!deck} importantForAccessibility={deck ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={!!deck} onScroll={(e) => { at.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={32} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: ins.top + 14, paddingHorizontal: 12, gap: 12, paddingBottom: SIZE.tabs - SIZE.under + dock + 24 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60 }}><View style={{ flex: 1 }}><Cut big>{t.title}</Cut></View>{me ? <View><IconButton name="bell" label={t.news} onPress={() => router.push('/news')} /><View pointerEvents="none" style={{ position: 'absolute', right: 2, top: 2 }}><Slot name="tab.mark" props={{ tab: 'me' }} /></View></View> : null}</View>
+      <GestureDetector gesture={Gesture.Simultaneous(pinch, spin)} touchAction="pan-y">
+        <ScrollView ref={scroll} style={{ marginBottom: ins.bottom + SIZE.under }} aria-hidden={!!deck} importantForAccessibility={deck ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={!!deck} onScroll={(e) => { at.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={32} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: ins.top + 14, paddingHorizontal: 16, gap: 26, paddingBottom: SIZE.tabs - SIZE.under + dock + 24 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60 }}><View style={{ flex: 1 }}><Cut big>{t.title}</Cut></View><IconButton name="turn" label={t.turn} onPress={() => turn(1)} /><View style={{ width: 8 }} />{me ? <View><IconButton name="bell" label={t.news} onPress={() => router.push('/news')} /><View pointerEvents="none" style={{ position: 'absolute', right: 2, top: 2 }}><Slot name="tab.mark" props={{ tab: 'me' }} /></View></View> : null}</View>
           {lost ? <Failed onPress={again} /> : wait || !size.h ? <Loading /> : !items.length ? <Empty title={t.none} text={t.noneText} action={t.put} onPress={() => router.push('/make')} /> : (
             <>
-              <View style={{ flexDirection: 'row', gap: 8 }}>{[0, 1].map((n) => {
-                const own = items.map((x, i) => ({ ...x, i })).filter((x) => x.i % 2 === n), sum = own.reduce((s, _, k) => s + GROW[n][k % 4], 0);
-                return <View key={n} style={{ flex: 1, gap: 8 }}>{own.map((x, k) => <Animated.View key={x.thing.id} entering={c.calm ? undefined : FadeInDown.delay(x.i * 55).springify().damping(16)}><View ref={(v) => { tiles.current[x.i] = v; }} collapsable={false}><Tile thing={x.thing} height={Math.round((column * GROW[n][k % 4]) / sum)} onPress={() => void dive(x.i)} />{leak === x.i ? <Leak author={x.thing.author_id} n={x.i} /> : null}</View></Animated.View>)}</View>;
-              })}</View>
+              {groups.map(({ word, own }, g) => { let k = 0; return <Animated.View key={word} entering={c.calm ? undefined : FadeInDown.delay(g * 90).springify().damping(16)} style={{ gap: 10 }}>{chop(word).map((line, r) => {
+                const cells = cellsOf(line, size.w - 32, 8), h = Math.min(210, Math.max(120, (size.w - 32) / line.length * 1.35));
+                return <View key={r} style={{ flexDirection: 'row', gap: 8 }}>{cells.map((cell, q) => { const seat = k++, x = own[seat % own.length]; return <Letter key={q} thing={x.thing} char={cell.ch} n={seat + g * 3} w={cell.w} h={h} at={seat < own.length ? (v) => { tiles.current[x.i] = v; } : undefined} onPress={() => void dive(x.i)} />; })}</View>;
+              })}</Animated.View>; })}
               <Glass style={{ gap: 10 }}><T look="title">{t.end}</T><T look="soft">{t.endText}</T>{me ? <Clear title={t.tune} onPress={() => router.push('/day')} /> : null}</Glass>
             </>
           )}

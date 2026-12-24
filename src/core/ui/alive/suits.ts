@@ -102,8 +102,8 @@ export const TOGETHER = {
   dance: (c) => rainbow(c, c.put('kablammo'), [c.on('#ffd23f', '#a83200'), c.on('#ff8fc0', '#c2185b')]),
 } satisfies Record<string, Suit>;
 
-export const SUITS = { see: SEE, listen: LISTEN, make: MAKE, together: TOGETHER } as const;
+export const SUITS = { see: SEE, listen: LISTEN, make: MAKE, together: TOGETHER, /** Центр это ты: одеваешься во всё, что любишь. */ center: { ...SEE, ...LISTEN, ...MAKE, ...TOGETHER } } as const;
 /** C собирает всех: по очереди одевается в каждое направление. */
-export const ALL: Suit[] = Object.values(SUITS).flatMap((s) => Object.values(s) as Suit[]);
+export const ALL: Suit[] = Object.values(SUITS.center);
 /** Проход сквозь букву: контур и точка, к которой летим. */
 export function gateOf(ch: string) { const c = HEARTS[ch] ? ch : 'C'; return { d: GLYPHS.dela[c][1], heart: HEARTS[c] }; }

@@ -9,15 +9,15 @@ import { CLIP, SIZE } from '@/core/design/tokens';
 import { useLang, words } from '@/core/i18n';
 import { CENTER_NAME, WAYS } from '@/core/places';
 import { ALL, Alive, Press, T, passThrough, useDock, useGate, useInsets, useTurns } from '@/core/ui';
-import { Field, LENSES } from './Field';
+import { Field } from './Field';
 import { CAPTION, Row } from './Row';
 import { TINT, suitsOf, upper } from './looks';
 import { useHub } from './state';
+import { twist } from './turn';
 
 /** Ширина слова и край, к которому оно прижато: ступеньками, чтобы между ними жил фон. */
 const FORM = [[1, 0], [0.86, 1], [0.8, 0], [1, 0]] as const;
 const useT = words({ uk: { center: 'Центр. Твоя сторінка, відгуки, збережене, налаштування' }, ru: { center: 'Центр. Твоя страница, отклики, сохранённое, настройки' } });
-export const twist = (by = 1) => useHub.setState((s) => ({ kick: s.kick + 1, lens: LENSES[(LENSES.indexOf(s.lens) + by + LENSES.length) % LENSES.length] }));
 
 export function Hub() {
   const c = useTheme(), t = useT(), ins = useInsets(), dock = useDock((s) => s.height), lang = useLang((s) => s.lang), here = useIsFocused(), passing = useGate((s) => !!s.pass), lens = useHub((s) => s.lens), kick = useHub((s) => s.kick), [size, setSize] = useState({ w: 0, h: 0 });
@@ -25,7 +25,7 @@ export function Hub() {
   useEffect(() => { if (c.calm) { open.value = 1; return; } if (here) { open.value = 0; open.value = withDelay(120, withSpring(1, { damping: 16, stiffness: 60, mass: 1 })); } }, [here, c.calm, open]);
   const { w: W, h: H } = size, top = ins.top + 14, bottom = H - SIZE.tabs - ins.bottom - dock - 6, room = bottom - top, big = Math.min(150, room * 0.19), gap = Math.max(10, Math.min(22, room * 0.022)), h = (room - big - gap * 4) / 4 - CAPTION, cy = top + 2 * (h + CAPTION + gap);
   const spin = Gesture.Rotation().onEnd((e) => { if (Math.abs(e.rotation) > 0.35) runOnJS(twist)(e.rotation > 0 ? 1 : -1); });
-  const toCenter = () => passThrough('C', { x: W / 2 - big * 0.44, y: cy, w: big * 0.88, h: big - CAPTION }, c.ink, () => router.navigate('/me'));
+  const toCenter = () => passThrough('C', { x: W / 2 - big * 0.44, y: cy, w: big * 0.88, h: big - CAPTION }, TINT.center, () => router.navigate('/to/center'));
   return (
     <GestureDetector gesture={spin}>
       <View collapsable={false} testID="hub" onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={{ flex: 1, backgroundColor: c.back, ...CLIP }}>

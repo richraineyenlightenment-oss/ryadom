@@ -1,7 +1,7 @@
 // Что где лежит. Единственный список: по нему рисуются главный экран, миры направлений, карта и нижняя панель.
 import type { Lang } from './i18n';
 
-export type WayId = 'see' | 'listen' | 'make' | 'together';
+export type WayId = 'see' | 'listen' | 'make' | 'together' | 'center';
 export interface Place {
   id: string; /** Куда ведёт. Пусто: функция ещё строится, откроется честный рассказ о ней. */ go?: string;
   /** Имя и одна строка, что внутри. */ uk: [name: string, line: string]; ru: [name: string, line: string];
@@ -41,10 +41,12 @@ export const CENTER: Place[] = [
   { id: 'settings', go: '/settings', uk: ['Налаштування', 'Мова, тема, приватність'], ru: ['Настройки', 'Язык, тема, приватность'] },
 ];
 export const CENTER_NAME: Record<Lang, string> = { uk: 'Центр', ru: 'Центр' };
-export const wayOf = (id: string | undefined) => WAYS.find((w) => w.id === id);
+/** Центр устроен как направление, только вокруг тебя. */
+export const CENTER_WAY: Way = { id: 'center', ...CENTER_NAME, places: CENTER };
+export const wayOf = (id: string | undefined) => (id === 'center' ? CENTER_WAY : WAYS.find((w) => w.id === id));
 export const placeOf = (id: string | undefined) => WAYS.flatMap((w) => w.places.map((place) => ({ way: w, place }))).find((x) => x.place.id === id);
 export const hrefOf = (p: Place) => p.go ?? `/place/${p.id}`;
 /** Какому направлению принадлежит экран: нижняя панель показывает путь на шаг вверх. */
 export function wayAt(path: string): Way | undefined {
-  const first = `/${path.split('/')[1] ?? ''}`; return { '/feed': WAYS[0], '/music': WAYS[1], '/near': WAYS[3], '/talks': WAYS[3], '/people': WAYS[3] }[first];
+  const first = `/${path.split('/')[1] ?? ''}`; return { '/feed': WAYS[0], '/music': WAYS[1], '/near': WAYS[3], '/talks': WAYS[3], '/people': WAYS[3], '/me': CENTER_WAY }[first];
 }

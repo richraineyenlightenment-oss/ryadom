@@ -11,14 +11,17 @@ import { hrefOf, wayOf, type Way } from '@/core/places';
 import { Alive, useDock, useGate, useInsets, useTurns } from '@/core/ui';
 import { usePlayer, useTrack } from '@/features/music/player';
 import { Field } from './Field';
-import { twist } from './Hub';
+import { Frames } from './Frames';
+import { Touches } from './Touches';
+import { Traces } from './Traces';
+import { twist } from './turn';
 import { useHub } from './state';
 import type { Genre } from '@/core/ui/alive/suits';
 import { CAPTION, Row, heightOf } from './Row';
 import { Strings, useSway, type Sway } from './Strings';
 import { TINT, dressing, lines, suitsOf, upper } from './looks';
 
-const useT = words({ uk: { soon: 'будується' }, ru: { soon: 'строится' } });
+const useT = words({ uk: { soon: 'Будується' }, ru: { soon: 'Строится' } });
 export function WayHub() { const way = wayOf(useLocalSearchParams<{ way: string }>().way); return way ? <World key={way.id} way={way} /> : <Redirect href="/" />; }
 
 /** Насколько громко сейчас играет: берём волну самого трека в этой секунде. */
@@ -38,11 +41,11 @@ function World({ way }: { way: Way }) {
     <GestureDetector gesture={Gesture.Simultaneous(touch, spin)}>
       <View collapsable={false} testID={`way-${way.id}`} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={{ flex: 1, backgroundColor: c.back, ...CLIP }}>
         {W && h > 14 ? <>
-          {way.id === 'listen' ? <Strings W={W} H={H - SIZE.tabs} genre={first.names[mood % first.names.length] as Genre} sway={sway} /> : <Field W={W} H={H - SIZE.tabs} lens={lens} on={on} open={come} suits={suitsOf(way.id)} />}
+          {way.id === 'listen' ? <Strings W={W} H={H - SIZE.tabs} genre={first.names[mood % first.names.length] as Genre} sway={sway} /> : way.id === 'see' ? <Frames W={W} H={H - SIZE.tabs} sway={sway} /> : way.id === 'make' ? <Traces W={W} H={H - SIZE.tabs} sway={sway} /> : way.id === 'together' ? <Touches W={W} H={H - SIZE.tabs} sway={sway} /> : <Field W={W} H={H - SIZE.tabs} lens={lens} on={on} open={come} />}
           <View accessible accessibilityRole="header" accessibilityLabel={way[lang]} style={{ position: 'absolute', left: 16, top: ins.top + 14 }}><Alive text={name} w={Math.min(W - 32, way[lang].length * 25)} h={36} suits={suitsOf(way.id, name)} turn={turns[n] + kick} seed={7} /></View>
           {way.places.map((p, i) => {
             const at = y, w = W - 32; y += heightOf(text[i].length, h) + gap;
-            return <Shake key={p.id} i={i} x={16} y={at} sway={sway} come={come} mid={H / 2 - at}><Row text={text[i]} label={p[lang][0]} note={p.go ? p[lang][1] : `${p[lang][1]} (${t.soon})`} x={16} y={at} w={w} h={h} suits={suitsOf(way.id, text[i].join(' '))} turn={turns[i] + kick} seed={i * 4 + 1} tint={TINT[way.id]} onSuit={i ? undefined : setMood} onGo={() => router.navigate(hrefOf(p) as Href)} /></Shake>;
+            return <Shake key={p.id} i={i} x={16} y={at} sway={sway} come={come} loose={way.id === 'listen'} mid={H / 2 - at}><Row text={text[i]} label={p[lang][0]} note={p.go ? p[lang][1] : `${t.soon} · ${p[lang][1]}`} x={16} y={at} w={w} h={h} suits={suitsOf(way.id, text[i].join(' '))} turn={turns[i] + kick} seed={i * 4 + 1} tint={TINT[way.id]} onSuit={i ? undefined : setMood} onGo={() => router.navigate(hrefOf(p) as Href)} /></Shake>;
           })}
         </> : null}
       </View>
@@ -50,7 +53,7 @@ function World({ way }: { way: Way }) {
   );
 }
 /** Слово стоит на струнах: дрожит вместе с ними, но места не теряет. */
-function Shake({ i, x, y, mid, sway, come, children }: { i: number; x: number; y: number; mid: number; sway: Sway; come: SharedValue<number>; children: ReactNode }) {
-  const style = useAnimatedStyle(() => { const q = Math.max(0, Math.min(1, come.value * 1.4 - i * 0.12)), near = Math.exp(-(((y + 50 - sway.y.value) / 110) ** 2)), k = 2.2 * sway.level.value + 5 * sway.hit.value * near; return { opacity: Math.min(1, q * 2), transform: [{ translateY: Math.sin(sway.t.value * 19 + i) * k * 0.5 + (mid * 0.6) * (1 - q) }, { scaleX: 0.5 + 0.5 * q }, { scaleY: (0.5 + 0.5 * q) * (1 + Math.sin(sway.t.value * 11 + i * 2) * k * 0.006) }] }; }, [i, y, mid]);
+function Shake({ i, x, y, mid, sway, come, loose, children }: { /** Дрожат только слова мира, где всё колеблется. */ loose: boolean; i: number; x: number; y: number; mid: number; sway: Sway; come: SharedValue<number>; children: ReactNode }) {
+  const style = useAnimatedStyle(() => { const q = Math.max(0, Math.min(1, come.value * 1.4 - i * 0.12)), near = Math.exp(-(((y + 50 - sway.y.value) / 110) ** 2)), k = loose ? 2.2 * sway.level.value + 5 * sway.hit.value * near : 0; return { opacity: Math.min(1, q * 2), transform: [{ translateY: Math.sin(sway.t.value * 19 + i) * k * 0.5 + (mid * 0.6) * (1 - q) }, { scaleX: 0.5 + 0.5 * q }, { scaleY: (0.5 + 0.5 * q) * (1 + Math.sin(sway.t.value * 11 + i * 2) * k * 0.006) }] }; }, [i, y, mid, loose]);
   return <Animated.View style={[{ position: 'absolute', left: x, top: y }, style]}>{children}</Animated.View>;
 }

@@ -2,7 +2,7 @@
 import type { WayId } from '@/core/places';
 import { SUITS, fits, type Suit } from '@/core/ui/alive/suits';
 
-export const TINT: Record<WayId, string> = { see: '#2f7bff', listen: '#ffc21a', make: '#ff6a45', together: '#ff7fb6' };
+export const TINT: Record<WayId, string> = { see: '#2f7bff', listen: '#ffc21a', make: '#ff6a45', together: '#ff7fb6', center: '#c9ff1f' };
 const made = new Map<string, { suits: Suit[]; names: string[] }>();
 /** Облики, в которых это слово можно набрать целиком. names: у «Слушать» это жанр, по нему настроены струны. */
 export function dressing(id: WayId, text: string) { const key = id + text, had = made.get(key); if (had) return had; const list = (Object.entries(SUITS[id]) as [string, Suit][]).filter(([, s]) => fits(text, s)), out = { suits: list.map((x) => x[1]), names: list.map((x) => x[0]) }; made.set(key, out); return out; }

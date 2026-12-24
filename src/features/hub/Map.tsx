@@ -29,7 +29,7 @@ function Sheet() {
       onMoveShouldSetResponder={(e) => Math.abs(e.nativeEvent.pageX - start.current.x) > 14} onTouchStart={(e) => { start.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }; }} onResponderMove={(e) => find(e.nativeEvent.pageX, e.nativeEvent.pageY)} onResponderRelease={() => { const s = aim && spots.current.get(aim); if (s) to(s.go); }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between', gap: 14, paddingTop: ins.top + 14, paddingHorizontal: 20, paddingBottom: ins.bottom + SIZE.tabs }}>
         {WAYS.map((w, i) => group(w.id, w[lang], upper(w[lang]), suitsOf(w.id, upper(w[lang])), TINT[w.id], `/to/${w.id}`, w.places, i))}
-        {group('center', CENTER_NAME[lang], upper(CENTER_NAME[lang]), ALL, c.ink, '/me', CENTER, 4)}
+        {group('center', CENTER_NAME[lang], upper(CENTER_NAME[lang]), ALL, TINT.center, '/to/center', CENTER, 4)}
       </ScrollView>
       <View style={{ position: 'absolute', right: 14, bottom: ins.bottom + 14 }}><IconButton name="close" label={t.shut} onPress={shut} size={54} /></View>
     </Animated.View>

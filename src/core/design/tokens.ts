@@ -12,8 +12,8 @@ export interface Skin {
 }
 /** Две темы: чёрная и белая. Цвет приносят люди и направления, сама оболочка его не навязывает. */
 export const SKINS: Record<SkinId, Skin> = {
-  black: { id: 'black', dark: true, ink: '#ffffff', soft: '#b4b4bb', panel: ['#18181b', '#141416', '#141416'], edge: 'inset 0 0 0 1px #ffffff24', chip: '#ffffff', on: '#0b0b0c', bar: '#000000', radius: 18, back: '#000000', line: '#ffffff2b', field: '#1c1c20', danger: '#ff8aa5', art: 'lack' },
-  white: { id: 'white', dark: false, ink: '#0b0b0c', soft: '#4d4d55', panel: ['#ffffff', '#ffffff', '#ffffff'], edge: 'inset 0 0 0 1px #0b0b0c1f', chip: '#0b0b0c', on: '#ffffff', bar: '#ffffff', radius: 18, back: '#ffffff', line: '#0b0b0c26', field: '#f3f3f5', danger: '#b00031', art: 'print' },
+  black: { id: 'black', dark: true, ink: '#ffffff', soft: '#b4b4bb', panel: ['#18181b', '#141416', '#141416'], edge: 'inset 0 0 0 1px #ffffff24', chip: '#ffffff', on: '#0b0b0c', bar: '#000000', radius: 14, back: '#000000', line: '#ffffff2b', field: '#1c1c20', danger: '#ff8aa5', art: 'lack' },
+  white: { id: 'white', dark: false, ink: '#0b0b0c', soft: '#4d4d55', panel: ['#ffffff', '#ffffff', '#ffffff'], edge: 'inset 0 0 0 1px #0b0b0c1f', chip: '#0b0b0c', on: '#ffffff', bar: '#ffffff', radius: 14, back: '#ffffff', line: '#0b0b0c26', field: '#f3f3f5', danger: '#b00031', art: 'print' },
 };
 export const SHADOW = { thing: '0 20px 34px -12px #04264db3', small: '0 8px 18px -8px #000000aa' } as const;
 /** Мягкая пружина для всего, что двигается. */
