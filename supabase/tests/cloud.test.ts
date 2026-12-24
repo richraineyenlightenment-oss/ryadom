@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { firstPeople, missing, wrap } from '../../scripts/cloud.mjs';
-import { migrations, openDb } from './harness';
+import { migrations, openDb, testDb } from './harness';
 
 it('имена миграций: номер из 14 цифр, без повторов', () => {
   const all = migrations(), n = all.map((f) => /^(\d{14})_[a-z0-9_]+\.sql$/.exec(f)?.[1]);
@@ -26,5 +26,12 @@ describe('настоящая база из действия «Онлайн»', (
     const r = await pg.exec(firstPeople(['a@x.com', 'b@x.com'])); expect(r.at(-1)!.rows).toEqual([{ people: 2 }]);
     expect((await pg.query("select count(*)::int as n from public.profiles where status = 'member'")).rows).toEqual([{ n: 2 }]);
     expect(() => firstPeople(["a@x.com') or true --"])).toThrow(); expect(() => firstPeople([])).toThrow();
+  });
+
+  it('вещь первого впущенного человека видна без аккаунта', async () => {
+    const t = await testDb(), id = await t.person('first', 'applied'), thing = await t.thing(id, { state: 'entry', how: 'Сделал сам за вечер' }), path = `${id}/a.jpg`;
+    await t.admin("insert into public.thing_files (thing_id, kind, path) values ($1, 'image', $2)", [thing, path]); await t.admin("insert into storage.objects (bucket_id, name) values ('things', $1)", [path]);
+    const see = async () => [(await t.as(null, "select id from public.things where state = 'live'")).length, (await t.as(null, 'select id from public.profiles where id = $1', [id])).length, (await t.as(null, 'select path from public.thing_files')).length, (await t.as(null, 'select name from storage.objects')).length];
+    expect((await see())[0]).toBe(0); await t.pg.exec(firstPeople(['first@test.local'])); expect(await see()).toEqual([1, 1, 1, 1]); await t.close();
   });
 });

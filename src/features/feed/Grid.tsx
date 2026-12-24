@@ -40,7 +40,7 @@ export function Grid({ items, row, leak, onOpen, line, ref }: Props) {
             {b.line ? line : null}
             <View style={{ flexDirection: 'row', gap: 8, height }}>{!full ? null : [0, 1].map((side) => {
               const own = b.items.map((x, k) => ({ x, i: b.from + k })).filter((_, k) => k % 2 === side), sum = own.reduce((s, _, k) => s + GROW[side][k % 4], 0), space = height - (own.length - 1) * 8;
-              return <View key={side} style={{ flex: 1, gap: 8 }}>{own.map(({ x, i }, k) => <Animated.View key={x.key} entering={calm || n ? undefined : FadeInDown.delay(i * 55).springify().damping(16)}><View ref={(v) => { tiles.current[i] = v; }} collapsable={false}><Tile thing={x.thing} height={Math.round((space * GROW[side][k % 4]) / sum)} onPress={() => onOpen(i)} />{leak === i ? <Leak author={x.thing.author_id} n={i} /> : null}</View></Animated.View>)}</View>;
+              return <View key={side} style={{ flex: 1, gap: 8 }}>{own.map(({ x, i }, k) => <Animated.View key={x.key} entering={calm || n ? undefined : FadeInDown.delay(i * 55).springify().damping(16)}><View ref={(v) => { tiles.current[i] = v; }} collapsable={false}><Tile thing={x.thing} height={Math.round((space * GROW[side][k % 4]) / sum)} onPress={() => onOpen(i)} />{leak === i ? <Leak author={x.thing.author_id} n={i} top={i < 2} /> : null}</View></Animated.View>)}</View>;
             })}</View>
           </View>
         );
