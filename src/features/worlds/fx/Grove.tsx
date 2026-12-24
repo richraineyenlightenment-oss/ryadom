@@ -73,7 +73,7 @@ export function Grove(p: Stage) {
       {calm ? null : <Falling W={W} />}
       {card ? <Ivy {...p} card={card} /> : null}
       {limbs.slice(0, full ? 4 : 1).map((b, i) => <Bough key={i} b={b} i={i} W={W} calm={calm} seed={seed} world={w} cut={b.size && (i < 2 || tall) ? cutAt(scenes, i, seed) : null} />)}
-      {([[0.3, 28], [0.35, 19], [0.68, 24], [0.95, 30]] as const).slice(0, full ? 4 : 1).map(([x, s], i) => <Come key={`m${i}`} way="grow" delay={1100 + i * 160} turn={i % 2 ? 7 : -6} calm={calm} style={{ left: W * x - s / 2, top: low - s + 7, transformOrigin: 'bottom' }}><Toadstool size={s} n={i} /></Come>)}
+      {([[0.3, 28], [0.35, 19], [0.68, 24], [0.88, 30]] as const).slice(0, full ? 4 : 1).map(([x, s], i) => <Come key={`m${i}`} way="grow" delay={1100 + i * 160} turn={i % 2 ? 7 : -6} calm={calm} style={{ left: W * x - s / 2, top: low - s + 7, transformOrigin: 'bottom' }}><Toadstool size={s} n={i} /></Come>)}
     </>
   );
 }

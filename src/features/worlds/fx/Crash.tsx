@@ -54,11 +54,11 @@ function Hung({ cut, s, x, y, from, calm, world, copies }: { cut: Cut; s: number
 function Sides({ cut, W, low, card, n, seed, world }: Pick<Stage, 'W' | 'low' | 'card' | 'seed'> & { cut: Cut | null; n: number; world: World }) {
   const id = useId().replace(/\W/g, ''), from = card ? card.top + 14 : low - 200, high = low + 10 - from;
   const bits = useMemo(() => { const r = rand(seed); return Array.from({ length: n }, (_, i) => { const t = 4 + Math.round(r() * 12), long = 13 + Math.round(r() * 8); return { right: i % 2 > 0, y: Math.round((i / n + r() * 0.08) * (high - 40)), t, long, noise: i % 3 ? null : rows(long, t, r) }; }); }, [seed, n, high]);
-  const foot = useMemo(() => { const r = rand(`${seed}f`), a = Math.round(W * (0.12 + r() * 0.2)), b = Math.round(W * (0.12 + r() * 0.2)); return [{ x: Math.round(r() * W * 0.08), d: rows(a, 8, r), a }, { x: Math.round(W * 0.66 + r() * W * 0.06), d: rows(b, 8, r), a: b }]; }, [seed, W]);
+  const foot = useMemo(() => { const r = rand(`${seed}f`), a = Math.round(W * (0.12 + r() * 0.2)), b = Math.round(W * (0.12 + r() * 0.2)); return [{ x: 30 + Math.round(r() * W * 0.05), d: rows(a, 8, r), a }, { x: W - 32 - b, d: rows(b, 8, r), a: b }]; }, [seed, W]);
   return (
     <Svg width={W} height={high} style={{ position: 'absolute', left: 0, top: from }}>
       {bits.map((b, i) => b.noise || !cut ? <G key={i} transform={`translate(${b.right ? W - b.long : 0} ${b.y})`}><Rect width={b.long} height={b.t} fill={BLACK} />{b.noise ? <Path d={b.noise.bright} fill={mix(world.a, '#ffffff', 0.4)} /> : null}</G> : <G key={i}><Rect x={b.right ? W - b.long - 3 : 3} y={b.y} width={b.long} height={b.t} fill={b.right ? RED : CYAN} /><Smear cut={cut} x={b.right ? W - b.long : 0} y={b.y} long={b.long} t={b.t} h={high} id={`${id}s${i}`} world={world} end={!b.right} /></G>)}
-      {foot.map((q, i) => <G key={`f${i}`} transform={`translate(${q.x} ${high - 14})`}><Path d={q.d.dim} fill={BLACK} /><Path d={q.d.bright} fill={BLACK} /></G>)}
+      {foot.map((q, i) => <G key={`f${i}`} transform={`translate(${q.x} ${high - 13})`}><Path d={q.d.dim} fill={BLACK} /><Path d={q.d.bright} fill={BLACK} /></G>)}
     </Svg>
   );
 }
