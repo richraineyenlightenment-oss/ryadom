@@ -13,3 +13,5 @@ ios/
 node_modules/
 shots/
 !.env.example
+flow-fail.png
+dist-share/

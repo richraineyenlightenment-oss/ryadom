@@ -1,0 +1,22 @@
+# Подключить облако
+
+Нужен пустой проект Supabase (бесплатного хватает) и один человек с доступом к нему.
+
+1. **База.** `npm run cloud:sql`, открыть Supabase → SQL Editor, вставить `dist/cloud.sql` целиком, Run. Или с установленным Supabase CLI: `npx supabase link --project-ref <код проекта>` и `npx supabase db push`.
+2. **Письмо с кодом.** С 3 июня 2026 новый бесплатный проект со встроенной почтой Supabase [не даёт менять шаблоны писем](https://supabase.com/changelog/46599-changes-to-email-template-customisation-on-free-tier), поэтому сначала Authentication → Emails → SMTP: подключить свою отправку (Supabase называет Resend, Postmark, SendGrid, Amazon SES). Затем в шаблоны Magic Link и Confirm signup вставить `{{ .Token }}`, иначе вместо кода придёт ссылка. Без SMTP вход по коду на настоящей базе не заработает.
+3. **Ключи.** Скопировать `.env.example` в `.env`, вписать адрес проекта и открытый ключ (publishable или anon). Ключ `service_role` в приложение нельзя никогда.
+4. **Запуск.** `npx expo start --clear`. Приложение само перейдёт на настоящую базу, кнопка «Войти как Матвей» исчезнет.
+5. **Первые люди.** Каждый входит по почте один раз. Потом в SQL Editor, подставив почты:
+
+```sql
+update public.profiles set status = 'member' where id in (select id from auth.users where email in ('первая', 'вторая'));
+insert into public.moderators (id) select id from auth.users where email in ('первая', 'вторая');
+```
+
+6. **Проверка.** Security Advisor в Supabase без красного. Двумя аккаунтами: вещь одного видна другому, черновик не виден, разговор открывается после согласия.
+
+Вход через Apple включится, когда будет платный аккаунт Apple Developer: Authentication → Providers → Apple.
+
+## Сборка для телефона
+
+`eas.json` готов. `npx eas-cli@latest login`, `npx eas-cli@latest init`, затем `npx eas-cli@latest build --profile preview --platform android`: получится APK, который ставится по ссылке. Ключи для сборки задаются в Expo → Environment variables, окружение preview. Для iPhone нужен платный аккаунт Apple, а до него приложение открывается в Expo Go.

@@ -1,0 +1,31 @@
+name: Проверка
+on:
+  push:
+    branches: [main, 'feature/**', 'claude/**']
+    paths-ignore: ['**.md', 'stage-1/**', 'demos/**']
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EXPO_OFFLINE: '1'
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Типы базы собраны из миграций
+        run: npm run db:types && git diff --exit-code src/core/db/schema.gen.ts
+      - run: npm run check
+      - run: npm run build:web
+      - run: npm i --no-save playwright && npx playwright install --with-deps chromium
+      - run: npm run look && npm run flow
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: screens, path: "shots/\nflow-fail.png", retention-days: 5 }

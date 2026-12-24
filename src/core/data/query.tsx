@@ -9,6 +9,7 @@ import { errorText } from '../i18n';
 import { say } from '../ui/toast';
 import { auth } from './auth';
 import { db } from './client';
+import { keepSending } from './sending';
 import { useSession } from './who';
 
 export const queries = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, gcTime: 7 * 86_400_000, retry: (n, e) => n < 2 && (e as { code?: string }).code === 'offline', networkMode: db.mode === 'local' ? 'always' : 'offlineFirst' }, mutations: { networkMode: 'always' } } });
@@ -21,6 +22,7 @@ const touched = (t: Table) => { queries.invalidateQueries({ predicate: ({ queryK
 export function DataProvider({ children }: { children: ReactNode }) {
   useEffect(() => db.onChange(touched), []);
   useEffect(() => auth.start(), []);
+  useEffect(() => keepSending(), []);
   // Сменился человек: чужое из памяти не показываем.
   useEffect(() => useSession.subscribe((s, was) => { if (was.ready && s.id !== was.id) queries.clear(); }), []);
   return <PersistQueryClientProvider client={queries} persistOptions={{ persister, maxAge: 7 * 86_400_000, dehydrateOptions: { shouldDehydrateQuery: (q) => db.mode !== 'local' && q.state.status === 'success' && q.queryKey[0] !== 'file' } }}>{children}</PersistQueryClientProvider>;
