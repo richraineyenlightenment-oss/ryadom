@@ -1,7 +1,10 @@
 // Подставной сервер: то же, что делает миграция мессенджера.
-import { afterInsert, localRpc } from '@/core/db/local';
+import { afterInsert, localHide, localRpc } from '@/core/db/local';
 import { DbError, type Row } from '@/core/db/types';
 import type { TalkRow } from './types';
+
+// Заблокированных не видно и в разговоре круга.
+localHide('messages', (m, { rows, me }) => rows('blocks').some((b) => (b.owner_id === me && b.blocked_id === m.author_id) || (b.owner_id === m.author_id && b.blocked_id === me)));
 
 localRpc('my_talks', async (_, { db, me }) => {
   const mine = await db.list('talk_members', { where: { profile_id: me() } }), out: TalkRow[] = [], shut = await db.list('blocks');

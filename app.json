@@ -2,6 +2,7 @@
   "expo": {
     "name": "project C(reativity)",
     "slug": "project-c",
+    "owner": "project-cr",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -16,7 +17,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#2f7fe0",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -67,6 +68,11 @@
         }
       ]
     ],
-    "scheme": "projectc"
+    "scheme": "projectc",
+    "extra": {
+      "eas": {
+        "projectId": "69a4bdc1-d4d6-49da-9ab0-59ce054200d5"
+      }
+    }
   }
 }
