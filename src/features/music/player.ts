@@ -27,7 +27,7 @@ const t = words({ uk: { fail: 'Звук не відкрився. Спробуй 
 /** Временная ссылка на закрытый файл живёт час, берём новую чуть раньше. */
 const FRESH = 50 * 60_000;
 
-let player: AudioPlayer | null = null, turn = 0, /** Источник уже новый: до этого состояния приходят ещё от прошлого трека. */ ready = false, live = false, ended = false, retried = false, jump = 0, openedAt = 0;
+let player: AudioPlayer | null = null, turn = 0, /** Источник уже новый: до этого состояния приходят ещё от прошлого трека. */ ready = false, live = false, /** Звук после команды «играть» уже пошёл: только теперь отчёту о паузе можно верить. */ sounding = false, ended = false, retried = false, jump = 0, openedAt = 0;
 const before = new Set<() => void>();
 /** Что остановить, когда включают музыку: голосовое, запись, видео. Возвращает отписку. */
 export function beforeMusic(stop: () => void) { before.add(stop); return () => { before.delete(stop); }; }
@@ -40,7 +40,7 @@ function engine() {
   return player;
 }
 async function load(track: Track, at = 0, play = true) {
-  const my = ++turn; ready = false; live = false; ended = false; jump = at;
+  const my = ++turn; ready = false; live = false; sounding = false; ended = false; jump = at;
   if (play) quiet();
   player?.pause(); set({ playing: play, loading: true, time: at, duration: track.seconds ?? 0 });
   try {
@@ -78,8 +78,10 @@ function onStatus(s: AudioStatus) {
     if (at + 1 < list.length) start(at + 1); else { player!.pause(); void player!.seekTo(0); set({ playing: false, time: 0 }); }
     return;
   }
-  if (s.playing) ended = false;
-  set({ loading: false, time: s.currentTime, duration: s.duration || now().duration, playing: s.playing || (now().playing && s.isBuffering) });
+  // Пока звук разгоняется или перематывается, проигрыватель сообщает «не играю». Это не пауза: верим ей (звонок, наушники, замок), только когда звук уже шёл.
+  const on = Platform.OS === 'web' ? !player!.paused : s.playing;
+  if (on) { sounding = true; ended = false; }
+  set({ loading: false, time: s.currentTime, duration: s.duration || now().duration, playing: on || (now().playing && (!sounding || s.isBuffering)) });
 }
 const start = (at: number, time = 0) => { retried = false; set({ at }); void load(now().list[at], time); };
 
@@ -96,13 +98,13 @@ export function toggle() {
   if (s.playing) { player?.pause(); set({ playing: false }); return; }
   if (s.loading) { quiet(); set({ playing: true }); return; }
   if (!live || (!track.song && Date.now() - openedAt > FRESH)) { retried = false; void load(track, s.time); return; }
-  quiet(); ended = false; set({ playing: true }); void mode().catch(() => {}).then(() => { if (now().playing) player?.play(); });
+  quiet(); ended = false; sounding = false; set({ playing: true }); void mode().catch(() => {}).then(() => { if (now().playing) player?.play(); });
 }
 /** Замолчать: голосовое, запись, звонок. Место в треке остаётся. */
 export function pauseMusic() { if (now().playing) toggle(); }
 export function seek(time: number) {
   const s = now(), to = Math.max(0, Math.min(time, (s.duration || time) - 0.05));
-  set({ time: to }); ended = false; if (live) void player?.seekTo(to); else jump = to;
+  set({ time: to }); ended = false; sounding = false; if (live) void player?.seekTo(to); else jump = to;
 }
 /** Соседний трек. Назад после третьей секунды возвращает в начало, как все привыкли. */
 export function skip(by: 1 | -1) {
