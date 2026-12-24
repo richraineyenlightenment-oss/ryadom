@@ -9,12 +9,12 @@ import { FACES, TOP, WORDS, lay, wear, type Look } from './letters';
 
 export interface Seat { x: number; y: number }
 interface Run { dx: number; dy: number; bx: number; by: number; turn: number; late: number; time: number }
-interface Props { width: number; low: boolean; calm: boolean; /** Куда бежать, в точках от левого верхнего угла названия. */ seats: () => Promise<Seat[] | null>; /** Буква добежала: здесь проступает вещь. */ bloom: (at: { seat: number; delay: number }[]) => void }
+interface Props { width: number; low: boolean; calm: boolean; /** Куда бежать, в точках от левого верхнего угла названия. */ seats: () => Promise<Seat[] | null>; /** Буква добежала: здесь проступает вещь. */ bloom: (at: { seat: number; delay: number }[]) => void; /** Человек вошёл: буквы разбегаются в последний раз, и остаётся C. left скажет, где она стоит. */ leaving?: boolean; left?: (at: { x: number; y: number; size: number }) => void }
 const INK = '#14171a', shuffle = <T,>(a: T[]) => a.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
 
 const dress = (n: number) => { const low = [...WORDS[n % WORDS.length]]; return { low, looks: low.map((c) => wear(c, false)) }; };
 
-export function Mark({ width, low, calm, seats, bloom }: Props) {
+export function Mark({ width, low, calm, seats, bloom, leaving, left }: Props) {
   // Пока вырезанные буквы не загрузились, слово уже стоит: телефон рисует их запасным шрифтом.
   useFonts({ sign_glitch: require('../../../assets/fonts/sign/glitch.ttf'), sign_wet: require('../../../assets/fonts/sign/wet.ttf'), sign_pixel: require('../../../assets/fonts/sign/pixel.ttf'), sign_gothic: require('../../../assets/fonts/sign/gothic.ttf'), sign_monoton: require('../../../assets/fonts/sign/monoton.ttf'), sign_shade: require('../../../assets/fonts/sign/shade.ttf'), sign_type: require('../../../assets/fonts/sign/type.ttf'), sign_serif: require('../../../assets/fonts/sign/serif.ttf') });
   const [top, setTop] = useState(() => TOP.map((c) => wear(c, true))), [{ low: LOW, looks: word }, setWord] = useState(() => dress(0)), [runs, setRuns] = useState<Run[] | null>(null), [born, setBorn] = useState(0), away = useRef(false), skip = useRef(() => {}), last = useRef({ seats, bloom, at: [] as Seat[], n: 0 });
@@ -42,6 +42,11 @@ export function Mark({ width, low, calm, seats, bloom }: Props) {
     })();
     return () => { live = false; skip.current(); };
   }, [calm]);
+
+  useEffect(() => {
+    if (!leaving) return; const wait = calm ? 0 : away.current ? 60 : 1250; if (!away.current) skip.current();
+    const id = setTimeout(() => left?.({ x: width / 2, y: high + big / 2, size: down.size * (calm ? 1 : 1.75) }), wait); return () => clearTimeout(id);
+  }, [leaving]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <Pressable accessibilityRole="header" accessibilityLabel="project C" onPress={() => skip.current()} style={{ width, height: high + big, alignSelf: 'center' }}>

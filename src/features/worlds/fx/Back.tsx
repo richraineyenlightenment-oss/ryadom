@@ -20,7 +20,7 @@ import { Fill, Piece } from './Piece';
 import { cutAt, useScenes, type Scene } from './scenes';
 import { LEAF, VEINS, arcs, halftone, leafColor, petals, rand, rows, torn, twig, wedge } from './shapes';
 
-const FEED = ['/', '/look'];
+const FEED = ['/feed', '/look'];
 const REAR: Partial<Record<Effect, ComponentType<Rear>>> = { glitch: CrashBehind, forest: GroveBehind, trip: DoorsBehind, lamp: HallBehind };
 export interface Fx { w: World; k: number; W: number; H: number; calm: boolean; scenes: Scene[]; seed: string; /** Рисуем не весь экран, а пятно за вещью. */ spot?: boolean }
 

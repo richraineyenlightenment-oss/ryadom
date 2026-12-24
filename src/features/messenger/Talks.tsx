@@ -26,7 +26,7 @@ export function Talks() {
       {!data ? isError ? <Failed onPress={() => void refetch()} /> : <Loading /> : <>
         {asks.map((t) => <Ask key={t.id} talk={t} />)}
         {group(tr.friends, friends)}{group(tr.crews, crews)}{group(friends.length || crews.length ? tr.others : null, others)}{group(tr.circles, circles)}{group(tr.sentAsks, sent)}{group(tr.shut, shut)}
-        {!asks.length && !open.length && !crews.length && !circles.length ? <Empty title={tr.emptyTitle} text={tr.emptyText} action={tr.toFeed} onPress={() => router.navigate('/')} /> : null}
+        {!asks.length && !open.length && !crews.length && !circles.length ? <Empty title={tr.emptyTitle} text={tr.emptyText} action={tr.toFeed} onPress={() => router.navigate('/feed')} /> : null}
       </>}
     </Screen>
   );

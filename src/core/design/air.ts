@@ -12,7 +12,7 @@ export function fromHsl(h: number, s: number, l: number) {
   return `#${f(0)}${f(8)}${f(4)}`;
 }
 /** Цвет, каким он становится в дымке. Песочный остаётся песочным, яркий ярким, но бледнее середины не бывает никто. light: насколько светлый, если нужен не обычный. */
-export function airy(c: string, skin: SkinId, light?: number) { const [h, s] = hsl(c), own = 0.42 + 0.53 * s; return skin === 'lack' ? fromHsl(h, own * 0.95, light ?? (h > 30 && h < 200 ? 0.2 : 0.27)) : fromHsl(h, own, light ?? 0.74); }
+export function airy(c: string, skin: SkinId, light?: number) { const [h, s] = hsl(c), own = 0.42 + 0.53 * s; return skin === 'black' ? fromHsl(h, own * 0.95, light ?? (h > 30 && h < 200 ? 0.2 : 0.27)) : fromHsl(h, own, light ?? 0.74); }
 /** Рядом висят непохожие: тёплый, холодный, тёплый. Иначе полэкрана сливается в один цвет. */
 export function spread(list: readonly string[]): string[] { const by = [...list].sort((a, b) => hsl(a)[0] - hsl(b)[0]), half = Math.ceil(by.length / 2); return by.slice(0, half).flatMap((c, i) => (by[half + i] ? [by[half + i], c] : [c])); }
 

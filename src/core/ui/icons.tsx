@@ -4,6 +4,7 @@ import { useTheme } from '../design/theme';
 import { MOTIFS, type World } from '../design/worlds';
 
 const ICONS = {
+  turn: 'M4 12a8 8 0 0 1 13.700-5.700L20 8.500M20 4v4.500h-4.500M20 12a8 8 0 0 1-13.700 5.700L4 15.500M4 20v-4.500h4.500', map: 'M12 12m-2.500 0a2.500 2.500 0 1 0 5 0a2.500 2.500 0 1 0-5 0M10 10L6 6M14 10l4-4M10 14l-4 4M14 14l4 4M3 5h3V2M21 5h-3V2M3 19h3v3M21 19h-3v3', me: 'M12 3a4.500 4.500 0 1 0 .01 0zM4 21c0-5 3-8 8-8s8 3 8 8', up: 'M5 12l7-7 7 7M12 5v15',
   back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', close: 'M6 6l12 12M18 6L6 18', undo: 'M9 5 4 10l5 5M4.5 10H14a5.5 5.5 0 0 1 0 11h-3', send: 'M12 19V5M6 11l6-6 6 6', play: 'M8 5l11 7-11 7z', stop: 'M7 7h10v10H7z', pause: 'M8 5v14M16 5v14', plus: 'M12 5v14M5 12h14', save: 'M6 4h12v16l-6-4-6 4z',
   grid: 'M4 4h7v9H4zM13 4h7v6h-7zM4 15h7v5H4zM13 12h7v8h-7z', call: 'M6 3l4 1 1 5-3 2c1 3 3 5 5 6l2-3 5 1 1 4c-8 6-21-7-15-16z', voice: 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11c0 9 14 9 14 0M12 18v3', file: 'M19 11l-7 7c-4 4-10-2-6-6l8-8c3-3 7 1 4 4l-8 8c-1 1-3-1-2-2l6-6',
   skip: 'M5 5l10 7-10 7zM18 5v14', prior: 'M19 5L9 12l10 7zM6 5v14', repeat: 'M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3', note: 'M9 18V5l10-2v12M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3zM19 15a3 3 0 1 1-3-3 3 3 0 0 1 3 3z',

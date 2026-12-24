@@ -2,6 +2,7 @@
 import './circles';
 import './feed';
 import './guide';
+import './hub';
 import './messenger';
 import './music';
 import './safety';

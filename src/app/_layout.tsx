@@ -11,7 +11,7 @@ import { useSession } from '@/core/data/who';
 import { ThemeProvider, useTheme } from '@/core/design/theme';
 import { CLIP } from '@/core/design/tokens';
 import { Slot } from '@/core/slots';
-import { Toast, useDock, useInsets } from '@/core/ui';
+import { Gate, Toast, useDock, useInsets } from '@/core/ui';
 import '@/features/all';
 
 export { ErrorBoundary } from '@/core/ui/crash';
@@ -45,7 +45,7 @@ function Shell() {
               <Stack.Protected guard={!!id} redirectTo="/enter">
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="make" options={{ presentation: 'modal' }} />
-                <Stack.Screen name="talk/[id]" /><Stack.Screen name="circle/[id]" /><Stack.Screen name="people" /><Stack.Screen name="crew/[id]" /><Stack.Screen name="places" /><Stack.Screen name="settings/index" /><Stack.Screen name="settings/world" /><Stack.Screen name="review" /><Stack.Screen name="day" /><Stack.Screen name="kin/[topic]" />
+                <Stack.Screen name="talk/[id]" /><Stack.Screen name="circle/[id]" /><Stack.Screen name="people" /><Stack.Screen name="crew/[id]" /><Stack.Screen name="places" /><Stack.Screen name="place/[id]" /><Stack.Screen name="settings/index" /><Stack.Screen name="settings/world" /><Stack.Screen name="review" /><Stack.Screen name="day" /><Stack.Screen name="kin/[topic]" />
                 <Stack.Screen name="report" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="block" options={{ presentation: 'modal' }} /><Stack.Screen name="news" /><Stack.Screen name="settings/notify" /><Stack.Screen name="settings/privacy" /><Stack.Screen name="settings/blocked" /><Stack.Screen name="settings/take" /><Stack.Screen name="settings/leave" /><Stack.Screen name="wait" />
               </Stack.Protected>
@@ -56,6 +56,7 @@ function Shell() {
               <Stack.Screen name="rules" /><Stack.Screen name="privacy" /><Stack.Screen name="terms" /><Stack.Screen name="child-safety" /><Stack.Screen name="delete" />
             </Stack>
             <Slot name="app.overlay" props={{}} />
+            <Gate />
             <Toast />
           </View>
         </SafeAreaInsetsContext.Provider>

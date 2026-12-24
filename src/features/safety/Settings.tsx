@@ -5,8 +5,7 @@ import { APP, LOCAL } from '@/core/config';
 import { auth } from '@/core/data/auth';
 import { db } from '@/core/data/client';
 import { useAct } from '@/core/data/query';
-import { useMood } from '@/core/design/theme';
-import { SKINS, type SkinId } from '@/core/design/tokens';
+import { pickSkin, useMood } from '@/core/design/theme';
 import { LANGS, useLang, words, type Lang } from '@/core/i18n';
 import { Slot } from '@/core/slots';
 import { Choice, Clear, Glass, Line, Rule, Screen, T, Toggle } from '@/core/ui';
@@ -15,13 +14,13 @@ import { useIsModerator, useSettings } from './settings';
 
 const useT = words({
   uk: {
-    title: 'Налаштування', lang: 'Мова', skin: 'Вигляд', print: 'Друк', lack: 'Лак', paper: 'Папір', loud: 'Чужий дизайн у стрічці', loudText: 'Однаково для всіх авторів. Відкритий світ завжди звучить повністю', loud_off: 'Ні', loud_quiet: 'Тихо', loud_full: 'Повністю', calm: 'Менше руху', calmText: 'Без анімацій і хвиль', tips: 'Підказки', tipsText: 'Короткий шлях для початку і слова на нових місцях',
+    title: 'Налаштування', lang: 'Мова', skin: 'Тема', black: 'Чорна', white: 'Біла', auto: 'Як у телефоні', loud: 'Чужий дизайн у стрічці', loudText: 'Однаково для всіх авторів. Відкритий світ завжди звучить повністю', loud_off: 'Ні', loud_quiet: 'Тихо', loud_full: 'Повністю', calm: 'Менше руху', calmText: 'Без анімацій і хвиль', tips: 'Підказки', tipsText: 'Короткий шлях для початку і слова на нових місцях',
     world: 'Твій світ', notify: 'Сповіщення', notifyText: 'Не частіше разу на день і лише тоді, коли є про що', privacy: 'Приватність', blocked: 'Заблоковані', rules: 'Правила', privacyDoc: 'Як ми зберігаємо твоє', terms: 'Умови', child: 'Безпека дітей', take: 'Забрати мої роботи', out: 'Вийти', remove: 'Видалити акаунт', review: 'Черга', write: 'Написати нам',
     on: 'Нагадувати раз на день', when: 'Коли', reply: 'Відповіді на мої речі', mark: 'Хтось узяв мій слід', grown: 'З моєї речі виросла нова', talk: 'Хтось хоче поговорити', circle_meet: 'Нова зустріч у моєму колі', friend_ask: 'Хтось кличе в друзі', crew_ask: 'Мене кличуть у команду', match: 'Бажання збіглося', inspires: 'Хтось каже, що я надихаю', always: 'Рішення щодо твоїх речей і відповідь на вхід приходять завжди: це важливо.', phone: 'Сповіщення приходять на телефон, у браузері їх немає. Вибір збережеться.', denied: 'Телефон не дозволяє сповіщення.', open: 'Дозволити в телефоні', show: 'Режим показу: сервера немає, тож сповіщення не прийдуть. Вибір збережеться.',
     guests: 'Мій світ видно без акаунта', guestsText: 'Якщо вимкнути, твої речі побачать лише учасники', talks: 'Нові люди можуть написати', talksText: 'Якщо вимкнути, розмови починаєш тільки ти. Відкриті розмови лишаться', labels: 'Показувати одразу речі з позначкою', labelsText: 'Художня нагота, війна, важкі теми',
   },
   ru: {
-    title: 'Настройки', lang: 'Язык', skin: 'Вид', print: 'Печать', lack: 'Лак', paper: 'Бумага', loud: 'Чужой дизайн в ленте', loudText: 'Одинаково для всех авторов. Открытый мир всегда звучит полностью', loud_off: 'Нет', loud_quiet: 'Тихо', loud_full: 'Полностью', calm: 'Меньше движения', calmText: 'Без анимаций и волн', tips: 'Подсказки', tipsText: 'Короткий путь для начала и слова на новых местах',
+    title: 'Настройки', lang: 'Язык', skin: 'Тема', black: 'Чёрная', white: 'Белая', auto: 'Как в телефоне', loud: 'Чужой дизайн в ленте', loudText: 'Одинаково для всех авторов. Открытый мир всегда звучит полностью', loud_off: 'Нет', loud_quiet: 'Тихо', loud_full: 'Полностью', calm: 'Меньше движения', calmText: 'Без анимаций и волн', tips: 'Подсказки', tipsText: 'Короткий путь для начала и слова на новых местах',
     world: 'Твой мир', notify: 'Уведомления', notifyText: 'Не чаще раза в день и только когда есть о чём', privacy: 'Приватность', blocked: 'Заблокированные', rules: 'Правила', privacyDoc: 'Как мы храним твоё', terms: 'Условия', child: 'Безопасность детей', take: 'Забрать мои работы', out: 'Выйти', remove: 'Удалить аккаунт', review: 'Очередь', write: 'Написать нам',
     on: 'Напоминать раз в день', when: 'Когда', reply: 'Ответы на мои вещи', mark: 'Кто-то взял мой след', grown: 'Из моей вещи выросла новая', talk: 'Кто-то хочет поговорить', circle_meet: 'Новая встреча в моём круге', friend_ask: 'Кто-то зовёт в друзья', crew_ask: 'Меня зовут в команду', match: 'Желание совпало', inspires: 'Кто-то говорит, что я вдохновляю', always: 'Решения о твоих вещах и ответ на вход приходят всегда: это важно.', phone: 'Уведомления приходят на телефон, в браузере их нет. Выбор сохранится.', denied: 'Телефон не разрешает уведомления.', open: 'Разрешить в телефоне', show: 'Режим показа: сервера нет, поэтому уведомления не придут. Выбор сохранится.',
     guests: 'Мой мир видно без аккаунта', guestsText: 'Если выключить, твои вещи увидят только участники', talks: 'Новые люди могут написать', talksText: 'Если выключить, разговоры начинаешь только ты. Открытые разговоры останутся', labels: 'Показывать сразу вещи с пометкой', labelsText: 'Художественная нагота, война, тяжёлые темы',
@@ -33,7 +32,7 @@ export function Settings() {
     <Screen title={t.title} back>
       <Glass style={{ gap: 14 }}>
         <T look="bold">{t.lang}</T><Choice label={t.lang} value={lang} onChange={setLang} options={(Object.keys(LANGS) as Lang[]).map((id) => ({ id, name: LANGS[id] }))} />
-        <T look="bold">{t.skin}</T><Choice label={t.skin} value={m.skin} onChange={m.setSkin} options={(Object.keys(SKINS) as SkinId[]).map((id) => ({ id, name: t[id] }))} />
+        <T look="bold">{t.skin}</T><Choice label={t.skin} value={pickSkin(m.skin)} onChange={m.setSkin} options={(['black', 'white', 'auto'] as const).map((id) => ({ id, name: t[id] }))} />
         <Rule /><View style={{ gap: 8 }}><View><T look="lead">{t.loud}</T><T look="soft">{t.loudText}</T></View><Choice label={t.loud} value={m.immune ? 'off' : m.loud} onChange={m.setLoud} options={(['off', 'quiet', 'full'] as const).map((id) => ({ id, name: t[`loud_${id}`] }))} /></View>
         <Rule /><Toggle title={t.calm} text={t.calmText} value={m.calm} onChange={m.setCalm} />
         <Rule /><Toggle title={t.tips} text={t.tipsText} value={m.tips} onChange={m.setTips} />

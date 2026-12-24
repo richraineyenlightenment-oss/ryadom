@@ -10,3 +10,4 @@ export * from './text';
 export * from './thing';
 export * from './toast';
 export * from './draft';
+export * from './alive';

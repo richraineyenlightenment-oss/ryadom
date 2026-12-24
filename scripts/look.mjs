@@ -1,7 +1,7 @@
 // Обойти экраны собранной веб-версии и снять их. Ошибка в консоли роняет проверку.
 // npm run build:web && npm run look            все экраны
 // npm run look -- /talks /thing/<id>           только эти
-// Ключи: --as=fresh|none|mykyta (кто вошёл, none никто), --skin=lack, --out=папка, --wait=мс
+// Ключи: --as=fresh|none|mykyta (кто вошёл, none никто), --skin=white, --out=папка, --wait=мс
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { serve } from './serve.mjs';

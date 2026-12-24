@@ -7,9 +7,9 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { LOCAL } from '@/core/config';
 import { auth } from '@/core/data/auth';
 import { useAct } from '@/core/data/query';
-import { useTheme } from '@/core/design/theme';
+import { InSkin, useMood, useTheme } from '@/core/design/theme';
 import { words } from '@/core/i18n';
-import { Clear, Gel, Glass, Press, T, useInsets, useWidth } from '@/core/ui';
+import { Clear, Gel, Glass, Press, T, passThrough, useInsets, useWidth } from '@/core/ui';
 import { useDraft } from './draft';
 import { Mail } from './Mail';
 import { Mark, type Seat } from './Mark';
@@ -24,9 +24,11 @@ const ABOVE = [[0.15, 0.3], [0.5, 0.2], [0.85, 0.34], [0.31, 0.74], [0.7, 0.72]]
 type Box = { x: number; y: number; w: number; h: number };
 const measure = (v: HostInstance | null) => new Promise<Box | null>((ok) => { if (!v) ok(null); else v.measureInWindow((x, y, w, h) => ok({ x, y, w, h })); });
 
-export function Enter() {
+/** Вход всегда светлый, какую бы тему человек ни выбрал. */
+export function Enter() { return <InSkin skin="white"><Door /></InSkin>; }
+function Door() {
   const t = useT(), { calm } = useTheme(), ins = useInsets(), width = useWidth(), { height } = useWindowDimensions(), [mail, setMail] = useState(false), kind = useDraft((s) => s.d.kind), demo = useAct(() => auth.demo('matvey')), low = height < 680;
-  const root = useRef<HostInstance>(null), name = useRef<HostInstance>(null), text = useRef<HostInstance>(null), ways = useRef<HostInstance>(null), at = useRef<Seat[]>([]), [finds, setFinds] = useState<Bloom[]>([]), [room, setRoom] = useState(216);
+  const root = useRef<HostInstance>(null), name = useRef<HostInstance>(null), text = useRef<HostInstance>(null), ways = useRef<HostInstance>(null), at = useRef<Seat[]>([]), [leaving, setLeaving] = useState(false), [finds, setFinds] = useState<Bloom[]>([]), [room, setRoom] = useState(216);
   const seats = useCallback(async () => {
     const [r, n, w, d] = await Promise.all([root, name, text, ways].map((q) => measure(q.current))); if (!r || !n || !w || !d || !r.h) return null;
     const top = n.y - r.y, end = w.y + w.h - r.y, gap = Math.max(60, d.y - w.y - w.h); setRoom(top);
@@ -34,12 +36,14 @@ export function Enter() {
     return at.current.map((s) => ({ x: s.x - (n.x - r.x), y: s.y - top }));
   }, []);
   const show = useCallback((list: { seat: number; delay: number }[]) => setFinds((was) => [...was.slice(-9), ...list.map(({ seat, delay }) => bloom(at.current[seat].x, at.current[seat].y, delay))]), []);
+  // Вход наоборот: C вырастает, закрывает экран чёрным, и на той стороне из неё расходятся первые связи.
+  const night = useMood((s) => s.skin) !== 'white', left = async (c: { x: number; y: number; size: number }) => { const [r, n] = await Promise.all([measure(root.current), measure(name.current)]), h = c.size * 0.72, w = h * 0.9; if (!r || !n) return demo.run(); passThrough('C', { x: n.x - r.x + c.x - w / 2, y: n.y - r.y + c.y - h * 0.52, w, h }, night ? '#000000' : '#ffffff', () => demo.run()); };
   return (
     <View ref={root} collapsable={false} style={{ flex: 1 }}>
       <Sea calm={calm} finds={finds} room={room} />
       <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between', paddingTop: ins.top + 14, paddingBottom: ins.bottom + 20, paddingHorizontal: 16, gap: 18, ...CLIP_X }}>
         <View style={{ flexGrow: 1, justifyContent: 'center', gap: 12 }}>
-          <View ref={name} collapsable={false} style={{ alignSelf: 'center' }}><Mark width={width - 40} low={low || mail} calm={calm} seats={seats} bloom={show} /></View>
+          <View ref={name} collapsable={false} style={{ alignSelf: 'center' }}><Mark width={width - 40} low={low || mail} calm={calm} seats={seats} bloom={show} leaving={leaving} left={left} /></View>
           <View ref={text} collapsable={false}>{mail ? null : <T color="#14171a" style={{ textAlign: 'center', fontSize: 19, lineHeight: 26 }}>{t.text}</T>}</View>
         </View>
         <View ref={ways} collapsable={false}>{mail ? (
@@ -48,7 +52,7 @@ export function Enter() {
           <View style={{ gap: 9 }}>
             <Gel title={kind ? t.go : t.bring} onPress={() => router.push('/bring')} />
             <View style={{ flexDirection: width < 350 ? 'column' : 'row', gap: 9 }}><View style={{ flex: width < 350 ? undefined : 1 }}><Clear title={t.have} onPress={() => setMail(true)} /></View><View style={{ flex: width < 350 ? undefined : 1 }}><Clear title={t.look} onPress={() => router.push('/look')} /></View></View>
-            {LOCAL ? <Press label={t.demo} onPress={() => demo.run()} style={{ minHeight: 46, alignItems: 'center', justifyContent: 'center' }}><T look="bold" size={15} color="#14171a" style={{ textDecorationLine: 'underline' }}>{t.demo}</T></Press> : null}
+            {LOCAL ? <Press label={t.demo} onPress={() => setLeaving(true)} style={{ minHeight: 46, alignItems: 'center', justifyContent: 'center' }}><T look="bold" size={15} color="#14171a" style={{ textDecorationLine: 'underline' }}>{t.demo}</T></Press> : null}
           </View>
         )}</View>
       </ScrollView>

@@ -6,15 +6,14 @@ export const TEXT = { small: 14, body: 16, lead: 17, title: 22, huge: 46 } as co
 export const MARK = '#ff2b9d';
 export const ACID = '#c9ff1f';
 
-export type SkinId = 'print' | 'lack' | 'paper';
+export type SkinId = 'black' | 'white';
 export interface Skin {
-  id: SkinId; name: string; dark: boolean; ink: string; soft: string; panel: [string, string, string]; edge: string; chip: string; on: string; bar: string; radius: number; back: string; line: string; field: string; danger: string;
+  id: SkinId; /** Какие плакаты подходят к теме. */ art: 'lack' | 'print'; dark: boolean; ink: string; soft: string; panel: [string, string, string]; edge: string; chip: string; on: string; bar: string; radius: number; back: string; line: string; field: string; danger: string;
 }
-const LIGHT = { ink: '#06223d', soft: '#2c4d6d', line: '#06223d2e', field: '#ffffff', danger: '#b00031' };
+/** Две темы: чёрная и белая. Цвет приносят люди и направления, сама оболочка его не навязывает. */
 export const SKINS: Record<SkinId, Skin> = {
-  print: { id: 'print', name: 'Друк', dark: false, ...LIGHT, panel: ['#fffffff0', '#ffffffb8', '#ffffffcc'], edge: 'inset 0 0 0 1px #ffffffa6, inset 0 1.5px 1px #ffffff, 0 10px 26px -14px #14304a66', chip: '#14171a', on: '#ffffff', bar: '#ffffff', radius: 26, back: '#f3e3dc' },
-  lack: { id: 'lack', name: 'Лак', dark: true, ink: '#f2f6ff', soft: '#a9bdd3', line: '#f2f6ff2e', field: '#141a23', danger: '#ff8aa5', panel: ['#2b323deb', '#0b0e14e6', '#141a23eb'], edge: 'inset 0 0 0 1px #19c8ff70, inset 0 1.5px 0 #ffffff80, inset 0 -18px 26px -18px #19c8ff66, 0 18px 34px -12px #000000', chip: '#c9ff1f', on: '#0b1200', bar: '#07090d', radius: 14, back: '#07090d' },
-  paper: { id: 'paper', name: 'Папір', dark: false, ...LIGHT, ink: '#17130f', soft: '#4c4740', panel: ['#ffffff', '#ffffff', '#ffffff'], edge: '0 2px 3px #00000033, 0 14px 28px -6px #0000005c', chip: '#17130f', on: '#ffffff', bar: '#ffffff', radius: 4, back: '#28c7ff' },
+  black: { id: 'black', dark: true, ink: '#ffffff', soft: '#b4b4bb', panel: ['#18181b', '#141416', '#141416'], edge: 'inset 0 0 0 1px #ffffff24', chip: '#ffffff', on: '#0b0b0c', bar: '#000000', radius: 18, back: '#000000', line: '#ffffff2b', field: '#1c1c20', danger: '#ff8aa5', art: 'lack' },
+  white: { id: 'white', dark: false, ink: '#0b0b0c', soft: '#4d4d55', panel: ['#ffffff', '#ffffff', '#ffffff'], edge: 'inset 0 0 0 1px #0b0b0c1f', chip: '#0b0b0c', on: '#ffffff', bar: '#ffffff', radius: 18, back: '#ffffff', line: '#0b0b0c26', field: '#f3f3f5', danger: '#b00031', art: 'print' },
 };
 export const SHADOW = { thing: '0 20px 34px -12px #04264db3', small: '0 8px 18px -8px #000000aa' } as const;
 /** Мягкая пружина для всего, что двигается. */

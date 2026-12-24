@@ -21,8 +21,8 @@ const useT = words({ uk: { back: 'Назад', again: 'Спробувати ще
 
 /** Фон экрана. Обычно это воздух в цветах дня. name: плакат вещи, path: свой, напечатанный при публикации; он лежит в дымке, а не поверх неё. back: проступает мир того, на кого смотришь. air: свои цвета воздуха. */
 export function Poster({ name, path, back, air }: { name?: string | null; path?: string | null; back?: boolean; air?: readonly string[] }) {
-  const { id, loud } = useTheme(), own = useFile('worlds', path), art = own ?? (name && name !== 'calm' ? ASSETS[`posters/${id}-${name}` as AssetName] : undefined);
-  return <><Air colors={air} />{art ? <Image source={art} style={[StyleSheet.absoluteFill, { opacity: id === 'paper' ? 1 : 0.72 }]} contentFit="cover" contentPosition="top" transition={200} accessible={false} /> : null}{back && loud ? <Slot name="world.back" props={{}} /> : null}</>;
+  const { art: kind, loud } = useTheme(), own = useFile('worlds', path), art = own ?? (name && name !== 'calm' ? ASSETS[`posters/${kind}-${name}` as AssetName] : undefined);
+  return <><Air colors={air} />{art ? <Image source={art} style={[StyleSheet.absoluteFill, { opacity: 0.72 }]} contentFit="cover" contentPosition="top" transition={200} accessible={false} /> : null}{back && loud ? <Slot name="world.back" props={{}} /> : null}</>;
 }
 
 interface Props { title?: string; poster?: string | null; posterPath?: string | null; /** Свои цвета воздуха вместо цветов дня. */ air?: readonly string[]; back?: boolean; right?: ReactNode; children?: ReactNode; /** false: экран сам управляет прокруткой. */ scroll?: boolean; footer?: ReactNode; /** Экран внутри вкладок: снизу место под панель. */ tab?: boolean }
