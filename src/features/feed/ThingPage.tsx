@@ -5,18 +5,19 @@ import { useProfile, useRow, useRows } from '@/core/data/query';
 import { useMe } from '@/core/data/who';
 import { words } from '@/core/i18n';
 import { Slot, slotFilled } from '@/core/slots';
-import { Choice, Clear, Empty, Gel, Glass, IconButton, Line, Loading, Screen, T, ThingArt, say, useThingFiles, useWidth } from '@/core/ui';
+import { Choice, Clear, Empty, Glass, IconButton, Line, Loading, Screen, T, ThingArt, say, useThingFiles, useWidth } from '@/core/ui';
 import { Look, isImage, openEcho, useDraft, useReplies } from '@/features/responses';
 import { Veil } from '@/features/safety';
+import { HookButton } from './Hook';
 import { Infect } from './Infect';
 import { Author, KinLine, WhyLine } from './Plate';
 import { MarkedBy, TakeMark } from './TakeMark';
 import { Tiles } from './Tile';
-import { useFeedWords, useKeep, useMain, useToday } from './use';
+import { useFeedWords, useKeep, useMain, usePick } from './use';
 
 const useT = words({
-  uk: { gone: 'Цієї речі тут немає', goneText: 'Автор її прибрав, або вона ще не вийшла.', more: 'Ще', made: 'Як зʼявилась', tools: 'Чим зроблено', asks: 'Автор питає', look: 'Роздивитися і поставити точку', see: 'Роздивитися', shelf: 'Показати як річ', hint: 'Натисни на місце, про яке хочеш сказати', step: 'Кроки', stepN: (n: number) => `Крок ${n}`, from: 'Виросло з', grown: 'З цього виросло', draft: 'Чернетка. Її бачиш тільки ти.', entry: 'Ця річ чекає на відповідь.', hidden: 'Річ прихована модератором.' },
-  ru: { gone: 'Этой вещи здесь нет', goneText: 'Автор её убрал, или она ещё не вышла.', more: 'Ещё', made: 'Как появилась', tools: 'Чем сделано', asks: 'Автор спрашивает', look: 'Рассмотреть и поставить точку', see: 'Рассмотреть', shelf: 'Показать как вещь', hint: 'Нажми на место, о котором хочешь сказать', step: 'Шаги', stepN: (n: number) => `Шаг ${n}`, from: 'Выросло из', grown: 'Из этого выросло', draft: 'Черновик. Его видишь только ты.', entry: 'Эта вещь ждёт ответа.', hidden: 'Вещь скрыта модератором.' },
+  uk: { gone: 'Цієї речі тут немає', goneText: 'Автор її прибрав, або вона ще не вийшла.', more: 'Ще', tools: 'Чим зроблено', asks: 'Автор питає', look: 'Роздивитися і поставити точку', see: 'Роздивитися', shelf: 'Показати як річ', hint: 'Натисни на місце, про яке хочеш сказати', step: 'Кроки', stepN: (n: number) => `Крок ${n}`, from: 'Виросло з', grown: 'З цього виросло', draft: 'Чернетка. Її бачиш тільки ти.', entry: 'Ця річ чекає на відповідь.', hidden: 'Річ прихована модератором.' },
+  ru: { gone: 'Этой вещи здесь нет', goneText: 'Автор её убрал, или она ещё не вышла.', more: 'Ещё', tools: 'Чем сделано', asks: 'Автор спрашивает', look: 'Рассмотреть и поставить точку', see: 'Рассмотреть', shelf: 'Показать как вещь', hint: 'Нажми на место, о котором хочешь сказать', step: 'Шаги', stepN: (n: number) => `Шаг ${n}`, from: 'Выросло из', grown: 'Из этого выросло', draft: 'Черновик. Его видишь только ты.', entry: 'Эта вещь ждёт ответа.', hidden: 'Вещь скрыта модератором.' },
 });
 
 export function ThingPage() {
@@ -29,7 +30,7 @@ function Shown({ thing }: { thing: NonNullable<ReturnType<typeof useRow<'things'
   const params = useLocalSearchParams<{ reply?: string }>(), t = useT(), f = useFeedWords(), me = useMe(), my = useProfile(), width = useWidth(), mine = me === thing.author_id;
   const [menu, setMenu] = useState(false), [near, setNear] = useState(false); const spot = useDraft((s) => (s.thing === thing.id ? s.spot : null)), [step, setStep] = useState<string | null>(null);
   const files = useThingFiles(thing.id), pictures = files.filter((x) => x.kind === 'image'), shown = pictures.find((x) => x.id === step) ?? pictures[0], keep = useKeep(thing.id), main = useMain(thing, () => openEcho(thing.id)), { points } = useReplies(thing);
-  const pick = useToday().data?.find((p) => p.thing === thing.id), from = useRow('things', { id: thing.from_thing_id ?? undefined }).data, grown = useRows('things', { where: { from_thing_id: thing.id, state: 'live' }, order: [['live_at', 'desc']], limit: 6 }).data ?? [];
+  const pick = usePick(thing.id), from = useRow('things', { id: thing.from_thing_id ?? undefined }).data, grown = useRows('things', { where: { from_thing_id: thing.id, state: 'live' }, order: [['live_at', 'desc']], limit: 6 }).data ?? [];
   // Точку ставит тот, кто может откликнуться: не автор и не там, где автор просто делится.
   const tells = my?.status === 'member' && !mine && thing.ear !== 'share' && thing.state === 'live', ask = !!params.reply && tells;
   useEffect(() => { if (ask) openEcho(thing.id); }, [ask, thing.id]);
@@ -47,10 +48,10 @@ function Shown({ thing }: { thing: NonNullable<ReturnType<typeof useRow<'things'
         <View style={{ flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}><Author thing={thing} /></View>{keep.can && !mine ? <IconButton name="save" label={f.save} on={keep.saved} onPress={() => { if (!keep.saved) say(f.saved); keep.run(); }} /> : null}</View>
         {thing.body ? <T look={thing.body.length > 300 ? 'body' : 'face'} size={thing.body.length > 90 && thing.body.length <= 300 ? 20 : undefined}>{thing.body}</T> : null}
         {thing.question ? <View><T look="small">{t.asks}</T><T look="lead">{thing.question}</T></View> : null}
-        {mine ? <Clear title={main.title} icon={main.icon} onPress={main.run} /> : <Gel title={main.title} icon={main.icon} busy={main.busy} onPress={main.run} />}
+        {thing.state === 'live' ? <HookButton thing={thing} /> : null}
+        {mine ? <Clear title={main.title} icon={main.icon} onPress={main.run} /> : <Clear title={main.title} icon={main.icon} busy={main.busy} onPress={main.run} />}
         <TakeMark author={thing.author_id} thing={thing} /><MarkedBy thing={thing} />
         <Slot name="thing.actions" props={{ thing }} />
-        {thing.how ? <View><T look="bold">{t.made}</T><T look="soft">{thing.how}</T></View> : null}
         {thing.tools ? <View><T look="bold">{t.tools}</T><T look="soft">{thing.tools}</T></View> : null}
         {from ? <Line title={from.title} text={t.from} onPress={() => router.push(`/thing/${from.id}`)} /> : null}
         {pick ? <WhyLine pick={pick} thing={thing} /> : null}

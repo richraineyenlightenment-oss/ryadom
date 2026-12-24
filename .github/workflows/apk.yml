@@ -20,13 +20,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
       - run: npm ci
       - if: inputs.data == 'настоящая база'
         run: node -e "for (const [k, v] of Object.entries(require('./eas.json').build.cloud.env)) console.log(k + '=' + v)" > .env
       - run: npx expo prebuild --platform android --no-install
-      - run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
+      # arm64 для телефонов, x86_64 для эмулятора в «Пробе Android».
+      - run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 --no-daemon
         working-directory: android
       - uses: actions/upload-artifact@v4
         with: { name: project-c, path: android/app/build/outputs/apk/release/app-release.apk, retention-days: 14, if-no-files-found: error }

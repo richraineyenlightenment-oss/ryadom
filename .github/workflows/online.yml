@@ -25,8 +25,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Скрыть почты из записи
-        env: { EVENT: '${{ github.event_path }}' }
-        run: node -e "for (const m of (require(process.env.EVENT).inputs.people ?? '').split(',')) if (m.trim()) console.log('::add-mask::' + m.trim())"
+        run: node -e "for (const m of (JSON.parse(require('fs').readFileSync(process.env.GITHUB_EVENT_PATH)).inputs?.people ?? '').split(',')) if (m.trim()) console.log('::add-mask::' + m.trim())"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }

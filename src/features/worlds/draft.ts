@@ -9,7 +9,7 @@ import { uuid } from '@/core/db/local';
 import { DbError, type Row } from '@/core/db/types';
 import type { World } from '@/core/design/worlds';
 import { keep } from '@/core/store';
-import { uploadPhoto, type Photo } from '@/features/feed/photo';
+import { photoMeta, uploadPhoto, type Photo } from '@/features/feed/photo';
 import { soundFile, type PickedSound } from '@/features/music';
 import { saveLabels, type Label } from '@/features/safety';
 import { decodePng, fromBase64 } from './png';
@@ -80,7 +80,7 @@ export async function send(me: Row<'profiles'>, texts: { craft: string; noAi: st
     const mark = (name: string) => change({ done: [...now().done, name] }), fresh = (name: string) => !now().done.includes(name);
     // Другая вещь вместо прежней: старые файлы убираем до новых.
     if (!now().done.length) for (const f of await db.list('thing_files', { where: { thing_id: thing } })) { await db.remove('thing_files', { id: f.id }); for (const p of [f.path, f.thumb_path]) if (p) await store.drop('things', p); }
-    for (const [sort, p] of d.photos.entries()) if (fresh(p.name)) { const ratio = p.width / p.height, show = d.kind === 'draw' ? 'leaf' : ratio > 0.8 && ratio < 1.25 ? 'print' : 'raw'; await db.insert('thing_files', { thing_id: thing, sort, label: '', meta: { look: show }, ...(await uploadPhoto({ ...p, uri: await localGet(p.name) })) }); mark(p.name); }
+    for (const [sort, p] of d.photos.entries()) if (fresh(p.name)) { const ratio = p.width / p.height, show = d.kind === 'draw' ? 'leaf' : ratio > 0.8 && ratio < 1.25 ? 'print' : 'raw'; await db.insert('thing_files', { thing_id: thing, sort, label: '', meta: { look: show, ...(await photoMeta({ ...p, uri: await localGet(p.name) })) }, ...(await uploadPhoto({ ...p, uri: await localGet(p.name) })) }); mark(p.name); }
     if (d.sound && fresh(d.sound.name)) { await soundFile(thing, { seconds: d.sound.seconds, wave: d.sound.wave, file: { uri: await localGet(d.sound.name), name: d.sound.file, type: d.sound.type, bytes: d.sound.bytes } }, d.title.trim().slice(0, 60)); mark(d.sound.name); }
   }
   if (me.status !== 'member') {

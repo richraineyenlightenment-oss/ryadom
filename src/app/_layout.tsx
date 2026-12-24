@@ -45,14 +45,14 @@ function Shell() {
               <Stack.Protected guard={!!id} redirectTo="/enter">
                 <Stack.Screen name="(tabs)" options={{ animation: 'none' }} />
                 <Stack.Screen name="make" options={{ presentation: 'modal' }} />
-                <Stack.Screen name="talk/[id]" /><Stack.Screen name="circle/[id]" /><Stack.Screen name="people" /><Stack.Screen name="crew/[id]" /><Stack.Screen name="places" /><Stack.Screen name="quiet" options={{ animation: calm ? 'none' : 'fade' }} /><Stack.Screen name="place/[id]" /><Stack.Screen name="settings/index" /><Stack.Screen name="settings/world" /><Stack.Screen name="review" /><Stack.Screen name="day" /><Stack.Screen name="kin/[topic]" />
+                <Stack.Screen name="talk/[id]" /><Stack.Screen name="circle/[id]" /><Stack.Screen name="people" /><Stack.Screen name="crew/[id]" /><Stack.Screen name="credits/[id]" /><Stack.Screen name="places" /><Stack.Screen name="quiet" options={{ animation: calm ? 'none' : 'fade' }} /><Stack.Screen name="place/[id]" /><Stack.Screen name="settings/index" /><Stack.Screen name="settings/world" /><Stack.Screen name="review" /><Stack.Screen name="day" /><Stack.Screen name="follow" /><Stack.Screen name="fresh" /><Stack.Screen name="vibe" /><Stack.Screen name="kin/[topic]" />
                 <Stack.Screen name="report" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="block" options={{ presentation: 'modal' }} /><Stack.Screen name="news" /><Stack.Screen name="settings/notify" /><Stack.Screen name="settings/privacy" /><Stack.Screen name="settings/blocked" /><Stack.Screen name="settings/take" /><Stack.Screen name="settings/leave" /><Stack.Screen name="wait" />
               </Stack.Protected>
               <Stack.Protected guard={!id} redirectTo="/"><Stack.Screen name="enter" /></Stack.Protected>
               {/* Вещь на вход приносят до аккаунта и после него, поэтому экран открыт всегда. */}
               <Stack.Screen name="bring" /><Stack.Screen name="look" />
-              <Stack.Screen name="invite/[code]" /><Stack.Screen name="thing/[id]" /><Stack.Screen name="world/[handle]" /><Stack.Screen name="page/[id]" />
+              <Stack.Screen name="invite/[code]" /><Stack.Screen name="thing/[id]" /><Stack.Screen name="path/[id]" /><Stack.Screen name="world/[handle]" /><Stack.Screen name="page/[id]" />
               <Stack.Screen name="rules" /><Stack.Screen name="privacy" /><Stack.Screen name="terms" /><Stack.Screen name="child-safety" /><Stack.Screen name="delete" />
             </Stack>
             <Slot name="app.overlay" props={{}} />

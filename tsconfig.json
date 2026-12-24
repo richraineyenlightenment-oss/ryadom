@@ -17,8 +17,7 @@
     "scripts",
     "supabase/tests",
     "*.ts",
-    "*.mts",
-    "expo-env.d.ts"
+    "*.mts"
   ],
   "exclude": [
     "node_modules",

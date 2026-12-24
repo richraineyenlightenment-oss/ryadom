@@ -2,6 +2,7 @@
 import type { Data } from '../db/local';
 import type { Json, Row, Table } from '../db/types';
 import { SCHEMA } from '../db/schema.gen';
+import { LOOKS, STAGES } from '../../features/feed/seed';
 import { seeds } from '../../features/seeds';
 
 /** Постоянные id: p — люди, t — вещи, дальше буквы направлений. */
@@ -58,7 +59,7 @@ const WAVE = [65, 57, 66, 60, 63, 63, 66, 75, 72, 73, 27, 70, 63, 76, 66, 69, 67
 function core(): Data {
   const files = what.flatMap(([k, t], i) => {
     const list = !t.pic ? [] : typeof t.pic[0] === 'string' ? [[...(t.pic as [string, string]), '']] : (t.pic as [string, string, string][]);
-    return list.map(([path, look, label], n) => row('thing_files', { id: uid('f', i * 10 + n + 1), thing_id: THINGS[k], path: `asset:${path}`, label, sort: n, width: t.size?.[0] ?? null, height: t.size?.[1] ?? null, meta: { look } }));
+    return list.map(([path, look, label], n) => row('thing_files', { id: uid('f', i * 10 + n + 1), thing_id: THINGS[k], path: `asset:${path}`, label, sort: n, width: t.size?.[0] ?? null, height: t.size?.[1] ?? null, meta: { look, ...LOOKS[path] } }));
   });
   files.push(row('thing_files', { id: uid('f', 900), thing_id: THINGS.beat, kind: 'audio', path: 'asset:sounds/beat', label: 'Версия 1', sort: 9, meta: { wave: WAVE } }));
   const talk = uid('k', 1);
@@ -69,7 +70,7 @@ function core(): Data {
     worlds: who.map(([k, , w]) => row('worlds', { id: PEOPLE[k], ...w })),
     moderators: [{ id: PEOPLE.matvey }, { id: PEOPLE.mykyta }],
     profile_topics: who.flatMap(([k, , , on]) => on.map((topic_id, i) => ({ profile_id: PEOPLE[k], topic_id, makes: i === 0 }))),
-    things: what.map(([k, { by, t }], i) => row('things', { id: THINGS[k], author_id: PEOPLE[by], state: 'live', created_at: minutesAgo(100 + i * 170), live_at: t.state === 'entry' ? null : minutesAgo(90 + i * 170), ...t })),
+    things: what.map(([k, { by, t }], i) => row('things', { id: THINGS[k], author_id: PEOPLE[by], state: 'live', created_at: minutesAgo(100 + i * 170), live_at: t.state === 'entry' ? null : minutesAgo(90 + i * 170), stage: STAGES[k] ?? 'new', ...t })),
     thing_topics: what.flatMap(([k, t]) => t.on.map((topic_id) => ({ thing_id: THINGS[k], topic_id }))),
     thing_files: files,
     replies: [row('replies', { id: uid('r', 1), thing_id: THINGS.jacket, author_id: PEOPLE.ira, body: 'Оставь. Бумага делает его острым, ткань всё смягчит', helped: true, created_at: minutesAgo(50) }), row('replies', { id: uid('r', 2), thing_id: THINGS.beat, author_id: PEOPLE.lev, body: 'Здесь можно впустить гул подъезда', anchor: { file: uid('f', 900), t: 12 }, created_at: minutesAgo(40) })],

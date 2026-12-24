@@ -12,7 +12,7 @@ import { Slot } from '@/core/slots';
 import { BubbleThing, Buddy, Choice, Clear, FeedThing, Field, Gel, Glass, Icon, IconButton, Loading, Press, Screen, T, TapeThing, Toggle, say, type ThingFile } from '@/core/ui';
 import { pickSound, soundFile, type PickedSound } from '@/features/music';
 import { LabelPicker, saveLabels, type Label } from '@/features/safety';
-import { pickPhotos, uploadPhoto, type Photo } from './photo';
+import { photoMeta, pickPhotos, uploadPhoto, type Photo } from './photo';
 import { useTopics } from './use';
 
 const useT = words({
@@ -66,7 +66,7 @@ function Form({ old, files, on, warn, kind: first }: { old: Row<'things'> | null
     for (const [sort, s] of shots.entries()) {
       const meta = { look: show }, label = s.label.trim();
       if (s.row) await db.update('thing_files', { id: s.row.id }, { sort, label, meta: { ...(s.row.meta as object), ...(look ? meta : {}) } });
-      else if (!done.current.has(s.key)) { await db.insert('thing_files', { thing_id, sort, label, meta, ...(await uploadPhoto(s.photo!)) }); done.current.add(s.key); }
+      else if (!done.current.has(s.key)) { await db.insert('thing_files', { thing_id, sort, label, meta: { ...meta, ...(await photoMeta(s.photo!)) }, ...(await uploadPhoto(s.photo!)) }); done.current.add(s.key); }
     }
     if (fresh && !done.current.has(fresh.file.uri)) { await soundFile(thing_id, fresh, (fresh.file.name ?? '').replace(/\.[^.]+$/, '').slice(0, 60)); done.current.add(fresh.file.uri); }
     for (const fn of extra.current.values()) await fn(thing_id);
