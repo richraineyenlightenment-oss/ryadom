@@ -10,8 +10,8 @@ import { useSeen, useSteps } from './Guide';
 import type { Room } from './steps';
 
 const useT = words({
-  uk: { title: 'Що тут можна', look: 'Дивитися', hear: 'Слухати', people: 'Бути з людьми', make: 'Показати своє', mine: 'Налаштувати під себе', worlds: 'Зайти у світ автора', again: 'Провести мене ще раз', started: 'Проводник знову внизу' },
-  ru: { title: 'Что здесь можно', look: 'Смотреть', hear: 'Слушать', people: 'Быть с людьми', make: 'Показать своё', mine: 'Настроить под себя', worlds: 'Зайти в мир автора', again: 'Провести меня ещё раз', started: 'Проводник снова внизу' },
+  uk: { title: 'Що тут можна', look: 'Дивитися', hear: 'Слухати', people: 'Бути з людьми', make: 'Показати своє', mine: 'Налаштувати під себе', worlds: 'Зайти у світ автора', again: 'Провести мене ще раз', started: 'Підказки знову внизу' },
+  ru: { title: 'Что здесь можно', look: 'Смотреть', hear: 'Слушать', people: 'Быть с людьми', make: 'Показать своё', mine: 'Настроить под себя', worlds: 'Зайти в мир автора', again: 'Провести меня ещё раз', started: 'Подсказки снова внизу' },
 });
 const ROOMS: Room[] = ['look', 'hear', 'people', 'make', 'worlds', 'mine'];
 export function Places() {

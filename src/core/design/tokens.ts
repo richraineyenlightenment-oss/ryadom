@@ -14,7 +14,7 @@ const LIGHT = { ink: '#06223d', soft: '#2c4d6d', line: '#06223d2e', field: '#fff
 export const SKINS: Record<SkinId, Skin> = {
   print: { id: 'print', name: 'Друк', dark: false, ...LIGHT, panel: ['#fffffff0', '#ffffffb8', '#ffffffcc'], edge: 'inset 0 0 0 1px #ffffffa6, inset 0 1.5px 1px #ffffff, 0 10px 26px -14px #14304a66', chip: '#14171a', on: '#ffffff', bar: '#ffffff', radius: 26, back: '#f3e3dc' },
   lack: { id: 'lack', name: 'Лак', dark: true, ink: '#f2f6ff', soft: '#a9bdd3', line: '#f2f6ff2e', field: '#141a23', danger: '#ff8aa5', panel: ['#2b323deb', '#0b0e14e6', '#141a23eb'], edge: 'inset 0 0 0 1px #19c8ff70, inset 0 1.5px 0 #ffffff80, inset 0 -18px 26px -18px #19c8ff66, 0 18px 34px -12px #000000', chip: '#c9ff1f', on: '#0b1200', bar: '#07090d', radius: 14, back: '#07090d' },
-  paper: { id: 'paper', name: 'Папір', dark: false, ...LIGHT, ink: '#17130f', soft: '#4c4740', panel: ['#ffffff', '#ffffff', '#ffffff'], edge: '0 2px 3px #00000033, 0 14px 28px -6px #0000005c', chip: '#17130f', on: '#ffffff', bar: '#17130f', radius: 4, back: '#28c7ff' },
+  paper: { id: 'paper', name: 'Папір', dark: false, ...LIGHT, ink: '#17130f', soft: '#4c4740', panel: ['#ffffff', '#ffffff', '#ffffff'], edge: '0 2px 3px #00000033, 0 14px 28px -6px #0000005c', chip: '#17130f', on: '#ffffff', bar: '#ffffff', radius: 4, back: '#28c7ff' },
 };
 export const SHADOW = { thing: '0 20px 34px -12px #04264db3', small: '0 8px 18px -8px #000000aa' } as const;
 /** Мягкая пружина для всего, что двигается. */

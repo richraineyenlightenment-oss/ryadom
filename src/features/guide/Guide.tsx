@@ -24,8 +24,8 @@ export function useSteps() {
 // Там, где человек занят вводом или решает важное, проводник молчит.
 const HUSH = /^\/(enter|bring|wait|report|block|places|settings\/leave|invite\/.*)$/;
 const useT = words({
-  uk: { go: 'Далі', start: 'Показати', ok: 'Зрозуміло', finish: 'Готово', shut: 'Не показувати', off: 'Усі підказки лежать у «Я», «Що тут можна»', of: (a: number, b: number) => `${a} з ${b}` },
-  ru: { go: 'Дальше', start: 'Показать', ok: 'Понятно', finish: 'Готово', shut: 'Не показывать', off: 'Все подсказки лежат в «Я», «Что здесь можно»', of: (a: number, b: number) => `${a} из ${b}` },
+  uk: { go: 'Далі', ok: 'Зрозуміло', finish: 'Готово', shut: 'Не показувати', off: 'Усі підказки лежать у «Я», «Що тут можна»', of: (a: number, b: number) => `${a} з ${b}` },
+  ru: { go: 'Дальше', ok: 'Понятно', finish: 'Готово', shut: 'Не показывать', off: 'Все подсказки лежат в «Я», «Что здесь можно»', of: (a: number, b: number) => `${a} из ${b}` },
 });
 export function Guide() {
   const path = usePathname(), on = useMood((s) => s.tips), me = useMe(), ready = useProfile(), [typing, setTyping] = useState(false);
@@ -44,7 +44,7 @@ function Strip({ path }: { path: string }) {
       <Air move={false} drops={false} />
       <Glass style={{ padding: 12, paddingLeft: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1 }} accessibilityLiveRegion="polite"><T look="lead">{title}{n >= 0 ? <T look="small">{`   ${t.of(n + 1, first.length)}`}</T> : null}</T><T look="soft">{text}</T></View>
-        {done ? <Clear title={t.ok} onPress={close} /> : <Gel title={next ? t.go : t.finish} onPress={() => { if (next) router.navigate(next.go as never); else { close(); router.navigate('/'); } }} />}
+        {done ? <Clear title={t.ok} onPress={close} /> : <Gel title={next ? t.go : t.finish} label={next ? `${t.go}. ${next[lang][0]}` : t.finish} onPress={() => { if (next) router.navigate(next.go as never); else { close(); router.navigate('/'); } }} />}
         <IconButton name="close" size={40} label={t.shut} onPress={() => { close(); if (done) setTips(false); say(t.off); }} />
       </Glass>
     </Animated.View>

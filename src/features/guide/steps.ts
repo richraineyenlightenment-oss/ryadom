@@ -38,5 +38,5 @@ export const STEPS: Step[] = [
 ];
 /** Короткий первый путь: пять мест. Плюс стоит последним, чтобы сначала осмотреться. */
 export const firstOf = (steps: Step[]) => ['today', 'music', 'kin', 'me', 'make'].flatMap((id) => steps.find((s) => s.first && s.id === id) ?? []);
-/** Подсказка места после первого пути: только та, которой ещё не видели. */
-export const tipAt = (steps: Step[], path: string, seen: string[]) => steps.find((s) => s.go === path && !seen.includes(s.id)) ?? null;
+/** Подсказка места после первого пути: только та, которой ещё не видели, и не на главных пяти местах: там проводник уже был. */
+export const tipAt = (steps: Step[], path: string, seen: string[]) => (firstOf(steps).some((s) => s.go === path) ? null : (steps.find((s) => s.go === path && !seen.includes(s.id)) ?? null));
