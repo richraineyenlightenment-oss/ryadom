@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, FlatList, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming, Easing, interpolate, Extrapolation, type SharedValue } from 'react-native-reanimated';
-import { body, useBody } from '@/core/design/body';
+import { body, poke, useBody } from '@/core/design/body';
 import { InWorld, useMood, useTheme } from '@/core/design/theme';
 import { SIZE } from '@/core/design/tokens';
 import { words } from '@/core/i18n';
@@ -61,7 +61,7 @@ export function Deck({ items, start, box, size, find, onClose }: Props) {
     <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} pointerEvents="box-none">
       {world && focused ? <Infect author={world} /> : null}
       <GestureDetector gesture={pinch}>
-        <Animated.View style={[{ position: 'absolute', overflow: 'hidden', backgroundColor: c.back }, clip]}>
+        <Animated.View onStartShouldSetResponderCapture={(e) => { if (!c.calm) poke(e.nativeEvent.pageX, e.nativeEvent.pageY); return false; }} style={[{ position: 'absolute', overflow: 'hidden', backgroundColor: c.back }, clip]}>
           <Animated.View style={[{ width: size.w, height: size.h, transformOrigin: 'top left' }, inner]}>
             <List ref={list as never} data={[...items, null]} keyExtractor={(x) => x?.thing.id ?? 'end'} accessibilityLabel={t.feed} pagingEnabled showsVerticalScrollIndicator={false} onScroll={scroll} scrollEventThrottle={16} initialScrollIndex={start} getItemLayout={(_, n) => ({ length: size.h, offset: size.h * n, index: n })} initialNumToRender={1} windowSize={3} maxToRenderPerBatch={2} decelerationRate="fast"
               renderItem={({ item, index }) => (item ? <Post item={item} index={index} y={y} size={size} active={open && index === i} here={still === index} /> : (

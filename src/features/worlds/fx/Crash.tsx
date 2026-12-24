@@ -5,9 +5,10 @@ import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import Svg, { ClipPath, Defs, G, Image, Path, Rect } from 'react-native-svg';
 import { create } from 'zustand';
-import { body, useBody } from '@/core/design/body';
+import { body, useBody, usePoke } from '@/core/design/body';
 import { useMood, useTheme } from '@/core/design/theme';
 import { mix, type World } from '@/core/design/worlds';
+import { usePlayer } from '@/features/music/player';
 import { Copy } from './Caught';
 import { Come, useTurn } from './motion';
 import { Fill } from './Piece';
@@ -66,17 +67,18 @@ function Tear({ n, W, low, top, k, seed, cut, w }: Stage & { n: number; cut: Cut
   const id = useId().replace(/\W/g, ''), H = low - top, r = rand(`${seed}t${n}`), list = Array.from({ length: 2 + Math.round(k * 4) }, (_, i) => { const t = 3 + Math.round(r() * 15), long = Math.round(W * (0.25 + r() * 0.75)); return { x: r() < 0.5 ? 0 : W - long, y: Math.round(((i + r()) / (2 + k * 4)) * H), t, long, noise: r() < 0.5 ? rows(long, t, r) : null }; });
   return <Svg width={W} height={H} style={{ position: 'absolute', left: 0, top }}>{list.map((b, i) => b.noise || !cut ? <G key={i} transform={`translate(${b.x} ${b.y})`}><Rect width={b.long} height={b.t} fill={BLACK} />{b.noise ? <Path d={b.noise.bright} fill={mix(w.a, '#ffffff', 0.4)} /> : null}</G> : <Smear key={i} cut={cut} x={b.x} y={b.y} long={b.long} t={b.t} h={H} id={`${id}t${i}`} world={w} end={i % 2 > 0} />)}</Svg>;
 }
-/** Рывки по расписанию. На паузе между ними экран стоит и его можно читать. */
-function useTears(on: boolean, k: number) {
+/** Рывки по расписанию и от касания, под музыку чаще. Между ними экран стоит не меньше полутора секунд: его можно читать, и мерцания нет. */
+function useTears(on: boolean, k: number, playing: boolean) {
   useEffect(() => {
-    if (!on) return; let live = true, n = 0, timer: ReturnType<typeof setTimeout>; const wait = (ms: number, go: () => void) => { timer = setTimeout(() => { if (live) go(); }, ms); };
-    const step = (left: number) => { n++; useTear.setState({ n: left ? n : 0 }); body.hit.value = left ? n : 0; if (left) wait(70, () => step(left - 1)); else wait((k > 0.5 ? 2600 : 7000) + Math.random() * 2200, () => step(3)); };
+    if (!on) return; let live = true, n = 0, last = 0, timer: ReturnType<typeof setTimeout>; const wait = (ms: number, go: () => void) => { timer = setTimeout(() => { if (live) go(); }, ms); };
+    const step = (left: number) => { n++; useTear.setState({ n: left ? n : 0 }); body.hit.value = left ? n : 0; if (left) wait(70, () => step(left - 1)); else { last = Date.now(); wait((k > 0.5 ? (playing ? 1500 : 2600) : 7000) + Math.random() * (playing ? 900 : 2200), () => step(3)); } };
+    const off = usePoke.subscribe(() => { if (!body.hit.value && last && Date.now() - last > 1500) { clearTimeout(timer); step(3); } });
     wait(900, () => step(3));
-    return () => { live = false; clearTimeout(timer); useTear.setState({ n: 0 }); body.hit.value = 0; };
-  }, [on, k]);
+    return () => { live = false; off(); clearTimeout(timer); useTear.setState({ n: 0 }); body.hit.value = 0; };
+  }, [on, k, playing]);
 }
 export function Crash(p: Stage) {
-  const { W, top, text, k, calm, seed, w, scenes } = p, full = k > 0.5, turn = useTurn(full ? 1500 : 4000, calm), n = useTear((s) => s.n); useTears(!calm, k);
+  const { W, top, text, k, calm, seed, w, scenes } = p, full = k > 0.5, turn = useTurn(full ? 1500 : 4000, calm), n = useTear((s) => s.n); useTears(!calm, k, usePlayer((s) => s.playing));
   const up = top + 68, room = text - 6 - up, s = Math.round(Math.max(58, Math.min(108, W * 0.255, room * 0.5)) * (full ? 1 : 0.8)), deal = Math.floor(turn / 3), one = cutAt(scenes, deal * 3, seed), two = cutAt(scenes, Math.floor((turn + 2) / 4) * 3 + 1, seed), three = cutAt(scenes, deal * 3 + 2, seed), slab = Math.min(128, W - 230), reach = 34;
   if (room < 60) return null;
   return (
