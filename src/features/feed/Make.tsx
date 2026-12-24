@@ -10,6 +10,7 @@ import { useTheme } from '@/core/design/theme';
 import { words } from '@/core/i18n';
 import { Choice, Clear, Empty, Field, Gel, Glass, IconButton, Loading, Press, Screen, T, Toggle, say, type ThingFile } from '@/core/ui';
 import { pickSound, soundFile, type PickedSound } from '@/features/music';
+import { LabelPicker, saveLabels, type Label } from '@/features/safety';
 import { pickPhotos, uploadPhoto, type Photo } from './photo';
 import { useTopics } from './use';
 
@@ -32,16 +33,16 @@ interface Shot { key: string; label: string; photo?: Photo; row?: ThingFile }
 const MAX = 8;
 
 export function Make() {
-  const { id, kind } = useLocalSearchParams<{ id?: string; kind?: Row<'things'>['kind'] }>(), t = useT(), my = useProfile(), q = useRow('things', { id: id || undefined, author_id: my?.id }), rows = useRows('thing_files', { where: { thing_id: id || undefined }, order: [['sort', 'asc']] }), topics = useRows('thing_topics', { where: { thing_id: id || undefined } });
-  if (!my || (id && (q.isPending || rows.isPending || topics.isPending))) return <Screen back title={t.title}><Loading /></Screen>;
+  const { id, kind } = useLocalSearchParams<{ id?: string; kind?: Row<'things'>['kind'] }>(), t = useT(), my = useProfile(), q = useRow('things', { id: id || undefined, author_id: my?.id }), rows = useRows('thing_files', { where: { thing_id: id || undefined }, order: [['sort', 'asc']] }), topics = useRows('thing_topics', { where: { thing_id: id || undefined } }), labels = useRows('thing_labels', { where: { thing_id: id || undefined } });
+  if (!my || (id && (q.isPending || rows.isPending || topics.isPending || labels.isPending))) return <Screen back title={t.title}><Loading /></Screen>;
   if (my.status !== 'member') return <Screen back title={t.title}><Empty title={t.gate} text={t.gateText} action={t.enter} onPress={() => router.push('/enter')} /></Screen>;
-  return <Form key={id ?? 'new'} old={q.data ?? null} files={rows.data ?? []} on={(topics.data ?? []).map((x) => x.topic_id)} kind={kind} />;
+  return <Form key={id ?? 'new'} old={q.data ?? null} files={rows.data ?? []} on={(topics.data ?? []).map((x) => x.topic_id)} warn={(labels.data ?? []).map((x) => x.label as Label)} kind={kind} />;
 }
 
-function Form({ old, files, on, kind: first }: { old: Row<'things'> | null; files: ThingFile[]; on: string[]; kind?: Row<'things'>['kind'] }) {
+function Form({ old, files, on, warn, kind: first }: { old: Row<'things'> | null; files: ThingFile[]; on: string[]; warn: Label[]; kind?: Row<'things'>['kind'] }) {
   const t = useT(), topics = useTopics(), from = useRow('things', { id: old?.from_thing_id ?? undefined }).data, live = old?.state === 'live';
   const [v, setV] = useState({ kind: old?.kind ?? first ?? 'work', want: old?.want ?? 'show', title: old?.title ?? '', craft: old?.craft ?? '', body: old?.body ?? '', question: old?.question ?? '', how: old?.how ?? '', tools: old?.tools ?? '' }), set = (p: Partial<typeof v>) => setV((x) => ({ ...x, ...p }));
-  const [tags, setTags] = useState(on), [shots, setShots] = useState<Shot[]>(files.filter((f) => f.kind === 'image').map((row) => ({ key: row.id, label: row.label, row }))), [tracks, setTracks] = useState(files.filter((f) => f.kind === 'audio')), [fresh, setFresh] = useState<PickedSound | null>(null), audio = tracks.length > 0 || !!fresh;
+  const [tags, setTags] = useState(on), [labels, setLabels] = useState(warn), [shots, setShots] = useState<Shot[]>(files.filter((f) => f.kind === 'image').map((row) => ({ key: row.id, label: row.label, row }))), [tracks, setTracks] = useState(files.filter((f) => f.kind === 'audio')), [fresh, setFresh] = useState<PickedSound | null>(null), audio = tracks.length > 0 || !!fresh;
   const [look, setLook] = useState<Show | null>((files.find((f) => f.kind === 'image')?.meta as { look?: Show } | undefined)?.look ?? null), [own, setOwn] = useState(audio), [more, setMore] = useState(!!(old?.how || old?.tools)), [sure, setSure] = useState(false), saved = useRef(old?.id ?? null), done = useRef(new Set<string>());
   const ratio = shots[0]?.photo ? shots[0].photo.width / shots[0].photo.height : shots[0]?.row?.width && shots[0].row.height ? shots[0].row.width / shots[0].row.height : 1, show: Show = look ?? (ratio > 0.8 && ratio < 1.25 ? 'print' : 'raw');
   const lack = !v.title.trim() ? t.needTitle : v.kind === 'sound' && !audio ? t.needAudio : v.kind === 'sound' && !own ? t.needOwn : !shots.length && !audio && !v.body.trim() ? t.needBody : null;
@@ -53,6 +54,7 @@ function Form({ old, files, on, kind: first }: { old: Row<'things'> | null; file
     const keepPoster = old?.poster && !topics.list.some((x) => x.id === old.poster) && !['calm', 'idea'].includes(old.poster);
     if (saved.current) await db.update('things', { id: saved.current }, { ...row, poster: keepPoster ? old!.poster : row.poster }); else saved.current = (await db.insert('things', row)).id;
     const thing_id = saved.current;
+    await saveLabels(thing_id, labels); // раньше файлов и выпуска: без пометки вещь не покажется ни на миг
     const had = (await db.list('thing_topics', { where: { thing_id } })).map((x) => x.topic_id);
     for (const topic_id of had) if (!tags.includes(topic_id)) await db.remove('thing_topics', { thing_id, topic_id });
     for (const topic_id of tags) if (!had.includes(topic_id)) await db.insert('thing_topics', { thing_id, topic_id });
@@ -92,6 +94,7 @@ function Form({ old, files, on, kind: first }: { old: Row<'things'> | null; file
       </Glass>
       <Glass style={{ gap: 10 }}><T look="title">{t.topics}</T><T look="soft">{t.topicsHint}</T><Tags value={tags} options={topics.list} onChange={setTags} /></Glass>
       <Glass style={{ gap: 12 }}><T look="title">{t.want}</T><Choice label={t.want} value={v.want} options={[...wants]} onChange={(want) => set({ want })} />{v.want === 'look' || v.want === 'together' ? <Field label={t.question} hint={t.questionHint} value={v.question} maxLength={200} onChangeText={(question) => set({ question })} /> : null}</Glass>
+      <Glass><LabelPicker value={labels} onChange={setLabels} /></Glass>
       {more ? <Glass style={{ gap: 12 }}><Field label={t.how} value={v.how} maxLength={2000} multiline onChangeText={(how) => set({ how })} /><Field label={t.tools} hint={t.toolsHint} value={v.tools} maxLength={400} multiline onChangeText={(tools) => set({ tools })} /></Glass> : <Clear title={t.more} onPress={() => setMore(true)} />}
       {old ? <Clear danger icon="trash" title={sure ? t.delSure : t.del} busy={del.busy} onPress={() => (sure ? del.run() : setSure(true))} /> : null}
     </Screen>

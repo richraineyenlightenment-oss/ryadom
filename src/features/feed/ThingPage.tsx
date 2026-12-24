@@ -6,6 +6,7 @@ import { useMe } from '@/core/data/who';
 import { words } from '@/core/i18n';
 import { Slot, slotFilled } from '@/core/slots';
 import { Choice, Clear, Empty, Gel, Glass, IconButton, Line, Loading, Screen, T, ThingArt, say, useThingFiles, useWidth } from '@/core/ui';
+import { Veil } from '@/features/safety';
 import { Infect } from './Infect';
 import { Look } from './Look';
 import { Author, KinLine, WhyLine } from './Plate';
@@ -36,7 +37,7 @@ function Shown({ thing }: { thing: NonNullable<ReturnType<typeof useRow<'things'
       {menu ? <Glass style={{ gap: 8 }}><Slot name="thing.menu" props={{ thing, close: () => setMenu(false) }} />{mine ? <Clear title={f.edit} icon="edit" onPress={() => router.push(`/make?id=${thing.id}`)} /> : null}</Glass> : null}
       {state ? <Glass><T look="bold">{state}</T></Glass> : null}
       <View style={{ minHeight: player ? 0 : 300, alignItems: 'center', justifyContent: 'center', paddingVertical: 12 }}>
-        {player ? <Slot name="thing.body" props={body} only /> : near && shown ? <Look key={shown.id} file={shown} alt={thing.title} width={width - 24} max={520} points={points} point={point} onPoint={my?.status === 'member' ? (p) => { setPoint(p); setFocus((n) => n + 1); } : undefined} /> : <ThingArt thing={thing} files={shown ? [shown] : files} width={width * 0.78} max={400} />}
+        <Veil thing={thing}>{player ? <Slot name="thing.body" props={body} only /> : near && shown ? <Look key={shown.id} file={shown} alt={thing.title} width={width - 24} max={520} points={points} point={point} onPoint={my?.status === 'member' ? (p) => { setPoint(p); setFocus((n) => n + 1); } : undefined} /> : <ThingArt thing={thing} files={shown ? [shown] : files} width={width * 0.78} max={400} />}</Veil>
       </View>
       {!player && shown && pictures.length > 1 ? <Glass><Choice label={t.step} value={shown.id} options={pictures.map((x, i) => ({ id: x.id, name: x.label || t.stepN(i + 1) }))} onChange={setStep} /></Glass> : null}
       {!player && shown ? <Clear title={near ? (my?.status === 'member' ? t.hint : t.shelf) : t.look} label={near ? t.shelf : t.look} icon={near ? 'close' : undefined} onPress={() => setNear(!near)} /> : null}
