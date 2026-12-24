@@ -1,0 +1,26 @@
+# Запускает готовый APK на эмуляторе: открылся ли, пускает ли тестера. Только руками, номер запуска «Android» из адреса страницы.
+name: Проба Android
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Номер запуска «Android»
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: project-c, run-id: '${{ inputs.run }}', github-token: '${{ github.token }}' }
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      # API 30 с google_apis умеет запускать arm64 на обычном процессоре.
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 30, target: google_apis, arch: x86_64, profile: pixel_4, disable-animations: true, script: bash scripts/try-apk.sh }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: screens, path: '*.png', retention-days: 7 }
