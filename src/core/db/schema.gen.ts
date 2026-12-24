@@ -54,6 +54,22 @@ export interface Tables {
     talk_id: string;
     created_at: string;
   };
+  crew_members: {
+    crew_id: string;
+    profile_id: string;
+    part: string;
+    ok: boolean;
+    asked_by: string | null;
+    created_at: string;
+  };
+  crews: {
+    id: string;
+    name: string;
+    thing_id: string | null;
+    talk_id: string;
+    created_by: string | null;
+    created_at: string;
+  };
   decisions: {
     id: string;
     moderator_id: string;
@@ -265,6 +281,13 @@ export interface Tables {
     created_at: string;
     live_at: string | null;
   };
+  ties: {
+    owner_id: string;
+    person_id: string;
+    kind: string;
+    told: boolean;
+    created_at: string;
+  };
   topics: {
     id: string;
     name_uk: string;
@@ -313,6 +336,8 @@ export interface Optional {
   circle_members: 'joined_at';
   circle_things: 'created_at';
   circles: 'id' | 'name' | 'line' | 'created_at';
+  crew_members: 'part' | 'ok' | 'asked_by' | 'created_at';
+  crews: 'id' | 'thing_id' | 'created_by' | 'created_at';
   decisions: 'id' | 'about_id' | 'about_name' | 'title' | 'words' | 'until' | 'created_at' | 'appeal_words' | 'appeal_at' | 'appeal_by' | 'appeal_yes' | 'appeal_reply' | 'appeal_done_at';
   feed_less: 'id' | 'owner_id' | 'topic_id' | 'person_id';
   feed_picks: 'owner_id' | 'place' | 'topic_id' | 'current';
@@ -337,6 +362,7 @@ export interface Optional {
   thing_labels: never;
   thing_topics: never;
   things: 'id' | 'author_id' | 'kind' | 'state' | 'want' | 'craft' | 'body' | 'how' | 'tools' | 'question' | 'from_thing_id' | 'poster' | 'created_at' | 'live_at';
+  ties: 'owner_id' | 'told' | 'created_at';
   topics: 'sort';
   wave_people: 'profile_id' | 'doing' | 'made' | 'photo' | 'came_at';
   waves: 'id' | 'circle_id' | 'starts_at';
@@ -374,6 +400,16 @@ export const SCHEMA: { [T in keyof Tables]: { key: (keyof Tables[T] & string)[];
     key: ['id'],
     columns: ['id', 'topic_id', 'name', 'line', 'talk_id', 'created_at'],
     defaults: { id: 'uuid', name: { value: "" }, line: { value: "" }, created_at: 'now' },
+  },
+  crew_members: {
+    key: ['crew_id', 'profile_id'],
+    columns: ['crew_id', 'profile_id', 'part', 'ok', 'asked_by', 'created_at'],
+    defaults: { part: { value: "" }, ok: { value: false }, created_at: 'now' },
+  },
+  crews: {
+    key: ['id'],
+    columns: ['id', 'name', 'thing_id', 'talk_id', 'created_by', 'created_at'],
+    defaults: { id: 'uuid', created_at: 'now' },
   },
   decisions: {
     key: ['id'],
@@ -494,6 +530,11 @@ export const SCHEMA: { [T in keyof Tables]: { key: (keyof Tables[T] & string)[];
     key: ['id'],
     columns: ['id', 'author_id', 'kind', 'state', 'want', 'title', 'craft', 'body', 'how', 'tools', 'question', 'from_thing_id', 'poster', 'created_at', 'live_at'],
     defaults: { id: 'uuid', author_id: 'me', kind: { value: "work" }, state: { value: "draft" }, want: { value: "show" }, craft: { value: "" }, body: { value: "" }, how: { value: "" }, tools: { value: "" }, question: { value: "" }, created_at: 'now' },
+  },
+  ties: {
+    key: ['owner_id', 'person_id', 'kind'],
+    columns: ['owner_id', 'person_id', 'kind', 'told', 'created_at'],
+    defaults: { owner_id: 'me', told: { value: false }, created_at: 'now' },
   },
   topics: {
     key: ['id'],

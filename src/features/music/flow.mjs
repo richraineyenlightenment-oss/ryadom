@@ -36,6 +36,8 @@ try {
   await btn(/^Пометить 0:2/).click(); await page.getByLabel(/^Что здесь, на 0:2/).fill('Тут бы тише'); await btn('Поставить').click(); await page.getByText('Тут бы тише').waitFor(); ok('пометка ставится'); await shot('2-notes');
   await btn('Назад').first().click(); await page.getByRole('tab', { name: 'Люди' }).click(); const c = await now(); await page.waitForTimeout(700); const d = await now(); assert.equal(d.n, 1); assert.ok(d.t > c.t); ok('переходы не обрывают звук'); await shot('3-tabs');
   await btn(/^Открыть плеер/).click(); await page.getByText('Дальше будет').count(); await shot('4-listen');
+  // Пометка была с 23-й секунды из 32: на медленной машине звук мог уже доиграть.
+  if (!(await now()).n) await btn(/^Играть/).first().click();
   await page.getByRole('slider').or(page.getByLabel(/^Дорожка/)).first().click({ position: { x: 150, y: 30 } }); await until('перемотка', (s) => s.t > 10 && s.t < 20); ok('перемотка касанием');
   await btn(/^Пауза/).first().click(); await until('пауза', (s) => s.n === 0); await btn(/^Играть/).first().click(); await until('снова', (s) => s.n === 1 && s.t > 10); ok('пауза и продолжение с места');
   await page.goto(`${base}/world/mykyta`); await btn(/^Играть\. Гнилушки/).click(); await until('бит', (s) => s.n === 1 && s.d > 0 && s.t > 0.2); await page.evaluate(() => { const a = window.heard.find((x) => !x.paused); a.currentTime = a.duration - 0.3; }); await until('конец', (s) => s.n === 0); await btn(/^Играть/).first().click(); await until('сначала', (s) => s.n === 1 && s.t < 2); ok('в конце останавливается и играет заново'); await shot('5-world');

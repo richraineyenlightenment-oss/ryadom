@@ -5,4 +5,5 @@ import './guide';
 import './messenger';
 import './music';
 import './safety';
+import './ties';
 import './worlds';
