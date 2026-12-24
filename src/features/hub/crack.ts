@@ -35,14 +35,14 @@ export function crack(W: number, top: number, end: number, at: { x: number; y: n
   const rows = hold ? all.map((_, i) => { const k = Math.floor((i + 1) / 2) * (n - 1) / (DENSE / 2); return Math.min(1, k / (n - 1)); }) : all;
   return { edge, inside: INSIDES[last.inside], y: rows.map((s) => top + (end - top) * s), mid: all.map((s) => pick(mid, s, false)), left: all.map((s, i) => (hold ? pick(left, stair(i), true) : pick(left, s, false))), right: all.map((s, i) => (hold ? pick(right, stair(i), true) : pick(right, s, false))), from: Math.max(1, Math.min(DENSE - 2, Math.round((from / (n - 1)) * (DENSE - 1)))), round: ROUND[edge], seed: r() * 6 };
 }
-/** Контур разлома. run: докуда добежала трещина, open: насколько разошлись края. Расходятся они как тесто: сначала у кнопки, края бугрятся и тянутся, а застывают уже в свой рисунок. */
-export function outline(k: Crack, run: number, open: number, grow = 0): string {
+/** Контур разлома. run: докуда добежала трещина, open: насколько разошлись края. Расходятся ровно (soft: 0) или как тесто: сначала у кнопки, края бугрятся и тянутся, а застывают уже в свой рисунок. */
+export function outline(k: Crack, run: number, open: number, grow = 0, soft: 0 | 1 = 1): string {
   'worklet';
-  const n = k.y.length, a = Math.max(0, Math.floor(k.from * (1 - run))), b = Math.min(n - 1, Math.ceil(k.from + (n - 1 - k.from) * run)), L: number[] = [], R: number[] = [], set = Math.max(0, Math.min(1, (open - 0.72) / 0.28)), round = 0.5 + (k.round - 0.5) * set * set;
+  const n = k.y.length, a = Math.max(0, Math.floor(k.from * (1 - run))), b = Math.min(n - 1, Math.ceil(k.from + (n - 1 - k.from) * run)), L: number[] = [], R: number[] = [], set = Math.max(0, Math.min(1, (open - 0.72) / 0.28)), round = soft ? 0.5 + (k.round - 0.5) * set * set : k.round;
   for (let i = a; i <= b; i++) {
     const tip = i === a || i === b, far = Math.abs(i - k.from) / n;
     for (let s = 0; s < 2; s++) {
-      const p = open * 1.7 - 0.45 * far - 0.25 * late(i + s * n, n * 2, k.seed), q = open >= 1 ? open : Math.max(0, Math.min(1, p)), t = q >= 1 ? q : q * q * (3 - 2 * q), edge = s ? k.right[i] : k.left[i], w = tip ? grow * 0.4 : 1.6 * (1 - t) + grow, bump = open >= 1 ? 0 : Math.sin(Math.PI * Math.min(1, t)) * 34 * lump(i + s * n, n * 2, k.seed);
+      const p = !soft ? open : open * 1.7 - 0.45 * far - 0.25 * late(i + s * n, n * 2, k.seed), q = open >= 1 ? open : Math.max(0, Math.min(1, p)), t = q >= 1 ? q : q * q * (3 - 2 * q), edge = s ? k.right[i] : k.left[i], w = tip ? grow * 0.4 : 1.6 * (1 - t) + grow, bump = !soft || open >= 1 ? 0 : Math.sin(Math.PI * Math.min(1, t)) * 34 * lump(i + s * n, n * 2, k.seed);
       (s ? R : L).push(k.mid[i] + (edge - k.mid[i]) * t + (s ? w : -w) + bump, k.y[i]);
     }
   }

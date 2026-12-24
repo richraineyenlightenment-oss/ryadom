@@ -1,5 +1,5 @@
 // Пластилин: одна форма перетекает в другую, как комок, который мнут руками. Точки идут не разом, а волной, по пути край бугрится, а в конце форма опять ровная.
-// Всё движение приложения строится на этом: буквы, кнопки, разлом и переход в раздел. Общее здесь только движение, вид у каждой вещи остаётся свой.
+// Здесь только общие формы и ход. Сами стили движения лежат в папке motion.
 
 /** Плоский список x, y, x, y… Обход по часовой стрелке. */
 export type Ring = number[];
@@ -63,6 +63,10 @@ export const touch = { x: 40, y: 60 };
 
 /** Ход покадровой съёмки: поза постоит и быстро перетекает в следующую. Рывка нет, но видно, что лепили руками. */
 export function pose(p: number, steps: number) { 'worklet'; if (p <= 0 || p >= 1) return p; const k = p * steps, f = k - Math.floor(k), g = Math.max(0, (f - 0.3) / 0.7); return (Math.floor(k) + g * g * (3 - 2 * g)) / steps; }
+/** Ход стиля: по позам или сплошной. */
+export function beat(p: number, poses: number) { 'worklet'; return poses ? pose(p, poses) : p; }
+/** Форма на пути через ключевые. */
+export function through(keys: readonly { at: number; ring: Ring; soft: number; rough: number }[], p: number, seed: number): Ring { 'worklet'; let i = 1; while (i < keys.length - 1 && p > keys[i].at) i++; const a = keys[i - 1], b = keys[i]; return knead(a.ring, b.ring, Math.max(0, (p - a.at) / (b.at - a.at)), seed, b.soft, b.rough); }
 /** Помять: в каждой позе бугры чуть другие, как следы пальцев. */
 export function dint(r: Ring, high: number, seed: number): Ring {
   'worklet';
