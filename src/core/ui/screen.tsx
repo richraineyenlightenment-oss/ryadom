@@ -11,6 +11,7 @@ import { useLang, words } from '../i18n';
 import { wayAt } from '../places';
 import { Slot } from '../slots';
 import { Air } from './air';
+import { flowFrom } from './alive/gate';
 import { Cut } from './cut';
 import { useDock } from './dock';
 import { useInsets } from './insets';
@@ -33,7 +34,7 @@ export function Screen({ title, poster, posterPath, air, back, right, children, 
   const way = wayAt(usePathname()), step = tab ? (over ?? (way ? { go: `/to/${way.id}`, name: way[lang] } : null)) : null;
   const head = back || step || title || right ? (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 }}>
-      {back ? <IconButton name="back" label={tr.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /> : step ? <IconButton name="back" label={`${tr.back}. ${step.name}`} onPress={() => router.navigate(step.go as Href)} /> : null}
+      {back ? <IconButton name="back" label={tr.back} onPress={() => { const go = () => (router.canGoBack() ? router.back() : router.replace('/')); if (way) flowFrom(t.ink, go); else go(); }} /> : step ? <IconButton name="back" label={`${tr.back}. ${step.name}`} onPress={() => flowFrom(t.ink, () => router.navigate(step.go as Href))} /> : null}
       <View style={{ flex: 1 }}>{!title ? null : poster || posterPath ? <Chip big={!back}>{title}</Chip> : <Cut big={!back}>{title}</Cut>}</View>{right}
     </View>
   ) : null;

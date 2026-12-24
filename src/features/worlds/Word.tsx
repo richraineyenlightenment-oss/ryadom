@@ -1,9 +1,11 @@
 // Слово из разных букв, как на входе, только небольшое: названия экранов, слова на карте. Меняется по одной букве.
 import { useIsFocused } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useTheme } from '@/core/design/theme';
-import { Pop, Sign, useSignFonts } from './Mark';
+import { Living } from './Living';
+import { useGlide, useSignFonts } from './Mark';
 import { lay, wearAny, type Fill, type Look } from './letters';
 
 export function Word({ text, w, h, right, still, fills }: { text: string; /** Сколько места по ширине и кегль, крупнее которого не делать. */ w: number; h: number; right?: boolean; still?: boolean; /** Во что можно одевать буквы. По умолчанию во всё. */ fills?: readonly Fill[] }) {
@@ -14,7 +16,8 @@ export function Word({ text, w, h, right, still, fills }: { text: string; /** С
   const { at, size } = lay(chars, worn, w, h), all = chars.map((ch, i) => i ? at[i] - at[i - 1] : 0), box = Math.ceil(size * 1.7), first = at[0], edge = right ? w - at.at(-1)! - size * 0.36 : size * 0.36 - first;
   return (
     <View pointerEvents="none" style={{ width: w, height: h * 1.3 }} aria-hidden>
-      {all.map((_, i) => <View key={i} style={{ position: 'absolute', left: at[i] + edge - box / 2, top: (h * 1.3 - box) / 2, width: box, height: box }}><Pop look={worn[i]} calm={calm}><Sign char={chars[i]} look={worn[i]} size={size} box={box} /></Pop></View>)}
+      {all.map((_, i) => <Place key={i} x={at[i] + edge - box / 2} y={(h * 1.3 - box) / 2} box={box}><Living char={chars[i]} look={worn[i]} size={size} box={box} calm={calm} /></Place>)}
     </View>
   );
 }
+function Place({ x, y, box, children }: { x: number; y: number; box: number; children: ReactNode }) { const go = useGlide(x), style = useAnimatedStyle(() => ({ transform: [{ translateX: go.value }] })); return <Animated.View style={[{ position: 'absolute', left: 0, top: y, width: box, height: box }, style]}>{children}</Animated.View>; }

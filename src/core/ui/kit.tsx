@@ -1,10 +1,11 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, TextInput, View, type PressableProps, type StyleProp, type TextInputProps, type ViewProps, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { ActivityIndicator, Dimensions, Pressable, StyleSheet, TextInput, View, type PressableProps, type StyleProp, type TextInputProps, type ViewProps, type ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useTheme } from '../design/theme';
-import { FONT, MARK, SIZE, SPACE, SPRING } from '../design/tokens';
+import { FONT, MARK, SIZE, SPACE } from '../design/tokens';
 import { alpha, mix } from '../design/worlds';
+import { touch } from './alive/clay';
 import { Icon, type IconName } from './icons';
 import { T } from './text';
 
@@ -16,12 +17,12 @@ export function Glass({ style, children, flat, ...p }: ViewProps & { flat?: bool
   return <View {...p} style={[{ borderRadius: t.radius, padding: flat ? 0 : SPACE.l, boxShadow: t.edge }, style]}><LinearGradient colors={t.panel} locations={STOPS} start={DOWN} end={END} style={[StyleSheet.absoluteFill, { borderRadius: t.radius }]} />{children}</View>;
 }
 
-/** Нажатие с весом. label обязателен там, где внутри нет слов. */
+/** Нажатие с весом: кнопка мнётся, как тесто, и пружинит обратно. label обязателен там, где внутри нет слов. */
 export function Press({ children, style, label, onPress, disabled, ...p }: Omit<PressableProps, 'style' | 'children'> & { children?: ReactNode; style?: StyleProp<ViewStyle>; label?: string }) {
-  const s = useSharedValue(1), calm = useTheme().calm, move = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
-  const to = (v: number) => { s.value = calm ? 1 : withSpring(v, SPRING); };
+  const s = useSharedValue(1), calm = useTheme().calm, move = useAnimatedStyle(() => ({ transform: [{ scaleX: 2 - s.value - (1 - s.value) * 0.5 }, { scaleY: s.value }] }));
+  const to = (v: number) => { s.value = calm ? 1 : v < 1 ? withTiming(v, { duration: 90 }) : withSpring(1, { damping: 7, stiffness: 210, mass: 0.8 }); };
   const flex = StyleSheet.flatten(style)?.flex;
-  return <Animated.View style={[move, flex ? { flex } : null]}><Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} hitSlop={4} {...p} disabled={disabled} onPress={onPress} onPressIn={() => to(0.96)} onPressOut={() => to(1)} style={style}>{children}</Pressable></Animated.View>;
+  return <Animated.View style={[move, flex ? { flex } : null]}><Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} hitSlop={4} {...p} disabled={disabled} onPress={onPress} onPressIn={(e) => { const w = Dimensions.get('window').width; touch.x = e.nativeEvent.pageX - Math.max(0, (w - 500) / 2); touch.y = e.nativeEvent.pageY; to(0.92); }} onPressOut={() => to(1)} style={style}>{children}</Pressable></Animated.View>;
 }
 
 interface Btn { title: string; onPress?: () => void; icon?: IconName; disabled?: boolean; busy?: boolean; style?: StyleProp<ViewStyle>; label?: string }

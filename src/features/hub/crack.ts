@@ -1,5 +1,6 @@
 // Из чего сложен разлом: линия трещины, края и цвет внутри. Каждый раз другие, повторяется только само движение. Без экрана, чтобы проверять тестом.
 import { create } from 'zustand';
+import { late, line, lump } from '@/core/ui/alive/clay';
 import type { WayId } from '@/core/places';
 import { keep } from '@/core/store';
 
@@ -11,9 +12,11 @@ export const INSIDES = [
   { back: '#ffd400', mark: '#e0a800', rim: '#ff2b9d', print: 'dots' }, { back: '#2a1bff', mark: '#5b4fff', rim: '#c9ff1f', print: 'grid' }, { back: '#ff5a3c', mark: '#ff8a70', rim: '#ffe14a', print: 'lines' },
   { back: '#0f6b4a', mark: '#2a9169', rim: '#ff9fd4', print: 'dots' }, { back: '#ff9fd0', mark: '#ff6fb8', rim: '#2a1bff', print: 'lines' }, { back: '#28c7ff', mark: '#7fe0ff', rim: '#ff5a3c', print: 'grid' },
 ] as const;
-export interface Crack { edge: Edge; inside: (typeof INSIDES)[number]; /** Точки сверху вниз: высота, линия трещины, левый и правый край. */ y: number[]; mid: number[]; left: number[]; right: number[]; /** С какой точки пошла трещина. */ from: number }
+/** Сколько точек у каждого края, и насколько остры углы, когда разлом застыл: 0 острые, 0.5 текут. */
+const DENSE = 46, ROUND: Record<Edge, number> = { sharp: 0.04, torn: 0.12, pixel: 0.02, wave: 0.5 };
+export interface Crack { edge: Edge; inside: (typeof INSIDES)[number]; /** Точки сверху вниз: высота, линия трещины, левый и правый край. */ y: number[]; mid: number[]; left: number[]; right: number[]; /** С какой точки пошла трещина. */ from: number; round: number; seed: number }
 
-const COUNT: Record<Edge, number> = { sharp: 19, torn: 64, pixel: 24, wave: 13 }, ROUGH: Record<Edge, number> = { sharp: 32, torn: 7, pixel: 20, wave: 20 };
+const COUNT: Record<Edge, number> = { sharp: 19, torn: 46, pixel: 24, wave: 13 }, ROUGH: Record<Edge, number> = { sharp: 32, torn: 7, pixel: 20, wave: 20 };
 let last = { edge: -1, inside: -1 };
 const other = (n: number, not: number, r: () => number) => { const k = (r() * (not < 0 ? n : n - 1)) | 0; return not >= 0 && k >= not ? k + 1 : k; };
 /** Трещина через точку at (кнопка) в полосе top…end, раскрытая почти на всю ширину. */
@@ -26,24 +29,28 @@ export function crack(W: number, top: number, end: number, at: { x: number; y: n
     y.push(top + (end - top) * s); mid.push(snap(Math.max(8, Math.min(W - 8, at.x + lean * (s - from / (n - 1)) + (tip || i === from ? 0 : (i % 2 ? 1 : -1) * (4 + r() * 13))))));
     const heart = W / 2 + (tip ? lean * (s - 0.5) : 0); left.push(snap(heart - wide + bite())); right.push(snap(heart + wide - bite()));
   }
-  return { edge, inside: INSIDES[last.inside], y, mid, left, right, from };
+  // Пиксельный край держит высоту ступени, остальные идут прямо от точки к точке. Точек всегда поровну: тесто одно, застывает по-разному.
+  const pick = (a: number[], s: number, step: boolean) => { const at = s * (n - 1), i = Math.min(n - 2, Math.floor(at)); return step ? a[Math.round(at)] : a[i] + (a[i + 1] - a[i]) * (at - i); }, all = Array.from({ length: DENSE }, (_, i) => i / (DENSE - 1)), hold = edge === 'pixel';
+  const rows = hold ? all.map((_, i) => { const k = Math.floor((i + 1) / 2) * (n - 1) / (DENSE / 2); return Math.min(1, k / (n - 1)); }) : all;
+  return { edge, inside: INSIDES[last.inside], y: rows.map((s) => top + (end - top) * s), mid: all.map((s) => pick(mid, s, false)), left: all.map((s, i) => (hold ? pick(left, Math.floor(i / 2) / (DENSE / 2 - 1), true) : pick(left, s, false))), right: all.map((s, i) => (hold ? pick(right, Math.floor(i / 2) / (DENSE / 2 - 1), true) : pick(right, s, false))), from: Math.max(1, Math.min(DENSE - 2, Math.round((from / (n - 1)) * (DENSE - 1)))), round: ROUND[edge], seed: r() * 6 };
 }
-/** Контур разлома. run: докуда добежала трещина, open: насколько разошлись края. */
+/** Контур разлома. run: докуда добежала трещина, open: насколько разошлись края. Расходятся они как тесто: сначала у кнопки, края бугрятся и тянутся, а застывают уже в свой рисунок. */
 export function outline(k: Crack, run: number, open: number, grow = 0): string {
   'worklet';
-  const n = k.y.length, a = Math.max(0, Math.floor(k.from * (1 - run))), b = Math.min(n - 1, Math.ceil(k.from + (n - 1 - k.from) * run)), thin = 1.6 * (1 - open) + grow, L: [number, number][] = [], R: [number, number][] = [];
-  for (let i = a; i <= b; i++) { const w = i === a || i === b ? grow * 0.4 : thin; L.push([k.mid[i] + (k.left[i] - k.mid[i]) * open - w, k.y[i]]); R.push([k.mid[i] + (k.right[i] - k.mid[i]) * open + w, k.y[i]]); }
-  const all = [...L, ...R.reverse()]; let d = `M${all[0][0].toFixed(1)} ${all[0][1].toFixed(1)}`;
-  for (let i = 1; i < all.length; i++) {
-    const [x, y] = all[i], [px, py] = all[i - 1];
-    if (k.edge === 'pixel') d += `H${x.toFixed(1)}V${y.toFixed(1)}`; else if (k.edge === 'wave') d += `Q${px.toFixed(1)} ${py.toFixed(1)} ${((px + x) / 2).toFixed(1)} ${((py + y) / 2).toFixed(1)}`; else d += `L${x.toFixed(1)} ${y.toFixed(1)}`;
+  const n = k.y.length, a = Math.max(0, Math.floor(k.from * (1 - run))), b = Math.min(n - 1, Math.ceil(k.from + (n - 1 - k.from) * run)), L: number[] = [], R: number[] = [], set = Math.max(0, Math.min(1, (open - 0.72) / 0.28)), round = 0.5 + (k.round - 0.5) * set * set;
+  for (let i = a; i <= b; i++) {
+    const tip = i === a || i === b, far = Math.abs(i - k.from) / n;
+    for (let s = 0; s < 2; s++) {
+      const p = open * 1.7 - 0.45 * far - 0.25 * late(i + s * n, n * 2, k.seed), q = open >= 1 ? open : Math.max(0, Math.min(1, p)), t = q >= 1 ? q : q * q * (3 - 2 * q), edge = s ? k.right[i] : k.left[i], w = tip ? grow * 0.4 : 1.6 * (1 - t) + grow, bump = open >= 1 ? 0 : Math.sin(Math.PI * Math.min(1, t)) * 34 * lump(i + s * n, n * 2, k.seed);
+      (s ? R : L).push(k.mid[i] + (edge - k.mid[i]) * t + (s ? w : -w) + bump, k.y[i]);
+    }
   }
-  return `${d}Z`;
+  const ring = [...L]; for (let i = R.length - 2; i >= 0; i -= 2) ring.push(R[i], R[i + 1]);
+  return line(ring, round);
 }
-/** Осколок: прямоугольник с неровными краями. */
-export function shard(w: number, h: number, r: () => number = Math.random): string {
-  const j = (n: number) => r() * n, p = [[j(12), j(7)], [w * 0.36, j(5)], [w * 0.7, 3 + j(6)], [w - j(10), j(8)], [w - j(5), h * 0.55], [w - j(14), h - j(7)], [w * 0.62, h - j(4)], [w * 0.27, h - 3 - j(5)], [j(9), h - j(6)], [j(5), h * 0.45]];
-  return `M${p.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`;
+/** Осколок: прямоугольник с неровными краями, углы по часовой стрелке от левого верхнего. */
+export function shard(w: number, h: number, r: () => number = Math.random): [number, number][] {
+  const j = (n: number) => r() * n; return [[j(12), j(7)], [w * 0.36, j(5)], [w * 0.7, 3 + j(6)], [w - j(10), j(8)], [w - j(5), h * 0.55], [w - j(14), h - j(7)], [w * 0.62, h - j(4)], [w * 0.27, h - 3 - j(5)], [j(9), h - j(6)], [j(5), h * 0.45]];
 }
 /** Какие направления человек уже открывал: в первый раз разлом раскрывается целиком, потом коротко. */
 export const useSeen = create<{ seen: WayId[]; see(id: WayId): void }>()(keep('rift', (set) => ({ seen: [], see: (id) => set((s) => (s.seen.includes(id) ? s : { seen: [...s.seen, id] })) }), (s) => ({ seen: s.seen })));

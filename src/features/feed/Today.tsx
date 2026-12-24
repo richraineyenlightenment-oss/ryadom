@@ -8,7 +8,7 @@ import { useTheme } from '@/core/design/theme';
 import { SIZE } from '@/core/design/tokens';
 import { useLang, words } from '@/core/i18n';
 import { WAYS } from '@/core/places';
-import { Clear, Cut, Empty, Failed, Glass, IconButton, Loading, Poster, T, useDock, useInsets } from '@/core/ui';
+import { Clear, Cut, Empty, Failed, Glass, IconButton, Loading, Poster, T, flowFrom, useDock, useInsets } from '@/core/ui';
 import { useLeak } from '@/features/worlds/fx/Leak';
 import { Deck, type Box } from './Deck';
 import { Grid, type GridRef } from './Grid';
@@ -51,7 +51,7 @@ export function Today() {
       <Poster name="calm" />
       <GestureDetector gesture={pinch} touchAction="pan-y">
         <ScrollView ref={scroll} style={{ marginBottom: ins.bottom + SIZE.under }} aria-hidden={!!deck} importantForAccessibility={deck ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={!!deck} onScroll={(e) => { at.current = e.nativeEvent.contentOffset.y; look(); }} onContentSizeChange={(_, h) => { tall.current = h; }} refreshControl={Platform.OS === 'web' ? undefined : <RefreshControl refreshing={false} onRefresh={top} />} scrollEventThrottle={64} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: ins.top + 14, paddingHorizontal: 12, gap: 12, paddingBottom: SIZE.tabs - SIZE.under + dock + 24 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60, gap: 8 }}><IconButton name="back" label={`${t.back}. ${WAYS[0][lang]}`} onPress={() => router.navigate('/to/see')} /><View style={{ flex: 1 }}><Cut big>{t.title}</Cut></View>{me ? <><IconButton name="repeat" label={t.again} onPress={top} /><IconButton name="edit" label={t.tune} onPress={() => router.push('/day')} /></> : null}</View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60, gap: 8 }}><IconButton name="back" label={`${t.back}. ${WAYS[0][lang]}`} onPress={() => flowFrom(c.ink, () => router.navigate('/to/see'))} /><View style={{ flex: 1 }}><Cut big>{t.title}</Cut></View>{me ? <><IconButton name="repeat" label={t.again} onPress={top} /><IconButton name="edit" label={t.tune} onPress={() => router.push('/day')} /></> : null}</View>
           {lost ? <Failed onPress={again} /> : wait || !size.h ? <Loading /> : !items.length ? <Empty title={t.none} text={t.noneText} action={t.put} onPress={() => router.push('/make')} /> : (
             <>
               <Grid ref={grid} items={items} row={row} leak={leak} onOpen={(i) => void dive(i)} line={<Glass style={{ gap: 6 }}><T look="title">{t.was}</T><T look="soft">{t.wasText}</T></Glass>} />

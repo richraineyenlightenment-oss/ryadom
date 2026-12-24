@@ -40,5 +40,5 @@ export const placeOf = (id: string | undefined) => WAYS.flatMap((w) => w.places.
 export const hrefOf = (p: Place) => p.go ?? `/place/${p.id}`;
 /** Какому направлению принадлежит экран: нижняя панель показывает путь на шаг вверх. */
 export function wayAt(path: string): Way | undefined {
-  const first = `/${path.split('/')[1] ?? ''}`; return { '/feed': WAYS[0], '/music': WAYS[1], '/near': WAYS[3], '/talks': WAYS[3], '/people': WAYS[3], '/place': WAYS.find((w) => w.places.some((x) => path === `/place/${x.id}`)) }[first];
+  const first = `/${path.split('/')[1] ?? ''}`; return { '/feed': WAYS[0], '/follow': WAYS[0], '/fresh': WAYS[0], '/vibe': WAYS[0], '/music': WAYS[1], '/near': WAYS[3], '/talks': WAYS[3], '/people': WAYS[3], '/place': WAYS.find((w) => w.places.some((x) => path === `/place/${x.id}`)) }[first];
 }
