@@ -15,13 +15,15 @@ export interface Slots {
   'world.sections': { profile: Row<'profiles'> };
   'world.menu': { profile: Row<'profiles'>; close: () => void };
   /** Блоки в «Я» и строки в настройках. */
-  'me.sections': { profile: Row<'profiles'> };
+  'me.sections': { profile: Row<'profiles'>; /** Где в «Я»: top видно всегда, mine свои вещи, kept сохранённое, world свой мир. */ part: 'top' | 'mine' | 'kept' | 'world' };
   'settings.rows': Record<string, never>;
   /** Верх раздела «Рядом» и «Разговоры». */
   'circles.top': Record<string, never>;
   'talks.top': Record<string, never>;
   /** Чужой мир за содержимым экрана. Рисуют «Миры». */
   'world.back': Record<string, never>;
+  /** Точка «есть новое» на вкладке. */
+  'tab.mark': { tab: 'people' | 'me' };
   /** Поверх всего приложения: мини-плеер. */
   'app.overlay': Record<string, never>;
   /** Полоса под экранами: они становятся ниже, и ничего не закрыто. */

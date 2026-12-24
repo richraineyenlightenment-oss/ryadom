@@ -59,3 +59,13 @@ export function TalkThing({ size = 38 }) {
     </Svg>
   );
 }
+/** Кассета: вкладка «Музыка». */
+export function TapeThing({ size = 38 }) {
+  const g = useId().replace(/\W/g, '');
+  return (
+    <Svg width={size} height={size} viewBox="0 0 40 40">
+      <Defs><LinearGradient id={g} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#4a5568" /><Stop offset=".5" stopColor="#232a36" /><Stop offset="1" stopColor="#11151c" /></LinearGradient><LinearGradient id={`${g}l`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#ff5aa8" /><Stop offset="1" stopColor="#ff9a2b" /></LinearGradient></Defs>
+      <G transform="rotate(-5 20 20)"><Rect x="2" y="8" width="36" height="25" rx="3.500" fill={`url(#${g})`} stroke="#00000055" /><Rect x="5.500" y="11" width="29" height="14" rx="1.500" fill="#fffef9" /><Rect x="5.500" y="17" width="29" height="8" fill={`url(#${g}l)`} /><Rect x="11" y="15" width="18" height="8" rx="4" fill="#1a202b" /><Circle cx="15.500" cy="19" r="2.700" fill="#fffef9" /><Circle cx="24.500" cy="19" r="2.700" fill="#fffef9" /><Path d="M11 33l2-5h14l2 5z" fill="#0b0e14" /><Path d="M4 9h32v5L4 24z" fill="#ffffff2e" /></G>
+    </Svg>
+  );
+}

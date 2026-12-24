@@ -6,7 +6,7 @@ import { InWorld, useTheme } from '@/core/design/theme';
 import { MARK } from '@/core/design/tokens';
 import { ago } from '@/core/i18n';
 import { Slot } from '@/core/slots';
-import { Buddy, Empty, Failed, Glass, Loading, Press, Rule, Screen, T, TalkThing, ThingArt, useWorld } from '@/core/ui';
+import { Buddy, Dot, Empty, Failed, Glass, Loading, PeopleParts, Press, Rule, Screen, T, TalkThing, ThingArt, usePeopleTitle, useWorld } from '@/core/ui';
 import { circleOfTalk } from './circle';
 import { useTalks } from './data';
 import { useBuddyColor } from './parts';
@@ -15,11 +15,12 @@ import type { TalkRow } from './types';
 import { useT } from './words';
 
 export function Talks() {
-  const tr = useT(), me = useMe(), { data, isError, refetch } = useTalks(), list = data ?? [];
+  const tr = useT(), title = usePeopleTitle().title, me = useMe(), { data, isError, refetch } = useTalks(), list = data ?? [];
   const asks = list.filter((t) => t.kind === 'direct' && t.state === 'asked' && !t.accepted), sent = list.filter((t) => t.kind === 'direct' && t.state === 'asked' && t.accepted), open = list.filter((t) => t.kind === 'direct' && t.state === 'open'), circles = list.filter((t) => t.kind === 'circle'), shut = list.filter((t) => t.kind === 'direct' && t.state === 'closed' && (!t.accepted || t.last));
   const group = (title: string | null, rows: TalkRow[]) => rows.length ? <Glass style={{ gap: 4 }}>{title ? <T look="bold" accessibilityRole="header">{title}</T> : null}{rows.map((t, i) => <View key={t.id}>{i ? <Rule /> : null}<TalkLine talk={t} me={me} /></View>)}</Glass> : null;
   return (
-    <Screen title={tr.talks} tab>
+    <Screen title={title} tab>
+      <PeopleParts at="talks" />
       <Slot name="talks.top" props={{}} />
       {!data ? isError ? <Failed onPress={() => void refetch()} /> : <Loading /> : <>
         {asks.map((t) => <Ask key={t.id} talk={t} />)}
@@ -29,6 +30,8 @@ export function Talks() {
     </Screen>
   );
 }
+/** Точка на вкладке «Люди»: кто-то написал или просит разговора. */
+export function FreshTalk() { return useTalks().data?.some((t) => t.fresh || (t.kind === 'direct' && t.state === 'asked' && !t.accepted)) ? <Dot /> : null; }
 function TalkLine({ talk, me }: { talk: TalkRow; me: string | null }) {
   const tr = useT(), t = useTheme(), short = useShort(), { data: p } = useRow('profiles', { id: talk.other_id ?? undefined }), { data: thing } = useRow('things', { id: talk.thing_id ?? undefined }), world = useWorld(talk.other_id), skin = useBuddyColor(world), circle = circleOfTalk.use(talk.kind === 'circle' ? talk.id : undefined);
   const name = talk.kind === 'circle' ? (circle?.name ?? tr.circle) : p ? p.name : p === null ? tr.nobody : ' ', text = talk.last ? (talk.last.author_id === me ? tr.you : '') + short(talk.last) : thing ? tr.about(thing.title) : tr.nothing;

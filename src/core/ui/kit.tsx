@@ -3,7 +3,7 @@ import { type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View, type PressableProps, type StyleProp, type TextInputProps, type ViewProps, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useTheme } from '../design/theme';
-import { FONT, SIZE, SPACE, SPRING } from '../design/tokens';
+import { FONT, MARK, SIZE, SPACE, SPRING } from '../design/tokens';
 import { alpha, mix } from '../design/worlds';
 import { Icon, type IconName } from './icons';
 import { T } from './text';
@@ -66,6 +66,18 @@ export function Choice<V extends string>({ value, options, onChange, label }: { 
     </View>
   );
 }
+/** Части одного экрана: ряд равных кнопок на стекле. mark: точка «есть новое». */
+export function Parts<V extends string>({ value, options, onChange, label }: { value: V; options: { id: V; name: string; mark?: ReactNode }[]; onChange: (v: V) => void; label: string }) {
+  const t = useTheme(), r = Math.min(25, t.radius);
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', padding: 4, borderRadius: r, boxShadow: t.edge }}>
+      <LinearGradient colors={t.panel} locations={STOPS} style={[StyleSheet.absoluteFill, { borderRadius: r }]} />
+      {options.map((o) => { const on = o.id === value; return <View key={o.id} style={{ flex: 1 }}><Press accessibilityRole="radio" aria-checked={on} label={o.name} onPress={() => onChange(o.id)} style={{ minHeight: SIZE.tap, alignItems: 'center', justifyContent: 'center', borderRadius: Math.max(0, r - 4), backgroundColor: on ? t.chip : undefined }}><T look="bold" size={15} numberOfLines={1} color={on ? t.on : t.ink}>{o.name}</T>{o.mark ? <View pointerEvents="none" style={{ position: 'absolute', right: 6, top: 6 }}>{o.mark}</View> : null}</Press></View>; })}
+    </View>
+  );
+}
+/** Точка «есть новое». Без числа. */
+export function Dot() { return <View style={{ width: 11, height: 11, borderRadius: 6, backgroundColor: MARK, borderWidth: 1.5, borderColor: '#ffffff' }} />; }
 export function Field({ label, hint, style, error, ...p }: TextInputProps & { label: string; hint?: string; error?: string | null }) {
   const t = useTheme();
   return (

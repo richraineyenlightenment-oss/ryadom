@@ -18,7 +18,7 @@ import { cutOf, glaze, leafColor, petals, rand, rows } from './shapes';
 
 /** Вещь, на которую и так смотришь, показывается последней. */
 const turned = (list: Scene[], now: string | null) => [...list.filter((x) => x.key !== now), ...list.filter((x) => x.key === now)];
-const TABS = ['/', '/near', '/talks', '/me'];
+const TABS = ['/', '/music', '/near', '/talks', '/me'];
 export function Front() {
   const world = useMood((s) => s.world), { loud, calm, parts } = useTheme(), W = useWidth(), H = useWindowDimensions().height, ins = useInsets(), path = usePathname(), scenes = useScenes(world?.by), dock = useDock(), text = dock.text;
   if (!world || !loud || world.fx === 'bare' || !parts.has('bits')) return null;

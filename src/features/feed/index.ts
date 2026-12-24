@@ -17,4 +17,4 @@ export { useMarksSync } from './use';
 fillSlot('app.overlay', 'feed-marks', MarksSync, { order: 1 });
 fillSlot('thing.menu', 'feed-less', LessMenu, { order: 20 });
 fillSlot('circles.top', 'feed-kin', KinBlock, { order: 20 });
-fillSlot('me.sections', 'feed-shelf', Shelf, { order: 20 });
+fillSlot('me.sections', 'feed-shelf', Shelf, { order: 20, when: (p) => p.part !== 'top' });

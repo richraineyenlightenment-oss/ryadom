@@ -9,10 +9,11 @@ const sounds = (p: { files: { kind: string }[] }) => p.files.some((f) => f.kind 
 fillSlot('thing.body', 'music', SoundBody, { order: 10, when: sounds });
 fillSlot('thing.sections', 'music', Notes, { order: 10, when: sounds });
 fillSlot('world.sections', 'music', WorldMusic, { order: 40 });
-fillSlot('me.sections', 'music', MyMusic, { order: 40 });
+fillSlot('me.sections', 'music', MyMusic, { order: 40, when: (p) => p.part === 'kept' });
 fillSlot('app.overlay', 'music', Mini);
 
 export { Listen } from './Listen';
+export { Music } from './Music';
 export { SongLink } from './song';
 export { songUrl } from './links';
 export { isSoundNote } from './notes';

@@ -35,7 +35,8 @@ function Card({ kin, works }: { kin: Kin; works?: boolean }) {
 }
 /** Блок для раздела «Рядом». */
 export function KinBlock() {
-  const t = useT(), my = useProfile(), list = useKin(null).data ?? [];
-  if (!my || !list.length) return null;
+  const t = useT(), my = useProfile(), q = useKin(null), list = q.data ?? [];
+  if (!my || !q.data) return null;
+  if (!list.length) return <Empty title={t.none} text={t.noneText} action={t.tune} onPress={() => router.push('/day')} />;
   return <Glass style={{ gap: 8 }}><T look="title">{t.title}</T><T look="soft">{t.text}</T>{list.slice(0, 3).map((k) => <Card key={k.person} kin={k} />)}<Clear title={t.more} onPress={() => router.push('/kin/all')} /></Glass>;
 }

@@ -35,7 +35,7 @@ export function CirclePage() {
   useInfect(world, 1, !!circle.data);
   if (circle.isError) return <Screen back title={t.circle}><Failed onPress={() => circle.refetch()} /></Screen>;
   if (circle.isPending) return <Screen back><Loading /></Screen>;
-  if (!circle.data) return <Screen back title={t.circle}><Empty title={t.gone} action={t.near} onPress={() => router.replace('/near')} /></Screen>;
+  if (!circle.data) return <Screen back title={t.circle}><Empty title={t.gone} action={t.near} onPress={() => router.replace('/near?part=circles' as never)} /></Screen>;
   return <Inside circle={circle.data} />;
 }
 
@@ -101,7 +101,7 @@ function Made({ circle, people }: { circle: string; people: Person[] }) {
 
 function Menu({ circle, inside, close }: { circle: Circle; inside: boolean; close: () => void }) {
   const t = useT(), mod = useIsModerator(), [sure, setSure] = useState<'leave' | 'drop' | null>(null), [edit, setEdit] = useState(false);
-  const leave = useAct(() => db.rpc('leave_circle', { circle: circle.id }), close), drop = useAct(() => db.remove('circles', { id: circle.id }), () => router.replace('/near'));
+  const leave = useAct(() => db.rpc('leave_circle', { circle: circle.id }), close), drop = useAct(() => db.remove('circles', { id: circle.id }), () => router.replace('/near?part=circles' as never));
   if (edit) return <Glass><CircleForm circle={circle} done={close} /></Glass>;
   return (
     <Glass style={{ gap: 10 }}>

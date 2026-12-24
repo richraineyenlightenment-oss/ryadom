@@ -6,7 +6,7 @@ import { MySection } from './queue';
 
 fillSlot('thing.menu', 'safety', ThingMenu, { order: 90 });
 fillSlot('world.menu', 'safety', PersonMenu, { order: 90 });
-fillSlot('me.sections', 'safety', MySection, { order: 10 });
+fillSlot('me.sections', 'safety', MySection, { order: 10, when: (p) => p.part === 'top' });
 fillSlot('app.overlay', 'safety', Keeper, { order: 99 });
 
 export { Block, Blocked } from './Block';
