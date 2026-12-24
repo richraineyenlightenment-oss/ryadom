@@ -1,28 +1,30 @@
 // Лес в ленте: интерфейс зарастает. Сучья входят с разных сторон экрана, на них качаются вещи автора, по карточке ползёт плющ, на панели растут грибы.
 // Листья держатся полей и кромок, поэтому слова и кнопки свободны.
-import { useEffect, useMemo } from 'react';
-import { View } from 'react-native';
-import { withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { View, type ViewStyle } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
-import { body } from '@/core/design/body';
+import { body, usePoke } from '@/core/design/body';
 import { ThingArt } from '@/core/ui';
 import type { World } from '@/core/design/worlds';
 import type { Stage } from './Crash';
 import { Come, Loop } from './motion';
 import { Piece } from './Piece';
 import { cutAt, type Cut } from './scenes';
-import { LEAF, VEINS, bough, cutOf, ivy, rand, type Leaf } from './shapes';
+import { LEAF, VEINS, bough, cutOf, ivy, leafColor, rand, type Leaf } from './shapes';
 
 function Leaves({ list }: { list: Leaf[] }) { return <>{list.map((l, i) => <G key={i} transform={`translate(${l.x} ${l.y}) rotate(${l.turn}) scale(${l.size / 48})`}><Path d={LEAF} fill={l.color} transform="translate(0 -17)" /><Path d={VEINS} stroke="#10240c" strokeOpacity={0.45} strokeWidth={1.6} fill="none" transform="translate(0 -17)" /></G>)}</>; }
+/** Порыв ветра после касания. by: насколько сильно кусок отклоняется, в градусах. */
+function Gust({ by, origin, children, style }: { by: number; origin: string; children: ReactNode; style?: ViewStyle }) { const { wind } = body, move = useAnimatedStyle(() => ({ transform: [{ rotate: `${wind.value * by}deg` }] }), [by]); return <Animated.View style={[style, { transformOrigin: origin }, move]}>{children}</Animated.View>; }
 /** Вещь висит на верёвке. Целую вещь видно целиком, кусок вещи лежит в круглой рамке. */
 function Hang({ cut, x, y, long, size, i, calm, world }: { cut: Cut; x: number; y: number; long: number; size: number; i: number; calm: boolean; world: World }) {
   const whole = cut.zoom < 1.2 && cut.scene.thing;
   return (
-    <View style={{ position: 'absolute', left: x - size / 2, top: y, width: size }}><Loop kind="sway" ms={3100 + i * 640} by={i % 2 ? 6 : -5} calm={calm} style={{ transformOrigin: 'top', alignItems: 'center' }}>
+    <View style={{ position: 'absolute', left: x - size / 2, top: y, width: size }}><Gust by={i % 2 ? -13 : 13} origin="top"><Loop kind="sway" ms={3100 + i * 640} by={i % 2 ? 6 : -5} calm={calm} style={{ transformOrigin: 'top', alignItems: 'center' }}>
       <View style={{ width: 2, height: long, backgroundColor: '#6b4a26' }} />
       <View testID="scene" style={{ marginTop: -3 }}>{whole ? <ThingArt thing={whole} width={size} max={size * 1.12} /> : <View style={{ backgroundColor: '#fffdf6', borderRadius: size, padding: 4, boxShadow: '0 8px 16px -8px #10240c' }}><Piece cut={cut} w={size - 12} path={cutOf('print', size - 12, 0, rand(i))} world={world} /></View>}</View>
       <View style={{ position: 'absolute', top: long - 8, left: size / 2 - 3 }}><Svg width={22} height={16} viewBox="0 0 50 34"><Path d={LEAF} fill="#4b8a2a" /></Svg></View>
-    </Loop></View>
+    </Loop></Gust></View>
   );
 }
 interface Limb { left: boolean; y: number; long: number; thick: number; tilt: number; /** Где на суку висит вещь. */ t: number; cord: number; size: number }
@@ -30,10 +32,10 @@ function Bough({ b, i, W, calm, seed, cut, world }: { b: Limb; i: number; W: num
   const d = useMemo(() => bough(b.long, b.thick, rand(`${seed}b${i}`)), [b.long, b.thick, seed, i]), PAD = 60, w = b.long + 40, h = PAD * 2, side = b.left ? 1 : -1, a = (b.tilt * Math.PI) / 180, [px, py] = d.at(b.t), hx = px * Math.cos(a) - py * Math.sin(a), hy = px * Math.sin(a) + py * Math.cos(a);
   return (
     <Come way="grow" delay={120 + i * 260} calm={calm} style={{ left: b.left ? -6 : W + 6 - w, top: b.y - PAD, width: w, height: h, transformOrigin: b.left ? 'left center' : 'right center' }}>
-      <Loop kind="sway" ms={5600 + i * 900} by={1.2} calm={calm} style={{ width: w, height: h, transformOrigin: b.left ? 'left center' : 'right center' }}>
+      <Gust by={b.left ? 3 : -3} origin={b.left ? 'left center' : 'right center'}><Loop kind="sway" ms={5600 + i * 900} by={1.2} calm={calm} style={{ width: w, height: h, transformOrigin: b.left ? 'left center' : 'right center' }}>
         {cut ? <Hang cut={cut} x={b.left ? hx : w - hx} y={PAD + hy} long={b.cord} size={b.size} i={i} calm={calm} world={world} /> : null}
         <View style={{ position: 'absolute', left: 0, top: 0, transform: [{ scaleX: side }] }}><Svg width={w} height={h} style={{ overflow: 'visible' }}><G transform={`translate(0 ${PAD}) rotate(${b.tilt})`}><Path d={d.sprigs} stroke="#5b3d20" strokeWidth={2.2} strokeLinecap="round" fill="none" /><Path d={d.wood} fill="#6b4726" /><Path d={d.shade} stroke="#3a2512" strokeWidth={1.6} fill="none" /><Leaves list={d.leaves} /></G></Svg></View>
-      </Loop>
+      </Loop></Gust>
     </Come>
   );
 }
@@ -50,6 +52,16 @@ function Ivy({ W, card, k, calm, seed }: Stage & { card: { top: number; bottom: 
   }, [seed, W, card.top, card.bottom, full]);
   return <>{vines.map((v, i) => <Come key={i} way="fade" delay={500 + i * 500} calm={calm} style={{ left: 0, top: card.top - PAD }}><Svg width={W} height={H}><G transform={`translate(0 ${PAD})`}><Path d={v.stem} stroke="#4f3a1c" strokeWidth={2.6} strokeLinecap="round" fill="none" /><Leaves list={v.leaves} /></G></Svg></Come>)}</>;
 }
+/** Коснулись страницы: с веток над пальцем сыплются листья. */
+function Falling({ W }: { W: number }) {
+  const { n, x } = usePoke(), [start] = useState(n); if (n === start) return null; const r = rand(`l${n}`);
+  return <>{Array.from({ length: 6 }, (_, i) => <Drop key={`${n}-${i}`} x={i < 3 ? x + (r() - 0.5) * 120 : r() * W} y={90 + r() * 130} size={16 + r() * 12} color={leafColor(r)} drift={(r() - 0.5) * 90} ms={1500 + r() * 1300} />)}</>;
+}
+function Drop({ x, y, size, color, drift, ms }: { x: number; y: number; size: number; color: string; drift: number; ms: number }) {
+  const t = useSharedValue(0); useEffect(() => { t.value = withTiming(1, { duration: ms, easing: Easing.in(Easing.quad) }); }, [ms, t]);
+  const move = useAnimatedStyle(() => ({ opacity: Math.min(1, (1 - t.value) * 4), transform: [{ translateX: Math.sin(t.value * 7) * 16 + t.value * drift }, { translateY: t.value * 420 }, { rotate: `${drift * 2 + t.value * 300}deg` }] }));
+  return <Animated.View style={[{ position: 'absolute', left: x, top: y }, move]}><Svg width={size} height={size * 0.62} viewBox="0 0 50 31"><Path d={LEAF} fill={color} /></Svg></Animated.View>;
+}
 export function Grove(p: Stage) {
   const { W, low, top, text, k, calm, seed, w, scenes, card } = p, full = k > 0.5, up = top + 66, room = text - 4 - up;
   useEffect(() => { body.sag.value = calm ? 0 : withDelay(700, withSpring(full ? 1 : 0.4, { damping: 5, stiffness: 60 })); return () => { body.sag.value = withTiming(0, { duration: 300 }); }; }, [calm, full]);
@@ -60,6 +72,7 @@ export function Grove(p: Stage) {
   if (room < 60) return null;
   return (
     <>
+      {calm ? null : <Falling W={W} />}
       {card ? <Ivy {...p} card={card} /> : null}
       {limbs.slice(0, full ? 4 : 1).map((b, i) => <Bough key={i} b={b} i={i} W={W} calm={calm} seed={seed} world={w} cut={b.size && (i < 2 || tall) ? cutAt(scenes, i, seed) : null} />)}
       {([[0.3, 28], [0.35, 19], [0.68, 24], [0.95, 30]] as const).slice(0, full ? 4 : 1).map(([x, s], i) => <Come key={`m${i}`} way="grow" delay={1100 + i * 160} turn={i % 2 ? 7 : -6} calm={calm} style={{ left: W * x - s / 2, top: low - s + 7, transformOrigin: 'bottom' }}><Toadstool size={s} n={i} /></Come>)}
