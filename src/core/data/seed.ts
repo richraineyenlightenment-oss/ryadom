@@ -43,7 +43,7 @@ const what: [K, T][] = [
   ['door', { by: 'anya', on: ['quiet', 'hum'], t: { title: 'Не дошёл до двери', kind: 'idea', want: 'give', craft: 'идея', body: 'Кино на 12 секунд, в котором никто так и не дошёл до двери', how: 'Сама не сниму. Забирай, если твоё', poster: 'idea' } }],
   ['film', { by: 'anya', on: ['quiet', 'seam'], pic: ['things/film', 'raw'], size: [445, 876], t: { title: 'Три кадра', craft: 'раскадровка', body: 'Дверь подходит сама' } }],
   ['window', { by: 'lev', on: ['quiet'], pic: ['things/window', 'raw'], size: [768, 840], t: { title: 'Четыре часа', craft: 'свет', body: 'Свет, который держится девять минут' } }],
-  ['hum', { by: 'lev', on: ['hum'], pic: ['things/hum', 'raw'], size: [762, 558], t: { title: 'Гул подъезда', craft: 'звук', body: 'Третий этаж, лифт стоит' } }],
+  ['hum', { by: 'lev', on: ['hum'], pic: ['things/hum', 'raw'], size: [762, 558], t: { title: 'Гул подъезда', kind: 'sound', craft: 'звук', body: 'Третий этаж, лифт стоит' } }],
   ['puddle', { by: 'lev', on: ['quiet', 'play', 'hum'], t: { title: 'Город в лужах', kind: 'idea', want: 'give', craft: 'идея', body: 'Снять весь город только в лужах', how: 'Руки заняты другим, а идея хорошая', poster: 'idea' } }],
   ['shroom', { by: 'ira', on: ['alive', 'play'], pic: ['things/shroom', 'raw'], size: [676, 735], t: { title: 'Гриб дышит', craft: 'рисунок', body: 'Дышит, если смотреть долго' } }],
   ['patch', { by: 'ira', on: ['play', 'seam'], pic: ['things/patch', 'raw'], size: [685, 672], t: { title: 'Нашивка', craft: 'вышивка', body: 'Вручается за недоделанное' } }],

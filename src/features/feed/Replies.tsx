@@ -11,6 +11,7 @@ import { useTheme } from '@/core/design/theme';
 import { FONT, MARK } from '@/core/design/tokens';
 import { ago, errorText, words } from '@/core/i18n';
 import { Gel, Glass, IconButton, Press, T, type Thing } from '@/core/ui';
+import { isSoundNote } from '@/features/music';
 import { Face } from './Plate';
 
 export interface Point { file: string; x: number; y: number }
@@ -22,7 +23,7 @@ const useT = words({
 
 export function useReplies(thing: Thing) {
   const me = useMe(), q = useRows('replies', { where: { thing_id: thing.id }, order: [['created_at', 'asc']] }, { live: true, enabled: !!me }), waiting = useWaiting('replies', { thing_id: thing.id });
-  const own = (r: Row<'replies'>) => !(thing.kind === 'sound' && typeof (r.anchor as Anchor)?.t === 'number'), list = (q.data ?? []).filter(own);
+  const own = (r: Row<'replies'>) => !isSoundNote(r), list = (q.data ?? []).filter(own);
   const points = list.flatMap((r) => { const a = r.anchor as Anchor; return a?.file && typeof a.x === 'number' && typeof a.y === 'number' ? [{ id: r.id, file: a.file, x: a.x, y: a.y }] : []; });
   return { list, waiting: waiting.filter((w) => own(w.row) && !list.some((r) => r.id === w.row.id)), points };
 }
