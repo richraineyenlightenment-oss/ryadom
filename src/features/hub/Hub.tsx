@@ -30,7 +30,7 @@ function calmly(id: WayId, text: string): Suit[] { const s = suitsOf(id, text), 
 export function Hub() {
   const c = useTheme(), t = useT(), ins = useInsets(), dock = useDock((s) => s.height), lang = useLang((s) => s.lang), here = useIsFocused(), passing = useGate((s) => !!s.pass), [size, setSize] = useState({ w: useWidth(), h: useWindowDimensions().height }), [late] = useState(() => (arriving() ? 380 : 0)), beat = useBeat(here && !passing && !c.calm);
   const suits = useMemo(() => ROWS.map((w) => calmly(w.id, upper(w[lang]))), [lang]);
-  const { w: W, h: H } = size, top = ins.top + 10, room = H - ins.bottom - dock - 12 - top, row = Math.min(122, room * 0.158), h = Math.min(44, row * 0.42), name = room - row * ROWS.length, tall = Math.min(92, name * 0.62);
+  const { w: W, h: H } = size, top = ins.top + 10, room = H - ins.bottom - dock - 12 - top, row = Math.min(122, room * 0.158), h = Math.min(44, row * 0.42), name = room - row * ROWS.length, /** Под названием строка «Тишина», название стоит над ней. */ own = name - 44, tall = Math.min(92, own * 0.8);
   // Ширина слова от его букв: у всех четырёх одинаковая высота и одинаковая плотность.
   const wide = (text: string) => { const [first] = cellsOf(`О${text}`, 1000, 0); return Math.min(W - 40, h * 0.95 * (1000 / first.w - 1)); };
   // Назад, за C: сожми два пальца.
@@ -38,8 +38,8 @@ export function Hub() {
   return (
     <GestureDetector gesture={behind}><View collapsable={false} testID="hub" onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={{ flex: 1, backgroundColor: c.back, ...CLIP }}>
       {W && row > 40 ? <>
-        <Brand x={20} y={top + (name - tall) / 2} width={W - 40} height={tall} on={beat.name && here} beat={beat.round} calm={c.calm} />
-        <View style={{ position: 'absolute', left: 8, top: Math.min(top + name - 48, top + (name + tall) / 2 + 8) }}><Press label={t.quiet} onPress={() => router.push('/quiet')} style={{ height: 44, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}><Icon name="quiet" size={18} color={c.soft} /><T color={c.soft} style={{ fontSize: 16, lineHeight: 21 }}>{t.quiet}</T></Press></View>
+        <Brand x={20} y={top + (own - tall) / 2} width={W - 40} height={tall} on={beat.name && here} beat={beat.round} calm={c.calm} />
+        <View style={{ position: 'absolute', left: 8, top: top + own }}><Press label={t.quiet} onPress={() => router.push('/quiet')} style={{ height: 44, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}><Icon name="quiet" size={18} color={c.soft} /><T color={c.soft} style={{ fontSize: 16, lineHeight: 21 }}>{t.quiet}</T></Press></View>
         {ROWS.map((way, i) => {
           const text = upper(way[lang]), y = top + name + i * row;
           return <Rise key={way.id} y={y} delay={late + i * 110} still={c.calm}><View style={{ position: 'absolute', left: 20, right: 20, top: 0, height: 1, backgroundColor: c.line }} /><View style={{ position: 'absolute', left: 20, top: (row - h - CAPTION - 4) / 2 }}><Row text={[text]} label={way[lang]} note={way.line[lang]} x={20} y={y + (row - h - CAPTION - 4) / 2} w={W - 40} letters={wide(text)} h={h} suits={suits[i]} from={0} turn={beat.turn(i)} seed={i * 3 + 2} tint={TINT[way.id]} onGo={() => router.navigate(`/to/${way.id}`)} /></View>{way.id === 'center' ? <View pointerEvents="none" style={{ position: 'absolute', left: 20 + wide(text) + 10, top: (row - h - CAPTION - 4) / 2 }}><Slot name="tab.mark" props={{ tab: 'me' }} /></View> : null}</Rise>;
