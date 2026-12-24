@@ -54,5 +54,7 @@ export const ASSETS = {
   'photos/noon': require('../../../assets/photos/noon.webp') as number,
   'photos/sketch': require('../../../assets/photos/sketch.webp') as number,
   'sounds/beat': require('../../../assets/sounds/beat.m4a') as number,
+  'sounds/hum-1': require('../../../assets/sounds/hum-1.m4a') as number,
+  'sounds/hum-2': require('../../../assets/sounds/hum-2.m4a') as number,
 } as const;
 export type AssetName = keyof typeof ASSETS;
