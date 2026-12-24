@@ -11,6 +11,8 @@ import { useMood, useTheme } from '@/core/design/theme';
 import { contrast, inkOn, mix, type Effect, type World } from '@/core/design/worlds';
 import { Motif, T, useDock, useInsets, useWidth } from '@/core/ui';
 import { decodePng, fromBase64 } from '../png';
+import { CrashBehind } from './Crash';
+import { GroveBehind } from './Grove';
 import { Come, Loop, useTurn } from './motion';
 import { Fill, Piece } from './Piece';
 import { cutAt, useScenes, type Scene } from './scenes';
@@ -19,10 +21,13 @@ import { LEAF, VEINS, arcs, halftone, leafColor, petals, rand, rows, torn, twig,
 export interface Fx { w: World; k: number; W: number; H: number; calm: boolean; scenes: Scene[]; seed: string; /** Рисуем не весь экран, а пятно за вещью. */ spot?: boolean }
 
 export function Back() {
-  const world = useMood((s) => s.world), { loud, calm, parts } = useTheme(), focused = useIsFocused(), W = useWidth(), H = useWindowDimensions().height, scenes = useScenes(world?.by), ins = useInsets(), text = useDock((s) => s.text), spot = !parts.has('back');
+  const world = useMood((s) => s.world), { loud, calm, parts } = useTheme(), focused = useIsFocused(), W = useWidth(), H = useWindowDimensions().height, scenes = useScenes(world?.by), ins = useInsets(), text = useDock((s) => s.text), card = useDock((s) => s.card), spot = !parts.has('back');
   if (!world || !loud || !focused || (spot && !parts.has('spot'))) return null; const Draw = DRAW[world.fx]; if (!Draw) return null;
   const same = { w: world, k: loud, calm, scenes, seed: world.by ?? world.name }, key = `${world.by}${world.fx}`, quiet = { overflow: 'hidden', opacity: loud < 0.5 ? 0.6 : 1 } as const;
   if (spot) {
+    // Сбой и лес приходят с краёв, а не из-под вещи.
+    const Behind = { glitch: CrashBehind, forest: GroveBehind }[world.fx as string];
+    if (Behind) return text === null ? null : <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden key={key} style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}><Behind {...same} W={W} top={ins.top} text={text} card={card} /></View>;
     const top = ins.top + 58, h = Math.round((text ?? top + W * 0.98) - top + 26), hole = holeOf(world.fx, W, h);
     return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden style={[StyleSheet.absoluteFill, quiet]}>{h < 120 ? null : <Come key={key} way="grow" turn={hole.turn} calm={calm} style={[{ left: (W - hole.w) / 2, top, width: hole.w, height: h, overflow: world.fx === 'glitch' ? 'visible' : 'hidden' }, hole.edge]}><Draw {...same} W={hole.w} H={h} spot /></Come>}</View>;
   }

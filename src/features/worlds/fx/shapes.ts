@@ -60,3 +60,18 @@ export function halftone({ width, height, data }: { width: number; height: numbe
   v.forEach((q, i) => { const t = (q - lo) / (hi - lo), s = (night ? t : 1 - t) * step * 0.62; if (s < 0.6) return; const y = (i / width) | 0, x = i % width; d += `M${f((x + (y % 2) * 0.5) * step - s)} ${f(y * step)}a${f(s)} ${f(s)} 0 1 0 ${f(2 * s)} 0a${f(s)} ${f(s)} 0 1 0 ${f(-2 * s)} 0z`; });
   return d;
 }
+/** Сук: толстый у края экрана, тонкий на конце, с прутиками и листьями. Растёт вправо из нуля. at(t) даёт точку на суку. */
+export function bough(w: number, thick: number, r: Rand) {
+  const bend = 0.05 + r() * 0.05, phase = r() * 2, at = (t: number): [number, number] => [w * t, w * (Math.sin(phase + t * 4.2) - Math.sin(phase)) * bend], up: string[] = [], down: string[] = [];
+  for (let i = 0; i <= 12; i++) { const t = i / 12, [x, y] = at(t), half = (thick / 2) * (1 - t) ** 0.8 + 0.9 + (i % 4 === 1 ? 0.9 : 0); up.push(`${f(x)} ${f(y - half)}`); down.unshift(`${f(x)} ${f(y + half)}`); }
+  let sprigs = ''; const leaves: Leaf[] = [], leaf = (x: number, y: number, turn: number) => leaves.push({ x: f(x), y: f(y), turn: Math.round(turn), size: f(17 + r() * 11), color: leafColor(r) });
+  for (let i = 0; i < 6; i++) { const t = 0.2 + i * 0.13, [x, y] = at(t), side = i % 2 ? 1 : -1, l = (16 + r() * 16) * (1.15 - t * 0.5), a = side * (0.6 + r() * 0.5), ex = x + Math.cos(a) * l, ey = y + Math.sin(a) * l; sprigs += `M${f(x)} ${f(y)}Q${f(x + l * 0.55)} ${f(y + side * 2)} ${f(ex)} ${f(ey)}`; leaf(ex, ey, (a * 180) / Math.PI + r() * 24 - 12); leaf((x + ex) / 2, (y + ey) / 2, (a * 180) / Math.PI - side * 58); }
+  const [ex, ey] = at(1); leaf(ex - 2, ey, r() * 30 - 15); leaf(ex - 9, ey, -48);
+  return { wood: `M${up.join('L')}L${down.join('L')}z`, shade: `M${down.join('L')}`, sprigs, leaves, at };
+}
+/** Плющ вдоль ломаной: стебель чуть гуляет, листья по обе стороны. Точки идут через равные промежутки. */
+export function ivy(points: [number, number][], r: Rand) {
+  let stem = ''; const leaves: Leaf[] = [];
+  points.forEach(([x, y], i) => { const [px, py] = points[Math.max(0, i - 1)], [qx, qy] = points[Math.min(points.length - 1, i + 1)], a = Math.atan2(qy - py, qx - px), off = Math.sin(i * 1.3) * 2.2, X = x - Math.sin(a) * off, Y = y + Math.cos(a) * off; stem += `${i ? 'L' : 'M'}${f(X)} ${f(Y)}`; if (i % 2) leaves.push({ x: f(X), y: f(Y), turn: Math.round((a * 180) / Math.PI + (i % 4 === 1 ? -64 : 58) + r() * 24 - 12), size: f((i % 4 === 1 ? 15 : 9.5) + r() * 4), color: leafColor(r) }); });
+  return { stem, leaves };
+}

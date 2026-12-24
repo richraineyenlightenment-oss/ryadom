@@ -1,7 +1,9 @@
 // Какой кусок какой вещи виден. Отдельно от данных, чтобы проверять тестом.
 import { rand } from './shapes';
 
-export interface Scene { key: string; uri?: string; word?: string }
+import type { Thing } from '@/core/ui';
+
+export interface Scene { key: string; uri?: string; word?: string; /** Сама вещь: её можно показать целиком. У черновика её ещё нет. */ thing?: Thing }
 export interface Cut { scene: Scene; /** Во сколько раз ближе. */ zoom: number; /** Куда смотрим, от 0 до 1. */ x: number; y: number }
 /** Кусок номер i. Сначала вещи по одной, потом они же ближе: даже одна вещь не повторяется. */
 export function cutAt(list: Scene[], i: number, seed: string): Cut | null {

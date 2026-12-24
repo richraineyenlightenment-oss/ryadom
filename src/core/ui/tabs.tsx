@@ -2,7 +2,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useMe } from '../data/who';
+import { useBody } from '../design/body';
 import { useTheme } from '../design/theme';
 import { ACID, FONT, SIZE } from '../design/tokens';
 import { alpha } from '../design/worlds';
@@ -18,11 +20,11 @@ const useT = words({ uk: { index: 'Сьогодні', near: 'Поруч', talks:
 /** Нижняя панель. Места кнопок не меняются никогда, мир красит только цвет. */
 export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const t = useTheme(), tr = useT(), ins = useInsets(), mine = useWorld(useMe()), now = state.routes[state.index]?.name;
-  const go = (name: string) => { const r = state.routes.find((x) => x.name === name); if (!r) return; const e = emitter.emit({ type: 'tabPress', target: r.key, canPreventDefault: true }); if (now !== name && !e.defaultPrevented) navigateToTab(r.key); };
+  const shake = [useBody(3), useBody(4), useBody(5), useBody(6)], go = (name: string) => { const r = state.routes.find((x) => x.name === name); if (!r) return; const e = emitter.emit({ type: 'tabPress', target: r.key, canPreventDefault: true }); if (now !== name && !e.defaultPrevented) navigateToTab(r.key); };
   const pic = { index: <FeedThing />, near: <View style={{ width: 40, height: 38 }}><View style={{ position: 'absolute', right: 0, top: 0 }}><Buddy color="#9a62ff" size={26} /></View><View style={{ position: 'absolute', left: 0, bottom: 0 }}><Buddy color="#1f8dff" size={31} /></View></View>, talks: <TalkThing />, me: <Buddy color={mine.edge} size={38} /> };
   const tab = (name: keyof typeof pic) => {
     const on = now === name;
-    return <View key={name} style={{ flex: 1 }}><Press accessibilityRole="tab" aria-selected={on} label={tr[name]} onPress={() => go(name)} style={{ height: 70, alignItems: 'center', justifyContent: 'center', gap: 3, marginHorizontal: 1, borderRadius: 18, backgroundColor: on ? '#ffffff24' : undefined }}><View style={on ? { transform: [{ translateY: -3 }, { scale: 1.1 }, { rotate: '-4deg' }] } : null}>{pic[name]}</View><T numberOfLines={1} color={on ? ACID : '#d9d5cc'} style={{ fontFamily: on ? FONT.handBold : FONT.hand, fontSize: on ? 12.5 : 13, lineHeight: 16 }}>{tr[name]}</T></Press></View>;
+    return <View key={name} style={{ flex: 1 }}><Press accessibilityRole="tab" aria-selected={on} label={tr[name]} onPress={() => go(name)} style={{ height: 70, alignItems: 'center', justifyContent: 'center', gap: 3, marginHorizontal: 1, borderRadius: 18, backgroundColor: on ? '#ffffff24' : undefined }}><View style={on ? { transform: [{ translateY: -3 }, { scale: 1.1 }, { rotate: '-4deg' }] } : null}><Animated.View style={shake[Object.keys(pic).indexOf(name)]}>{pic[name]}</Animated.View></View><T numberOfLines={1} color={on ? ACID : '#d9d5cc'} style={{ fontFamily: on ? FONT.handBold : FONT.hand, fontSize: on ? 12.5 : 13, lineHeight: 16 }}>{tr[name]}</T></Press></View>;
   };
   return (
     <View accessibilityRole="tablist" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: SIZE.tabs + ins.bottom, paddingBottom: ins.bottom, backgroundColor: t.bar, flexDirection: 'row', alignItems: 'center', boxShadow: 'inset 0 1px 0 #ffffff3d' }}>

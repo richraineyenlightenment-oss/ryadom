@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cutAt, turnOf, type Scene } from './cuts';
-import { cutOf, halftone, petals, rand, torn, twig, wedge } from './shapes';
+import { bough, cutOf, halftone, ivy, petals, rand, torn, twig, wedge } from './shapes';
 
 const many: Scene[] = Array.from({ length: 7 }, (_, i) => ({ key: `t${i}`, uri: `u${i}` })), one = many.slice(0, 1), seen = (list: Scene[], n: number) => new Set(Array.from({ length: n }, (_, i) => { const c = cutAt(list, i, 'x')!; return `${c.scene.key} ${c.zoom.toFixed(2)} ${c.x.toFixed(2)} ${c.y.toFixed(2)}`; }));
 describe('сила у всех одна', () => {
@@ -13,3 +13,4 @@ describe('контуры', () => {
   it('одно зерно, один рисунок, и без NaN', () => { const all = () => { const r = rand('зерно'); return [torn(90, 60, r), ...['glitch', 'trip', 'lamp', 'forest', 'clay', 'cut', 'wheel', 'print', 'stamp'].flatMap((fx) => [cutOf(fx, 80, 0, r), cutOf(fx, 80, 1, r)]), twig(200, 9, r).wood, wedge(100, 10), petals(80, 12, 0.6)]; }; expect(all()).toEqual(all()); expect(all().join()).not.toMatch(/NaN|undefined|Infinity/); });
   it('тёмное место печатается крупной точкой, прозрачное остаётся бумагой', () => { const data = new Uint8Array([0, 0, 0, 255, 255, 255, 255, 255, 0, 0, 0, 0]); expect(halftone({ width: 3, height: 1, data }, 10, false).split('z').length - 1).toBe(1); });
 });
+it('сук и плющ всегда рисуются целиком, вещь висит на самом суку', () => { for (let i = 0; i < 60; i++) { const b = bough(150, 12, rand(i)), v = ivy([[11, 200], [11, 187], [11, 174], [11, 161]], rand(i)); expect(b.wood + b.sprigs + v.stem + JSON.stringify([b.leaves, v.leaves])).not.toMatch(/NaN|null|undefined/); const [x, y] = b.at(0.3); expect(x).toBeCloseTo(45); expect(Math.abs(y)).toBeLessThan(30); } });
