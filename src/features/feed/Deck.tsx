@@ -3,12 +3,13 @@ import { router, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, FlatList, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { runOnJS, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSpring, withTiming, Easing, interpolate, Extrapolation, type SharedValue } from 'react-native-reanimated';
+import Animated, { runOnJS, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming, Easing, interpolate, Extrapolation, type SharedValue } from 'react-native-reanimated';
 import { useTheme } from '@/core/design/theme';
 import { SIZE } from '@/core/design/tokens';
 import { words } from '@/core/i18n';
 import { Slot, slotFilled } from '@/core/slots';
 import { Clear, Gel, Glass, Icon, Poster, Press, T, ThingArt, useInsets, useThingFiles, type Thing } from '@/core/ui';
+import { Veil } from '@/features/safety';
 import { Infect } from './Infect';
 import type { Pick } from './pick';
 import { Plate } from './Plate';
@@ -62,7 +63,7 @@ export function Deck({ items, start, box, size, find, onClose }: Props) {
               renderItem={({ item, index }) => (item ? <Post item={item} index={index} y={y} size={size} active={open && index === i} /> : (
                 <View style={{ height: size.h, width: size.w, paddingHorizontal: 12, paddingTop: ins.top + 76, paddingBottom: SIZE.tabs + ins.bottom + 12, gap: 14 }}>
                   <Poster name="near" />
-                  <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', justifyContent: 'center', gap: 12 }}>{items.map((x, n) => <Press key={x.thing.id} label={t.back(x.thing.title)} onPress={() => jump(n)} style={{ width: size.w * 0.2, height: Math.min(size.w * 0.25, size.h * 0.13), alignItems: 'center', justifyContent: 'center', transform: [{ rotate: `${(n % 3 - 1) * 5}deg` }] }}><ThingArt thing={x.thing} width={size.w * 0.2} max={Math.min(size.w * 0.25, size.h * 0.13)} /></Press>)}</View>
+                  <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', justifyContent: 'center', gap: 12 }}>{items.map((x, n) => <Press key={x.thing.id} label={t.back(x.thing.title)} onPress={() => jump(n)} style={{ width: size.w * 0.2, height: Math.min(size.w * 0.25, size.h * 0.13), alignItems: 'center', justifyContent: 'center', transform: [{ rotate: `${(n % 3 - 1) * 5}deg` }] }}><Veil thing={x.thing} small><ThingArt thing={x.thing} width={size.w * 0.2} max={Math.min(size.w * 0.25, size.h * 0.13)} /></Veil></Press>)}</View>
                   <Glass style={{ gap: 10 }}><T look="face">{t.end}</T><T>{t.endText}</T><Gel title={t.near} onPress={() => router.navigate('/near')} /><Clear title={t.put} onPress={() => router.push('/make')} /></Glass>
                 </View>
               ))} />
@@ -81,13 +82,13 @@ function Post({ item: { thing, pick }, index, y, size, active }: { item: Item; i
   // Слои едут с разной скоростью: плакат медленнее, вещь быстрее.
   const far = useAnimatedStyle(() => ({ transform: [{ translateY: calm ? 0 : -(index - y.value / size.h) * size.h * 0.2 }] }));
   const near = useAnimatedStyle(() => { const d = calm ? 0 : Math.max(-1, Math.min(1, index - y.value / size.h)); return { transform: [{ translateY: d * 110 }, { rotate: `${d * -8}deg` }, { scale: (1 - Math.abs(d) * 0.16) * seen.value }] }; });
-  useEffect(() => { if (active && !calm) { seen.value = 0.97; seen.value = withSpring(1, { damping: 9, stiffness: 90 }); } }, [active, calm, seen]);
+  useEffect(() => { if (active && !calm) { seen.value = 0.97; seen.value = withTiming(1, { duration: 520, easing: Easing.out(Easing.back(2)) }); } }, [active, calm, seen]);
   const body = { thing, files, large: false };
   return (
     <View style={{ height: size.h, width: size.w, overflow: 'hidden', paddingTop: ins.top + 70, paddingBottom: SIZE.tabs + ins.bottom + 10, paddingHorizontal: 12, gap: 10 }}>
       <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: size.h }, far]}><Poster name={thing.poster} /></Animated.View>
       <View onLayout={(e) => setRoom(e.nativeEvent.layout.height)} style={{ flex: 1, minHeight: 0 }}>
-        <Animated.View style={[{ flex: 1, alignItems: 'center', justifyContent: 'center' }, near]}>{slotFilled('thing.body', body) ? <Slot name="thing.body" props={body} only /> : <Press label={thing.title} onPress={() => router.push(`/thing/${thing.id}`)}><ThingArt thing={thing} files={files} width={size.w * 0.8} max={Math.max(90, room * 0.96)} /></Press>}</Animated.View>
+        <Animated.View style={[{ flex: 1, alignItems: 'center', justifyContent: 'center' }, near]}><Veil thing={thing}>{slotFilled('thing.body', body) ? <Slot name="thing.body" props={body} only /> : <Press label={thing.title} onPress={() => router.push(`/thing/${thing.id}`)}><ThingArt thing={thing} files={files} width={size.w * 0.8} max={Math.max(90, room * 0.96)} /></Press>}</Veil></Animated.View>
       </View>
       <Plate thing={thing} pick={pick} />
     </View>
