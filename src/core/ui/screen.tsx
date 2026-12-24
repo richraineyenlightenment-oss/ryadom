@@ -9,33 +9,35 @@ import { useTheme } from '../design/theme';
 import { SIZE, SPACE } from '../design/tokens';
 import { words } from '../i18n';
 import { Slot } from '../slots';
+import { Air } from './air';
+import { Cut } from './cut';
 import { useDock } from './dock';
 import { useInsets } from './insets';
-import { Chip, Gel, Glass, IconButton } from './kit';
+import { Gel, Glass, IconButton } from './kit';
 import { T } from './text';
 import { useToast } from './toast';
 
 const useT = words({ uk: { back: 'Назад', again: 'Спробувати ще', lost: 'Не вдалося завантажити' }, ru: { back: 'Назад', again: 'Попробовать ещё', lost: 'Не удалось загрузить' } });
 
-/** Плакат: готовая картинка в две краски. name — встроенный плакат, path — свой, напечатанный при публикации. back: поверх плаката проступает мир того, на кого смотришь. */
-export function Poster({ name = 'calm', path, back }: { name?: string | null; path?: string | null; back?: boolean }) {
-  const { id, loud } = useTheme(), own = useFile('worlds', path), key = `posters/${id}-${name}` as AssetName;
-  return <><Image source={own ?? ASSETS[key] ?? ASSETS[`posters/${id}-calm`]} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="top" transition={200} accessible={false} />{back && loud ? <Slot name="world.back" props={{}} /> : null}</>;
+/** Фон экрана. Обычно это воздух в цветах дня. name: плакат вещи, path: свой, напечатанный при публикации; он лежит в дымке, а не поверх неё. back: проступает мир того, на кого смотришь. air: свои цвета воздуха. */
+export function Poster({ name, path, back, air }: { name?: string | null; path?: string | null; back?: boolean; air?: readonly string[] }) {
+  const { id, loud } = useTheme(), own = useFile('worlds', path), art = own ?? (name && name !== 'calm' ? ASSETS[`posters/${id}-${name}` as AssetName] : undefined);
+  return <><Air colors={air} />{art ? <Image source={art} style={[StyleSheet.absoluteFill, { opacity: id === 'paper' ? 1 : 0.72 }]} contentFit="cover" contentPosition="top" transition={200} accessible={false} /> : null}{back && loud ? <Slot name="world.back" props={{}} /> : null}</>;
 }
 
-interface Props { title?: string; poster?: string | null; posterPath?: string | null; back?: boolean; right?: ReactNode; children?: ReactNode; /** false: экран сам управляет прокруткой. */ scroll?: boolean; footer?: ReactNode; /** Экран внутри вкладок: снизу место под панель. */ tab?: boolean }
-export function Screen({ title, poster, posterPath, back, right, children, scroll = true, footer, tab }: Props) {
+interface Props { title?: string; poster?: string | null; posterPath?: string | null; /** Свои цвета воздуха вместо цветов дня. */ air?: readonly string[]; back?: boolean; right?: ReactNode; children?: ReactNode; /** false: экран сам управляет прокруткой. */ scroll?: boolean; footer?: ReactNode; /** Экран внутри вкладок: снизу место под панель. */ tab?: boolean }
+export function Screen({ title, poster, posterPath, air, back, right, children, scroll = true, footer, tab }: Props) {
   const t = useTheme(), ins = useInsets(), tr = useT(), bottom = (tab ? SIZE.tabs + 24 : 16) + ins.bottom + useDock((s) => s.height);
   const head = back || title || right ? (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 }}>
       {back ? <IconButton name="back" label={tr.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /> : null}
-      <View style={{ flex: 1 }}>{title ? <Chip big={!back}>{title}</Chip> : null}</View>{right}
+      <View style={{ flex: 1 }}>{title ? <Cut big={!back}>{title}</Cut> : null}</View>{right}
     </View>
   ) : null;
   const pad = { paddingTop: ins.top + 14, paddingHorizontal: SPACE.m };
   return (
     <View style={{ flex: 1, backgroundColor: t.back }}>
-      <Poster name={poster} path={posterPath} back />
+      <Poster name={poster} path={posterPath} air={air} back />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
         {scroll ? <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[pad, { gap: SPACE.m, paddingBottom: footer ? 16 : bottom }]}>{head}{children}</ScrollView>
           : <View style={[pad, { flex: 1, gap: SPACE.m, paddingBottom: footer ? 0 : bottom }]}>{head}{children}</View>}

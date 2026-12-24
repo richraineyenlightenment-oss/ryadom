@@ -1,5 +1,6 @@
 // Собрано командой npm run assets. Руками не править.
 export const ASSETS = {
+  'posters/glass': require('../../../assets/posters/glass.webp') as number,
   'posters/lack-alive': require('../../../assets/posters/lack-alive.webp') as number,
   'posters/lack-beat': require('../../../assets/posters/lack-beat.webp') as number,
   'posters/lack-calm': require('../../../assets/posters/lack-calm.webp') as number,
