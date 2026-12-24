@@ -67,7 +67,10 @@
     "assets": "node --experimental-strip-types --no-warnings scripts/assets.ts",
     "build:web": "expo export --platform web",
     "look": "node scripts/look.mjs",
-    "personal": "node scripts/personal.mjs"
+    "personal": "node scripts/personal.mjs",
+    "flow": "node scripts/flow.mjs",
+    "cloud:sql": "node scripts/cloud-sql.mjs",
+    "build:share": "node scripts/share.mjs"
   },
   "private": true
 }
