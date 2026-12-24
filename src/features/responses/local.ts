@@ -8,6 +8,8 @@ declare module '@/core/db/types' {
   interface Rpcs {
     /** Ответ автора вещи: «да, реально» и слова. Пустые слова убирают ответ. */
     heed: { args: { reply: string; yes: boolean; words: string }; result: null };
+    /** Автор вещи показывает всем отклик «Только автору» или снова закрывает. */
+    show_reply: { args: { reply: string; yes: boolean }; result: null };
     /** Скольким вещам помогли отклики человека. */
     helped_times: { args: { person: string }; result: number };
   }
@@ -21,7 +23,7 @@ beforeInsert('replies', (r, { rows, now }) => {
 localHide('replies', (r, { rows, me }) => {
   if (r.author_id === me) return false;
   const t = rows('things').find((x) => x.id === r.thing_id); if (!t || t.author_id === me) return false;
-  return t.ear === 'share' || (r.tone === 'weak' && !r.helped && r.answer === null);
+  return t.ear === 'share' || (r.tone === 'weak' && !r.shown);
 });
 localRpc('heed', async ({ reply, yes, words }, { db, me, rows, now }) => {
   const r = rows('replies').find((x) => x.id === reply), t = r && rows('things').find((x) => x.id === r.thing_id), said = words.trim() || null;
@@ -31,6 +33,11 @@ localRpc('heed', async ({ reply, yes, words }, { db, me, rows, now }) => {
   if (old.length && (fresh || (!said && !yes))) await db.remove('notices', { id: { in: old } });
   if (fresh) await db.insert('notices', { owner_id: r.author_id, kind: 'echo', from_id: me(), thing_id: t.id, data: { reply: r.id, yes, words: said ?? '' } });
   return null;
+});
+localRpc('show_reply', async ({ reply, yes }, { db, me, rows }) => {
+  const r = rows('replies').find((x) => x.id === reply), t = r && rows('things').find((x) => x.id === r.thing_id);
+  if (!r || !t || r.tone !== 'weak' || t.author_id !== me() || r.author_id === me() || rows('held').some((h) => h.kind === 'reply' && h.target_id === r.id) || !(await db.one('replies', { id: reply }))) throw new DbError('no_reply');
+  await db.update('replies', { id: r.id }, { shown: yes }); return null;
 });
 localRpc('helped_times', async ({ person }, { db, rows }) => {
   if (!(await db.one('profiles', { id: person, status: 'member' }))) return 0;

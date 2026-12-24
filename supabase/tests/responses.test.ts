@@ -32,10 +32,17 @@ describe('автор решает', () => {
 });
 
 describe('«только автору»', () => {
-  it('видят двое, остальным открывает автор', async () => {
-    const id = await t.thing(anya), r = await say(lev, id, { tone: 'weak' });
+  const show = (who: string | null, id: string, yes = true) => t.as(who, 'select show_reply($1, $2)', [id, yes]);
+  it('ответ и «да, реально» не открывают, открывает только «Показать всем»', async () => {
+    const id = await t.thing(anya), r = await say(lev, id, { tone: 'weak' }); await heed(anya, r, true, 'Согласна');
     expect([await sees(anya, r), await sees(lev, r), await sees(ira, r)]).toEqual([true, true, false]);
-    await heed(anya, r, true); expect(await sees(ira, r)).toBe(true); await heed(anya, r, false); expect(await sees(ira, r)).toBe(false); await heed(anya, r, false, 'Согласна'); expect(await sees(ira, r)).toBe(true);
+    await show(anya, r); expect(await sees(ira, r)).toBe(true); await show(anya, r, false); expect(await sees(ira, r)).toBe(false);
+  });
+  it('показать может только автор вещи', async () => {
+    const id = await t.thing(anya), r = await say(lev, id, { tone: 'weak' }), open = await say(lev, id);
+    for (const [who, x] of [[lev, r], [ira, r], [anya, open]]) await expect(show(who, x)).rejects.toThrow('no_reply');
+    await expect(show(null, r)).rejects.toThrow(/permission denied/); await expect(t.as(anya, 'update replies set shown = true where id = $1', [r])).rejects.toThrow(/permission denied/);
+    await expect(t.as(lev, "insert into replies (thing_id, body, shown) values ($1, 'x', true)", [id])).rejects.toThrow(/permission denied/);
   });
   it('место не обязательно', async () => {
     const poem = await t.thing(anya, { body: 'Снег идёт' }), pic = await t.thing(anya); await file(pic, 'image');
