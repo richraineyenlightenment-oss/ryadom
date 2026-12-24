@@ -6,7 +6,8 @@ import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withDe
 import Svg, { Defs, Ellipse, G, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { ASSETS, type AssetName } from '@/core/data/assets.gen';
 import { words } from '@/core/i18n';
-import { T } from '@/core/ui';
+import { DAWN } from '@/core/design/air';
+import { Air, T } from '@/core/ui';
 import { LeafArt } from './fx/Back';
 import { LEAF, arcs, petals, rand, rows, twig } from './fx/shapes';
 
@@ -22,7 +23,8 @@ export function bloom(x: number, y: number, delay: number): Bloom { if (!bag.len
 export function Sea({ calm, finds, room }: { calm: boolean; finds: Bloom[]; /** Сколько места над названием: на низком экране вещи мельче. */ room: number }) {
   const k = Math.min(1, Math.max(0.6, room / 216));
   return (
-    <View pointerEvents="none" accessible={false} aria-hidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', inset: 0, overflow: 'hidden', backgroundColor: '#d9dedd' }}>
+    <View pointerEvents="none" accessible={false} aria-hidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
+      <Air colors={DAWN} />
       {finds.map((f) => <Drift key={f.key} f={f} k={k} calm={calm} />)}
       <Fog left="-25%" top="24%" ms={19000} calm={calm} /><Fog left="-60%" top="56%" ms={26000} calm={calm} /><Fog left="20%" top="-20%" ms={31000} calm={calm} />
     </View>
@@ -53,5 +55,5 @@ const S = StyleSheet.create({
 function Fog({ left, top, ms, calm }: { left: `${number}%`; top: `${number}%`; ms: number; calm: boolean }) {
   const t = useSharedValue(0); useEffect(() => { t.value = calm ? 0 : withRepeat(withTiming(1, { duration: ms, easing: Easing.inOut(Easing.ease) }), -1, true); }, [calm, ms, t]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: t.value * 90 }, { translateY: -t.value * 30 }, { scale: 1 + t.value * 0.12 }] }));
-  return <Animated.View style={[{ position: 'absolute', left, top, width: '150%', aspectRatio: 1.5 }, style]}><Svg width="100%" height="100%" viewBox="0 0 150 100"><Defs><RadialGradient id="fog" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor="#eef1f0" stopOpacity={0.85} /><Stop offset=".45" stopColor="#eef1f0" stopOpacity={0.5} /><Stop offset="1" stopColor="#eef1f0" stopOpacity={0} /></RadialGradient></Defs><Ellipse cx="75" cy="50" rx="75" ry="50" fill="url(#fog)" /></Svg></Animated.View>;
+  return <Animated.View style={[{ position: 'absolute', left, top, width: '150%', aspectRatio: 1.5 }, style]}><Svg width="100%" height="100%" viewBox="0 0 150 100"><Defs><RadialGradient id="fog" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor="#ffffff" stopOpacity={0.5} /><Stop offset=".45" stopColor="#ffffff" stopOpacity={0.28} /><Stop offset="1" stopColor="#ffffff" stopOpacity={0} /></RadialGradient></Defs><Ellipse cx="75" cy="50" rx="75" ry="50" fill="url(#fog)" /></Svg></Animated.View>;
 }
