@@ -12,9 +12,9 @@ const open = async (calm, me = true) => {
 await Promise.all([true, false].map(async (calm) => {
   const { page, btn, tab, at, pic, map } = await open(calm), how = calm ? 'без движения' : 'с движением', idle = () => page.waitForTimeout(calm ? 250 : 1100); await page.goto(base); await idle();
   for (const [name, way, first, go] of [['Смотреть', 'see', 'Лента', '/feed'], ['Слушать', 'listen', 'Музыка', '/music'], ['Вместе', 'together', 'Люди', '/near']]) {
-    await btn(new RegExp(`^${name}\\.`)).tap(); await at(`/to/${way}`); await idle(); await btn(new RegExp(`^${first}\\.`)).tap(); await at(go); await idle(); await btn(`Назад. ${name}`).tap(); await at(`/to/${way}`); await idle(); await btn('На главный').tap(); await at('/'); await idle();
+    await btn(new RegExp(`^${name}\\.`)).tap(); await page.getByTestId('rift').waitFor(); await idle(); await idle(); await pic(`rift-${way}-${calm}`); await btn('Закрыть').tap(); await page.getByTestId('rift').waitFor({ state: 'detached' }); await btn(new RegExp(`^${name}\\.`)).tap(); await idle(); await btn(new RegExp(`^${first}\\.`)).tap(); await at(go); await idle(); await btn(`Назад. ${name}`).tap(); await at(`/to/${way}`); await idle(); await btn('На главный').tap(); await at('/'); await idle();
   }
-  console.log(`✓ ${how}: главный, направление, раздел и обратно`);
+  console.log(`✓ ${how}: разлом открывается и закрывается, раздел и обратно`);
   await tab('Я').tap(); await at('/me'); await idle(); assert.equal(await page.getByTestId('me').getByRole('button', { name: /Настройки/ }).count(), 0); await btn('Мои работы').tap(); await at('/me?part=mine'); await idle(); await btn('Назад. Я').tap(); await at('/me'); await btn('Сохранённое').tap(); await at('/me?part=kept'); await idle(); console.log(`✓ ${how}: «Я», работы и сохранённое`);
   await btn('C. Карта').tap(); await idle(); await map().getByRole('button', { name: /^Голосовые комнаты\./ }).tap(); await at('/place/rooms'); await page.getByText(/ещё строится/).filter({ visible: true }).first().waitFor(); console.log(`✓ ${how}: карта и раздел, который строится`);
   await page.goto(`${base}/feed`); await idle(); await btn('C. Карта').tap(); await idle(); await map().getByLabel('На главный').tap(); await at('/'); await idle(); await btn('Тишина').tap(); await at('/quiet'); await idle();
