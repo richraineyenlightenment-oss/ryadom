@@ -1,7 +1,7 @@
 // Оболочка: воздух, стекло и предметы. Числа перенесены из демо «Рядом, живая».
 export const FONT = { ui: 'ui', semi: 'ui_semi', bold: 'ui_bold', hand: 'hand', handBold: 'hand_bold', big: 'big' } as const;
 export const SPACE = { xs: 4, s: 8, m: 12, l: 16, xl: 24 } as const;
-export const SIZE = { tap: 46, button: 52, tabs: 74, icon: 24 } as const;
+export const SIZE = { tap: 46, button: 52, tabs: 74, /** Прокрутка кончается за серединой плавающей панели, чтобы из-под неё ничего не торчало. */ under: 36, icon: 24 } as const;
 export const TEXT = { small: 14, body: 16, lead: 17, title: 22, huge: 46 } as const;
 export const MARK = '#ff2b9d';
 export const ACID = '#c9ff1f';

@@ -39,7 +39,7 @@ export function Screen({ title, poster, posterPath, air, back, right, children, 
     <View style={{ flex: 1, backgroundColor: t.back }}>
       <Poster name={poster} path={posterPath} air={air} back />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
-        {scroll ? <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[pad, { gap: SPACE.m, paddingBottom: footer ? 16 : bottom }]}>{head}{children}</ScrollView>
+        {scroll ? <ScrollView style={tab ? { marginBottom: ins.bottom + SIZE.under } : undefined} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[pad, { gap: SPACE.m, paddingBottom: footer ? 16 : tab ? bottom - ins.bottom - SIZE.under : bottom }]}>{head}{children}</ScrollView>
           : <View style={[pad, { flex: 1, gap: SPACE.m, paddingBottom: footer ? 0 : bottom }]}>{head}{children}</View>}
         {footer ? <View style={{ paddingHorizontal: SPACE.m, paddingTop: 8, paddingBottom: bottom }}>{footer}</View> : null}
       </KeyboardAvoidingView>
