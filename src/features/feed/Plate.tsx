@@ -5,8 +5,9 @@ import { View } from 'react-native';
 import { useRow, useRows, useRpc } from '@/core/data/query';
 import { useMe } from '@/core/data/who';
 import { useTheme } from '@/core/design/theme';
-import { Buddy, Clear, Gel, Glass, Icon, IconButton, Motif, Press, T, useWorld, say, type Thing } from '@/core/ui';
+import { Buddy, Clear, Glass, Icon, IconButton, Motif, Press, T, useWorld, say, type Thing } from '@/core/ui';
 import { Caught } from '@/features/worlds/fx/Caught';
+import { HookButton, StageWord } from './Hook';
 import { LessPanel } from './Less';
 import type { Pick } from './pick';
 import { useFeedWords, useKeep, useMain, useTopics, useWhy } from './use';
@@ -15,7 +16,7 @@ export function Author({ thing }: { thing: Thing }) {
   const t = useFeedWords(), me = useMe(), author = useRow('profiles', { id: thing.author_id }).data, world = useWorld(thing.author_id);
   return (
     <Press label={author?.name} onPress={() => author && router.push(`/world/${author.handle}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 46 }}>
-      <Buddy color={world.edge} /><View style={{ flexShrink: 1 }}><T look="bold" numberOfLines={1}>{me === thing.author_id ? t.you : author?.name}</T><T look="small" numberOfLines={1}>{[thing.craft, world.name].filter(Boolean).join(', ')}</T></View><Motif world={world} size={22} />
+      <Buddy color={world.edge} /><View style={{ flexShrink: 1 }}><T look="bold" numberOfLines={1}>{me === thing.author_id ? t.you : author?.name}</T><T look="small" numberOfLines={1}>{[thing.craft, world.name].filter(Boolean).join(', ')}</T></View><Motif world={world} size={22} /><View style={{ marginLeft: 'auto' }}><StageWord thing={thing} /></View>
     </Press>
   );
 }
@@ -45,7 +46,7 @@ export function KinLine({ thing }: { thing: Thing }) {
 }
 export function Face({ id, size }: { id: string; size?: number }) { return <Buddy color={useWorld(id).edge} size={size} />; }
 
-/** Насколько тесно: 0 всё, 1 без «Тоже про», 2 ещё без «Почему здесь», 3 ещё и слова в одну строку. Спрятанное есть на экране вещи. */
+/** Насколько тесно: 0 всё, 1 без «Тоже про», 2 ещё без «Почему здесь» и второй кнопки, 3 ещё и слова в одну строку. Спрятанное есть на экране вещи. */
 export type Tight = 0 | 1 | 2 | 3;
 export function Plate({ thing, pick, tight = 0, open = false, onOpen, caught = true }: { /** Мир автора уже на экране: буквы названия переодеваются. */ caught?: boolean; thing: Thing; pick?: Pick; tight?: Tight; /** Открыто «меньше такого»: остальное уступает ему место. */ open?: boolean; onOpen?: (open: boolean) => void }) {
   const t = useFeedWords(), me = useMe(), keep = useKeep(thing.id), main = useMain(thing);
@@ -54,9 +55,10 @@ export function Plate({ thing, pick, tight = 0, open = false, onOpen, caught = t
       {open ? null : <><Author thing={thing} />
       <Press label={thing.title} onPress={() => router.push(`/thing/${thing.id}`)}><Caught text={thing.title} on={caught} lines={tight > 2 ? 1 : 2} />{thing.body ? <T numberOfLines={tight > 2 ? 1 : 3}>{thing.body}</T> : null}</Press>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View style={{ flex: 1 }}>{me === thing.author_id ? <Clear title={main.title} icon={main.icon} onPress={main.run} /> : <Gel title={main.title} icon={main.icon} busy={main.busy} onPress={main.run} />}</View>
+        <View style={{ flex: 1 }}>{me === thing.author_id ? <Clear title={main.title} icon={main.icon} onPress={main.run} /> : <HookButton thing={thing} />}</View>
         {keep.can && me !== thing.author_id ? <IconButton name="save" label={t.save} size={52} on={keep.saved} onPress={() => { if (!keep.saved) say(t.saved); keep.run(); }} /> : null}
-      </View></>}
+      </View>
+      {me === thing.author_id || tight > 1 ? null : <Clear title={main.title} icon={main.icon} busy={main.busy} onPress={main.run} />}</>}
       {pick && tight < 2 ? <WhyLine pick={pick} thing={thing} onOpen={onOpen} /> : null}
       {tight < 1 && !open ? <KinLine thing={thing} /> : null}
     </Glass>

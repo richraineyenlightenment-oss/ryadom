@@ -24,7 +24,7 @@ declare module '@/core/db/types' {
 
 export const PORTION = 8, PER_DAY = 3, HOOKS = 20;
 /** Свои, новое, набирает, признано, близкая тема, неожиданное. */
-const QUOTA = [[3, 2, 1, 1, 0, 1], [2, 2, 1, 1, 1, 1], [1, 2, 1, 1, 0, 3]];
+const SHARES = [[3, 2, 1, 1, 0, 1], [2, 2, 1, 1, 1, 1], [1, 2, 1, 1, 0, 3]];
 const at = (iso: string | null) => (iso ? Date.parse(iso) : 0);
 const newer = (a: { id: string; live_at: string | null }, b: { id: string; live_at: string | null }) => at(b.live_at) - at(a.live_at) || (a.id < b.id ? -1 : 1);
 
@@ -54,7 +54,7 @@ async function choose(tools: LocalTools, reach: number): Promise<Chosen[]> {
   const byPal = new Set(rows('thing_authors').filter((a) => a.ok && pals.has(a.profile_id)).map((a) => a.thing_id));
 
   const named = all.filter((t) => t.author_id !== my && member.has(t.author_id) && !block.has(t.author_id) && !lessWho.has(t.author_id) && !skip.has(root(t.id)) && latest(t)).map((t) => {
-    const its = topicsOf.get(t.id) ?? [], shared = its.filter((x) => mine.has(x)).sort((a, b) => order.get(a)! - order.get(b)!)[0] ?? null, asks = (t.want === 'look' || t.want === 'together') && !answered.has(t.id), who = t.author_id, stage = t.stage as Stage;
+    const its = topicsOf.get(t.id) ?? [], shared = its.filter((x) => mine.has(x)).sort((a, b) => order.get(a)! - order.get(b)!)[0] ?? null, asks = (t.want === 'look' || t.want === 'together') && !answered.has(t.id), who = t.author_id, stage = (t.stage ?? 'new') as Stage;
     const own: Why | null = follow.has(who) ? 'follow' : known.includes(who) || pals.has(who) ? 'known' : marked.has(who) ? 'mark' : wrote.has(who) ? 'wrote' : kept.has(who) ? 'kept' : null;
     const why: Why = own ?? (stage === 'new' ? (works(who) === 1 ? 'first' : 'new') : stage !== 'plain' ? stage : shared ? 'topic' : asks ? 'asks' : 'far');
     const cup: Chosen['cup'] = pals.has(who) || byPal.has(t.id) || onTeam(rows, t.id, my) ? null : follow.has(who) ? 'fans' : 'strangers';
@@ -65,7 +65,7 @@ async function choose(tools: LocalTools, reach: number): Promise<Chosen[]> {
   // Внутри ряда оценка вверх не двигает. Новое идёт от того, что показали меньше.
   const lined = [...named].sort(newer).filter((x) => { x.byAuthor = (count.get(x.who) ?? 0) + 1; count.set(x.who, x.byAuthor); return !x.lessened || ++lessened === 1; }).sort((a, b) => a.byAuthor - b.byAuthor || a.had - b.had || (a.lane === 1 && b.lane === 1 ? a.seen - b.seen : 0) || newer(a, b));
   const size = [0, 0, 0, 0, 0, 0]; lined.forEach((x) => { x.n = ++size[x.lane]; });
-  const fits = (x: N) => x.n <= QUOTA[reach][x.lane];
+  const fits = (x: N) => x.n <= SHARES[reach][x.lane];
   // Вторая вещь одного человека идёт только после первых вещей всех остальных: много работ не даёт больше места.
   return lined.sort((a, b) => a.byAuthor - b.byAuthor || Number(fits(b)) - Number(fits(a)) || (reach === 2 ? b.lane - a.lane : a.lane - b.lane) || a.n - b.n).slice(0, PORTION).sort((a, b) => a.n - b.n || a.lane - b.lane).map((x) => ({ id: x.id, why: x.why, topic: x.why === 'topic' ? x.shared : null, cup: x.cup }));
 }
