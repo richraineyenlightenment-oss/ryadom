@@ -52,7 +52,9 @@ export function Today() {
   const under = useCallback(async (x: number, y: number) => { for (let i = 0; i < items.length; i++) { const b = await measure(i); if (b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return dive(i); } }, [items.length, measure, dive]);
   const pinch = Gesture.Pinch().enabled(!deck).onEnd((e) => { if (e.scale > 1.14) runOnJS(under)(e.focalX, e.focalY); });
   const lens = useHub((v) => v.lens), link = useLink(items.map((x) => x.thing), lens), groups: { word: string; own: (Item & { i: number })[] }[] = [];
-  items.forEach((x, i) => { const word = link(x.thing), g = groups.find((v) => v.word === word); if (g) g.own.push({ ...x, i }); else groups.push({ word, own: [{ ...x, i }] }); });
+  items.forEach((x) => { const word = link(x.thing), g = groups.find((v) => v.word === word); if (g) g.own.push({ ...x, i: 0 }); else groups.push({ word, own: [{ ...x, i: 0 }] }); });
+  // Внутри вещи листаются в том же порядке, в каком стоят буквы.
+  const rank = groups.flatMap((g) => g.own); rank.forEach((x, i) => { x.i = i; });
   const spin = Gesture.Rotation().enabled(!deck).onEnd((e) => { if (Math.abs(e.rotation) > 0.35) runOnJS(turn)(e.rotation > 0 ? 1 : -1); });
 
   return (
@@ -72,7 +74,7 @@ export function Today() {
           )}
         </ScrollView>
       </GestureDetector>
-      {deck && size.h && items.length ? <Deck items={items} start={Math.min(deck.start, items.length - 1)} box={deck.box} size={size} find={find} onClose={() => setDeck(null)} /> : null}
+      {deck && size.h && items.length ? <Deck items={rank} start={Math.min(deck.start, items.length - 1)} box={deck.box} size={size} find={find} onClose={() => setDeck(null)} /> : null}
     </View>
   );
 }

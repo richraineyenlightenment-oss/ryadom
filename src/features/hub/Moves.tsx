@@ -41,9 +41,11 @@ export function Moves({ id, children }: { id: string; children: ReactNode }) {
   const deep = () => { if (!author) return; const ch = author.name.toLocaleUpperCase('uk')[0] ?? 'C'; passThrough(ch, { x: 16, y: H - SIZE.tabs - ins.bottom, w: 44, h: 48 }, world.a, () => router.push(`/world/${author.handle}` as Href)); };
 
   const low = H - SIZE.tabs - ins.bottom;
-  const drag = Gesture.Pan().activeOffsetX([-34, 34]).failOffsetY([-60, 60]).maxPointers(1).onEnd((e) => {
-    const x0 = e.x - e.translationX, y0 = e.y - e.translationY, corner = y0 > low - 170 && (x0 < 90 || x0 > W - 90), slant = Math.abs(e.translationX) > 60 && e.translationY < -45;
-    if (corner && slant) runOnJS(over)(); else if (Math.abs(e.translationX) > 80 && Math.abs(e.velocityX) > 420 && Math.abs(e.translationY) < 50) runOnJS(side)(e.translationX < 0 ? 1 : -1);
+  // Скорость считаем сами: в браузере жест отдаёт её нулевой.
+  const from = useSharedValue({ x: 0, y: 0 }), since = useSharedValue(0);
+  const drag = Gesture.Pan().activeOffsetX([-34, 34]).failOffsetY([-60, 60]).maxPointers(1).onBegin((e) => { from.value = { x: e.x, y: e.y }; since.value = Date.now(); }).onEnd((e) => {
+    const x0 = from.value.x, dx = e.x - x0, dy = e.y - from.value.y, corner = from.value.y > low - 170 && (x0 < 90 || x0 > W - 90);
+    if (corner && Math.abs(dx) > 60 && dy < -45) runOnJS(over)(); else if (Math.abs(dx) > 80 && (Math.abs(dx) > W * 0.4 || Math.abs(dx) / Math.max(1, Date.now() - since.value) > 0.3) && Math.abs(dy) < 50) runOnJS(side)(dx < 0 ? 1 : -1);
   });
   const pinch = Gesture.Pinch().onEnd((e) => { if (e.scale > 1.2) runOnJS(deep)(); }), rotate = Gesture.Rotation().onEnd((e) => { if (Math.abs(e.rotation) > 0.35) runOnJS(turn)(e.rotation > 0 ? 1 : -1); });
   const page = useAnimatedStyle(() => { const s = Math.sin(spin.value * Math.PI); return { transform: [{ perspective: 1100 }, { rotateY: `${flip.value * 90}deg` }, { rotate: `${s * 5}deg` }, { scale: 1 - s * 0.06 - Math.abs(flip.value) * 0.05 }] }; });
