@@ -8,6 +8,7 @@ import { create } from 'zustand';
 import { body, useBody } from '@/core/design/body';
 import { useMood, useTheme } from '@/core/design/theme';
 import { mix, type World } from '@/core/design/worlds';
+import { Copy } from './Caught';
 import { Come, useTurn } from './motion';
 import { Fill } from './Piece';
 import { cutAt, type Cut, type Scene } from './scenes';
@@ -97,7 +98,7 @@ export function Cracked({ on, children }: { on: boolean; children: ReactNode }) 
 }
 function Slice({ i, y, t, children }: { i: number; y: number; t: number; children: ReactNode }) {
   const move = useBody(i * 3 + 1), { field, dark } = useTheme(), box = { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0 };
-  return <Animated.View pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[{ position: 'absolute', left: 0, right: 0, top: y, height: t }, move]}><View style={[box, { backgroundColor: RED, transform: [{ translateX: -5 }] }]} /><View style={[box, { backgroundColor: CYAN, transform: [{ translateX: 5 }] }]} /><View style={[box, { overflow: 'hidden', backgroundColor: dark ? '#171b24' : field.slice(0, 7) }]}><View style={{ position: 'absolute', left: 0, right: 0, top: -y }}>{children}</View></View></Animated.View>;
+  return <Animated.View pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[{ position: 'absolute', left: 0, right: 0, top: y, height: t }, move]}><View style={[box, { backgroundColor: RED, transform: [{ translateX: -5 }] }]} /><View style={[box, { backgroundColor: CYAN, transform: [{ translateX: 5 }] }]} /><View style={[box, { overflow: 'hidden', backgroundColor: dark ? '#171b24' : field.slice(0, 7) }]}><View style={{ position: 'absolute', left: 0, right: 0, top: -y }}><Copy.Provider value={true}>{children}</Copy.Provider></View></View></Animated.View>;
 }
 
 /** Сзади, на плакате: от карточки остался след, как от зависшего окна, а плакат рвётся от краёв к середине. */

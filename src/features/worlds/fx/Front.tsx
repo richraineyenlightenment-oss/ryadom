@@ -3,7 +3,9 @@
 import { usePathname } from 'expo-router';
 import { useMemo } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import Animated, { FadeOut, useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
+import { body } from '@/core/design/body';
 import { useMood, useTheme } from '@/core/design/theme';
 import { SIZE } from '@/core/design/tokens';
 import { mix, type World } from '@/core/design/worlds';
@@ -21,12 +23,14 @@ const turned = (list: Scene[], now: string | null) => [...list.filter((x) => x.k
 const TABS = ['/', '/near', '/talks', '/me'];
 export function Front() {
   const world = useMood((s) => s.world), { loud, calm, parts } = useTheme(), W = useWidth(), H = useWindowDimensions().height, ins = useInsets(), path = usePathname(), scenes = useScenes(world?.by), dock = useDock(), text = dock.text;
-  if (!world || !loud || world.fx === 'bare' || !parts.has('bits')) return null;
+  const { slide } = body, ride = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - Math.abs(slide.value) / (H * 0.4)), transform: [{ translateY: -slide.value }] }), [H]);
+  if (!world || !loud || world.fx === 'bare' || !parts.has('bits') || (dock.by && dock.by !== world.by)) return null;
   const low = H - (TABS.includes(path) ? SIZE.tabs + ins.bottom : 0), p = { w: world, k: loud, W, H, low, calm, seed: world.by ?? world.name, top: ins.top, bar: parts.has('bar'), /** В ленте вокруг вещи есть воздух, на остальных экранах у самого края уже начинается текст. */ show: path === '/' ? 54 : 24 };
+  // Куски едут вместе со страницей и гаснут, как только её листают.
   // В ленте у каждого мира свой способ заразить экран. Сбой и лес уже такие, остальные пока ставят куски у краёв.
   const Way = path === '/' && text !== null ? { glitch: Crash, forest: Grove }[world.fx as string] : undefined;
-  if (Way) return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden key={`${world.by}${dock.thing}`} style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}><Way {...p} low={dock.card ? dock.card.bottom + 10 + dock.height : low} text={text!} card={dock.card} scenes={turned(scenes, dock.thing)} /></View>;
-  return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden key={`${world.by}${world.fx}`} style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}><Edges {...p} /><Cast {...p} scenes={scenes} text={path === '/' ? text : null} /></View>;
+  if (Way) return <Animated.View exiting={calm ? undefined : FadeOut.duration(200)} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden key={`${world.by}${dock.thing}`} style={[StyleSheet.absoluteFill, { overflow: 'hidden' }, ride]}><Way {...p} low={dock.card ? dock.card.bottom + 10 + dock.height : low} text={text!} card={dock.card} scenes={turned(scenes, dock.thing)} /></Animated.View>;
+  return <Animated.View exiting={calm ? undefined : FadeOut.duration(200)} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden key={`${world.by}${world.fx}`} style={[StyleSheet.absoluteFill, { overflow: 'hidden' }, ride]}><Edges {...p} /><Cast {...p} scenes={scenes} text={path === '/' ? text : null} /></Animated.View>;
 }
 interface Fx { w: World; k: number; W: number; H: number; low: number; top: number; show: number; /** Нижнюю панель мир тоже красит. */ bar: boolean; calm: boolean; seed: string }
 

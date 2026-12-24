@@ -4,12 +4,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, FlatList, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming, Easing, interpolate, Extrapolation, type SharedValue } from 'react-native-reanimated';
-import { useBody } from '@/core/design/body';
-import { useMood, useTheme } from '@/core/design/theme';
+import { body, useBody } from '@/core/design/body';
+import { InWorld, useMood, useTheme } from '@/core/design/theme';
 import { SIZE } from '@/core/design/tokens';
 import { words } from '@/core/i18n';
 import { Slot, slotFilled } from '@/core/slots';
-import { Clear, Gel, Glass, Icon, Poster, Press, T, ThingArt, useInsets, useDock, useThingFiles, type Thing } from '@/core/ui';
+import { Clear, Gel, Glass, Icon, Poster, Press, T, ThingArt, useInsets, useDock, useThingFiles, useWorld, type Thing } from '@/core/ui';
 import { Veil } from '@/features/safety';
 import { Cracked } from '@/features/worlds/fx/Crash';
 import { Infect } from './Infect';
@@ -24,7 +24,7 @@ export interface Box { x: number; y: number; w: number; h: number }
 export interface Item { thing: Thing; pick?: Pick }
 interface Props { items: Item[]; start: number; box: Box; size: { w: number; h: number }; /** Где сейчас плитка этой вещи. */ find: (i: number) => Promise<Box | null>; onClose: () => void }
 
-const List = Animated.createAnimatedComponent(FlatList<Item | null>);
+const { slide } = body, List = Animated.createAnimatedComponent(FlatList<Item | null>);
 const GO = { duration: 460, easing: Easing.bezier(0.22, 0.8, 0.24, 1) };
 
 export function Deck({ items, start, box, size, find, onClose }: Props) {
@@ -42,10 +42,11 @@ export function Deck({ items, start, box, size, find, onClose }: Props) {
   }, [c.calm, find, from, items.length, onClose, z]);
   useEffect(() => { if (!focused) return; const s = BackHandler.addEventListener('hardwareBackPress', () => { void close(); return true; }); return () => s.remove(); }, [close, focused]);
 
-  // Мир начинает вытекать, только когда человек остановился.
-  useEffect(() => { if (!open) return; const w = setTimeout(() => setStill(i), 180); return () => { clearTimeout(w); setStill(null); }; }, [i, open]);
+  // Мир начинает вытекать, только когда человек остановился. Прошлый мир держится до этого, поэтому между вещами нет пустого мига.
+  useEffect(() => { if (!open) return; const w = setTimeout(() => setStill(i), 180); return () => clearTimeout(w); }, [i, open]);
+  useEffect(() => () => { body.slide.value = 0; }, []);
   const land = useCallback((n: number) => { if (n !== now.current && !closing.current) { now.current = n; setI(n); } }, []);
-  const scroll = useAnimatedScrollHandler((e) => { y.value = e.contentOffset.y; });
+  const scroll = useAnimatedScrollHandler((e) => { y.value = e.contentOffset.y; slide.value = y.value - Math.round(y.value / size.h) * size.h; }, [size.h]);
   useAnimatedReaction(() => Math.max(0, Math.min(items.length, Math.round(y.value / size.h))), (n, was) => { if (was !== null && n !== was) runOnJS(land)(n); });
 
   const clip = useAnimatedStyle(() => { const b = from.value, p = z.value; return { left: b.x * (1 - p), top: b.y * (1 - p), width: b.w + (size.w - b.w) * p, height: b.h + (size.h - b.h) * p, borderRadius: 16 * (1 - p) }; });
@@ -63,7 +64,7 @@ export function Deck({ items, start, box, size, find, onClose }: Props) {
         <Animated.View style={[{ position: 'absolute', overflow: 'hidden', backgroundColor: c.back }, clip]}>
           <Animated.View style={[{ width: size.w, height: size.h, transformOrigin: 'top left' }, inner]}>
             <List ref={list as never} data={[...items, null]} keyExtractor={(x) => x?.thing.id ?? 'end'} accessibilityLabel={t.feed} pagingEnabled showsVerticalScrollIndicator={false} onScroll={scroll} scrollEventThrottle={16} initialScrollIndex={start} getItemLayout={(_, n) => ({ length: size.h, offset: size.h * n, index: n })} initialNumToRender={1} windowSize={3} maxToRenderPerBatch={2} decelerationRate="fast"
-              renderItem={({ item, index }) => (item ? <Post item={item} index={index} y={y} size={size} active={open && index === i} /> : (
+              renderItem={({ item, index }) => (item ? <Post item={item} index={index} y={y} size={size} active={open && index === i} here={still === index} /> : (
                 <View style={{ height: size.h, width: size.w, paddingHorizontal: 12, paddingTop: ins.top + 76, paddingBottom: SIZE.tabs + ins.bottom + dock + 12, gap: 14 }}>
                   <Poster name="near" />
                   <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', justifyContent: 'center', gap: 12 }}>{(small < 36 ? [] : items).map((x, n) => <Press key={x.thing.id} label={t.back(x.thing.title)} onPress={() => jump(n)} style={{ width: size.w * 0.2, height: small, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: `${(n % 3 - 1) * 5}deg` }] }}><Veil thing={x.thing} small><ThingArt thing={x.thing} width={size.w * 0.2} max={small} /></Veil></Press>)}</View>
@@ -80,7 +81,10 @@ export function Deck({ items, start, box, size, find, onClose }: Props) {
     </View>
   );
 }
-function Post({ item: { thing, pick }, index, y, size, active }: { item: Item; index: number; y: SharedValue<number>; size: { w: number; h: number }; active: boolean }) {
+interface PostProps { item: Item; index: number; y: SharedValue<number>; size: { w: number; h: number }; active: boolean; /** Человек остановился на этой вещи, мир автора на экране. */ here: boolean }
+/** Страница ленты всегда в мире своего автора, поэтому соседняя вещь приезжает уже в своих цветах. */
+function Post(p: PostProps) { return <InWorld world={useWorld(p.item.thing.author_id)} level={0.5} mine><Page {...p} /></InWorld>; }
+function Page({ item: { thing, pick }, index, y, size, active, here }: PostProps) {
   const c = useTheme(), ins = useInsets(), files = useThingFiles(thing.id), dock = useDock((s) => s.height), free = size.h - ins.top - ins.bottom - 70 - SIZE.tabs - dock - 20, sound = files.some((f) => f.kind === 'audio'), seen = useSharedValue(1), step = useSharedValue(1), calm = c.calm;
   // Слои едут с разной скоростью: плакат медленнее, вещь быстрее.
   const far = useAnimatedStyle(() => ({ transform: [{ translateY: calm ? 0 : -(index - y.value / size.h) * size.h * 0.2 }] }));
@@ -92,8 +96,8 @@ function Post({ item: { thing, pick }, index, y, size, active }: { item: Item; i
   useEffect(() => setOpen(false), [free, sound]);
   const room = Math.max(0, free - now.plate), body = { thing, files, large: false, room }, text = ins.top + 70 + room - (sound && room >= 190 ? 70 : 0);
   // Сбой и лес приходят с боков. Широкая вещь чуть отступает, чтобы им было где встать, и возвращается, когда мир ушёл.
-  const fx = useMood((s) => s.world?.fx), [wide, setWide] = useState(0), crowd = active && c.parts.has('bits') && (fx === 'glitch' || fx === 'forest') && (sound || wide > size.w * 0.54);
-  useEffect(() => { if (!active) return; const bottom = size.h - SIZE.tabs - ins.bottom - dock - 10; useDock.setState({ text: crowd && sound ? text - room * 0.08 : text, card: { top: bottom - now.plate, bottom }, thing: thing.id }); return () => useDock.setState({ text: null, card: null, thing: null }); }, [active, text, size.h, ins.bottom, dock, now.plate, thing.id, crowd, sound, room]);
+  const fx = useMood((s) => (s.world?.by === thing.author_id ? s.world.fx : null)), [wide, setWide] = useState(0), crowd = active && c.parts.has('bits') && (fx === 'glitch' || fx === 'forest') && (sound || wide > size.w * 0.54);
+  useEffect(() => { if (!active) return; const bottom = size.h - SIZE.tabs - ins.bottom - dock - 10; useDock.setState({ text: crowd && sound ? text - room * 0.08 : text, card: { top: bottom - now.plate, bottom }, thing: thing.id, by: thing.author_id }); return () => useDock.setState({ text: null, card: null, thing: null, by: null }); }, [active, text, size.h, ins.bottom, dock, now.plate, thing.id, thing.author_id, crowd, sound, room]);
   useEffect(() => { const to = crowd ? (sound ? 0.82 : (size.w * 0.54) / wide) : 1; step.value = calm ? to : withTiming(to, { duration: 520, easing: Easing.bezier(0.22, 0.8, 0.24, 1) }); }, [crowd, sound, wide, size.w, calm, step]);
   return (
     <View style={{ height: size.h, width: size.w, overflow: 'hidden', paddingTop: ins.top + 70, paddingBottom: SIZE.tabs + ins.bottom + dock + 10, paddingHorizontal: 12, gap: 10 }}>
@@ -101,7 +105,7 @@ function Post({ item: { thing, pick }, index, y, size, active }: { item: Item; i
       <View style={{ flex: 1, minHeight: 0 }}>
         <Animated.View style={[{ flex: 1, alignItems: 'center', justifyContent: 'center' }, near]}>{room < 56 ? null : <View onLayout={(e) => setWide(e.nativeEvent.layout.width)}><Veil thing={thing} room={room}>{slotFilled('thing.body', body) ? <Slot name="thing.body" props={body} only /> : <Press label={thing.title} onPress={() => router.push(`/thing/${thing.id}`)}><ThingArt thing={thing} files={files} width={size.w * 0.8} max={room * 0.96} /></Press>}</Veil></View>}</Animated.View>
       </View>
-      <View key={`${free}${sound}${now.tight}`} onLayout={(e) => measured(e.nativeEvent.layout.height)}><Cracked on={active}><Plate thing={thing} pick={pick} tight={now.tight} open={open} onOpen={setOpen} /></Cracked></View>
+      <View key={`${free}${sound}${now.tight}`} onLayout={(e) => measured(e.nativeEvent.layout.height)}><Cracked on={active}><Plate thing={thing} pick={pick} tight={now.tight} open={open} onOpen={setOpen} caught={active && here} /></Cracked></View>
     </View>
   );
 }

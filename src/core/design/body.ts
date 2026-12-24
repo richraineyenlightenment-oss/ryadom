@@ -2,8 +2,8 @@
 // Двигается только картинка. Место нажатия и раскладка не меняются, толчок длится доли секунды.
 import { makeMutable, useAnimatedStyle } from 'react-native-reanimated';
 
-/** hit: зерно толчка, 0 значит покой. sag: сколько градусов провисает. Меняют миры, читают кнопки и карточка. */
-export const body = { hit: makeMutable(0), sag: makeMutable(0) };
+/** hit: зерно толчка, 0 значит покой. sag: сколько градусов провисает. slide: на сколько точек страница ленты сдвинута от своего места, куски мира едут вместе с ней. Меняют миры, читают кнопки и карточка. */
+export const body = { hit: makeMutable(0), sag: makeMutable(0), slide: makeMutable(0) };
 /** n: чтобы соседние куски дёргались вразнобой. hang: как сильно кусок провисает и в какую сторону. */
 export function useBody(n: number, hang = 0) {
   const { hit, sag } = body;

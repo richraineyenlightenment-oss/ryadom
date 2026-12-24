@@ -53,8 +53,8 @@ export function useInfect(world: World | null | undefined, level: Level, active 
   useEffect(() => { if (lost && world) infect(world, level); }, [lost, world, level, infect]);
   useEffect(() => { if (on) return () => { if (useMood.getState().world === world) infect(null, 0); }; }, [on, world, infect]);
 }
-/** Кусок интерфейса в чужом мире, не меняя остального экрана: приглашение, карточка, превью. */
-export function InWorld({ world, level = 1, children }: { world: World; level?: Level; children: ReactNode }) {
-  const base = useTheme(), theme = useMemo(() => paint(SKINS[base.id], {}, world, level, base.calm), [base.id, base.calm, world, level]);
+/** Кусок интерфейса в чужом мире, не меняя остального экрана: приглашение, карточка, превью. mine: с поправкой на то, что выбрал смотрящий, как в ленте. */
+export function InWorld({ world, level = 1, mine, children }: { world: World; level?: Level; mine?: boolean; children: ReactNode }) {
+  const base = useTheme(), marks = useMood((s) => s.marks), will = useMood((s) => (mine ? (s.immune ? 0 : WILL[s.loud]) : 1)), theme = useMemo(() => paint(SKINS[base.id], mine ? marks : {}, world, level, base.calm, will), [base.id, base.calm, mine, marks, world, level, will]);
   return <Ctx.Provider value={theme}>{children}</Ctx.Provider>;
 }
