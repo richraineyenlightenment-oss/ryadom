@@ -1,0 +1,55 @@
+import { useFonts } from 'expo-font';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { Platform, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { DataProvider } from '@/core/data/query';
+import { useSession } from '@/core/data/who';
+import { ThemeProvider, useTheme } from '@/core/design/theme';
+import { Slot } from '@/core/slots';
+import { Toast } from '@/core/ui';
+import '@/features/all';
+
+export { ErrorBoundary } from '@/core/ui/crash';
+SplashScreen.preventAutoHideAsync();
+
+export default function Root() {
+  const [fonts, lost] = useFonts({
+    ui: require('../../assets/fonts/ui.ttf'), ui_semi: require('../../assets/fonts/ui_semi.ttf'), ui_bold: require('../../assets/fonts/ui_bold.ttf'), hand: require('../../assets/fonts/hand.ttf'), hand_bold: require('../../assets/fonts/hand_bold.ttf'), big: require('../../assets/fonts/big.ttf'),
+    dela: require('../../assets/fonts/dela.ttf'), unbounded: require('../../assets/fonts/unbounded.ttf'), yeseva: require('../../assets/fonts/yeseva.ttf'), handjet: require('../../assets/fonts/handjet.ttf'), pangolin: require('../../assets/fonts/pangolin.ttf'),
+  });
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <DataProvider><ThemeProvider>{fonts || lost ? <Shell /> : null}</ThemeProvider></DataProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+function Shell() {
+  const { ready, id } = useSession(), t = useTheme();
+  useEffect(() => { if (ready) SplashScreen.hideAsync(); }, [ready]);
+  if (!ready) return null;
+  const calm = t.calm || Platform.OS === 'web';
+  return (
+    <View style={{ flex: 1, backgroundColor: t.back, alignItems: 'center' }}>
+      <StatusBar style={t.dark ? 'light' : 'dark'} />
+      <View style={{ flex: 1, width: '100%', maxWidth: 500, overflow: 'hidden' }}>
+        <Stack screenOptions={{ headerShown: false, animation: calm ? 'none' : 'default', contentStyle: { backgroundColor: t.back } }}>
+          {/* Без аккаунта можно смотреть вещи, миры и правила. Остальное после входа. */}
+          <Stack.Protected guard={!!id}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="make" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="talk/[id]" /><Stack.Screen name="circle/[id]" /><Stack.Screen name="settings/index" /><Stack.Screen name="settings/world" /><Stack.Screen name="review" />
+            <Stack.Screen name="report" options={{ presentation: 'modal' }} />
+          </Stack.Protected>
+          <Stack.Protected guard={!id}><Stack.Screen name="enter" /></Stack.Protected>
+          <Stack.Screen name="invite/[code]" /><Stack.Screen name="thing/[id]" /><Stack.Screen name="world/[handle]" /><Stack.Screen name="page/[id]" />
+        </Stack>
+        <Slot name="app.overlay" props={{}} />
+        <Toast />
+      </View>
+    </View>
+  );
+}

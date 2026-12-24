@@ -1,0 +1,35 @@
+import { getLocales } from 'expo-localization';
+import { create } from 'zustand';
+import { keep } from './store';
+
+export type Lang = 'uk' | 'ru';
+export const LANGS: Record<Lang, string> = { uk: 'Українська', ru: 'Русский' };
+const phone = (): Lang => (getLocales()[0]?.languageCode === 'ru' ? 'ru' : 'uk');
+export const useLang = create<{ lang: Lang; setLang(l: Lang): void }>()(keep('lang', (set) => ({ lang: phone(), setLang: (lang) => set({ lang }) })));
+
+/**
+ * Слова направления. Украинский задаёт набор ключей, русский обязан его повторить.
+ *   const useT = words({ uk: { hi: 'Привіт', n: (n: number) => `${n} з 8` }, ru: { ... } });
+ *   const t = useT(); t.hi
+ */
+export function words<T extends Record<string, string | ((...a: any[]) => string)>>(dict: { uk: T; ru: { [K in keyof T]: T[K] extends string ? string : T[K] } }) {
+  const use = () => dict[useLang((s) => s.lang)] as T;
+  use.now = () => dict[useLang.getState().lang] as T;
+  return use;
+}
+/** 1 річ, 2 речі, 5 речей. Правила у двух языков одинаковые. */
+export const plural = (n: number, one: string, few: string, many: string) => { const a = Math.abs(n) % 100, b = a % 10; return `${n} ${a > 10 && a < 20 ? many : b === 1 ? one : b > 1 && b < 5 ? few : many}`; };
+export const pickLang = <T extends { name_uk: string; name_ru: string }>(row: T, lang: Lang) => (lang === 'ru' ? row.name_ru : row.name_uk);
+
+const tAgo = words({ uk: { now: 'щойно', min: 'хв', h: 'год' }, ru: { now: 'только что', min: 'мин', h: 'ч' } });
+/** «5 мин», «3 ч», дальше дата. */
+export function ago(iso: string) {
+  const t = tAgo.now(), m = Math.floor((Date.now() - Date.parse(iso)) / 60000);
+  return m < 1 ? t.now : m < 60 ? `${m} ${t.min}` : m < 1440 ? `${Math.floor(m / 60)} ${t.h}` : new Date(iso).toLocaleDateString(useLang.getState().lang, { day: 'numeric', month: 'short' });
+}
+export const useErrors = words({
+  uk: { offline: 'Немає звʼязку. Спробуй ще раз трохи згодом', signed_out: 'Спочатку потрібно увійти', not_member: 'Це відкриється, коли твою річ приймуть', forbidden: 'Це недоступно', no_thing: 'Цієї речі вже немає', tell_how: 'Розкажи трохи більше, як вона зʼявилась', need_consent: 'Потрібна згода з правилами та вік', bad_code: 'Код не підійшов', too_big: 'Файл завеликий', other: 'Щось не вийшло. Спробуй ще раз' },
+  ru: { offline: 'Нет связи. Попробуй ещё раз чуть позже', signed_out: 'Сначала нужно войти', not_member: 'Это откроется, когда твою вещь примут', forbidden: 'Это недоступно', no_thing: 'Этой вещи уже нет', tell_how: 'Расскажи чуть больше, как она появилась', need_consent: 'Нужны согласие с правилами и возраст', bad_code: 'Код не подошёл', too_big: 'Файл слишком большой', other: 'Что-то не вышло. Попробуй ещё раз' },
+});
+/** Ошибка словами. Неизвестный ключ не показываем человеку. */
+export const errorText = (e: unknown) => { const t = useErrors.now() as Record<string, string>; return t[(e as { code?: string })?.code ?? ''] ?? t.other; };
