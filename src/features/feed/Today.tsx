@@ -1,33 +1,74 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { View } from 'react-native';
-import { useRow, useRows } from '@/core/data/query';
+import { useCallback, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { ScrollView, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { FadeInDown, runOnJS } from 'react-native-reanimated';
 import { LIMITS } from '@/core/config';
+import { useRows } from '@/core/data/query';
+import { useMe } from '@/core/data/who';
 import { useTheme } from '@/core/design/theme';
-import { SHADOW } from '@/core/design/tokens';
+import { SIZE } from '@/core/design/tokens';
 import { words } from '@/core/i18n';
-import { Failed, Loading, Motif, Poster, Press, Screen, T, ThingArt, useWidth, useWorld, type Thing } from '@/core/ui';
+import { Chip, Empty, Failed, Glass, IconButton, Loading, Poster, T, useInsets } from '@/core/ui';
+import { Deck, type Box, type Item } from './Deck';
+import { Tile } from './Tile';
+import { useToday } from './use';
 
-const useT = words({ uk: { title: 'Сьогодні' }, ru: { title: 'Сегодня' } });
+export { Tile } from './Tile';
+const useT = words({
+  uk: { title: 'Сьогодні', tune: 'Як підібрано день', end: 'На сьогодні все', endText: 'Завтра прийдуть інші речі. Оновлювати не потрібно.', none: 'Нових речей поки немає', noneText: 'Ти бачиш усе, що люди встигли покласти. Можна додати своє.', put: 'Покласти річ' },
+  ru: { title: 'Сегодня', tune: 'Как подобран день', end: 'На сегодня всё', endText: 'Завтра придут другие вещи. Обновлять не нужно.', none: 'Новых вещей пока нет', noneText: 'Ты видишь всё, что люди успели положить. Можно добавить своё.', put: 'Положить вещь' },
+});
+const GROW = [[1.2, 1, 1.1, 0.95], [1, 1.15, 0.95, 1.15]];
 
-/** Заготовка: восемь свежих вещей сеткой. Подбор дня, лента и приближение за направлением «Лента». */
-export function Today() {
-  const t = useT(), q = useRows('things', { where: { state: 'live' }, order: [['live_at', 'desc']], limit: LIMITS.today }), list = q.data ?? [];
-  return (
-    <Screen title={t.title} tab>
-      {q.isError ? <Failed onPress={() => q.refetch()} /> : q.isPending ? <Loading /> : (
-        <View style={{ flexDirection: 'row', gap: 8 }}>{[0, 1].map((n) => <View key={n} style={{ flex: 1, gap: 8 }}>{list.filter((_, i) => i % 2 === n).map((x, i) => <Tile key={x.id} thing={x} height={(i + n) % 2 ? 180 : 214} />)}</View>)}</View>
-      )}
-    </Screen>
-  );
+type Node = ComponentRef<typeof View>;
+
+/** Без аккаунта день не подбирается: просто свежие вещи, по одной от человека. */
+function useItems() {
+  const me = useMe(), day = useToday(), open = useRows('things', { where: { state: 'live' }, order: [['live_at', 'desc']], limit: 60 }, { enabled: !me }), ids = day.data?.map((p) => p.thing);
+  const picked = useRows('things', { where: { id: ids ? { in: ids } : undefined, state: 'live' } }, { enabled: !!me });
+  const items = useMemo<Item[]>(() => {
+    if (!me) return (open.data ?? []).filter((x, i, all) => all.findIndex((y) => y.author_id === x.author_id) === i).slice(0, LIMITS.today).map((thing) => ({ thing }));
+    return (day.data ?? []).flatMap((pick) => { const thing = picked.data?.find((x) => x.id === pick.thing); return thing ? [{ thing, pick }] : []; });
+  }, [me, open.data, day.data, picked.data]);
+  const q = me ? [day, picked] : [open];
+  return { items, wait: q.some((x) => x.isPending), lost: q.some((x) => x.isError && !x.data), again: () => q.forEach((x) => x.refetch()) };
 }
-/** Плитка вещи: плакат, предмет и подпись. */
-export function Tile({ thing, height = 200 }: { thing: Thing; height?: number }) {
-  const t = useTheme(), world = useWorld(thing.author_id), author = useRow('profiles', { id: thing.author_id }).data, width = (useWidth() - 32) / 2, [h, setH] = useState(height - 50);
+
+/** Сетка и лента: одно место на двух расстояниях. Издалека видно всё, вблизи одну вещь. */
+export function Today() {
+  const t = useT(), c = useTheme(), ins = useInsets(), me = useMe(), { items, wait, lost, again } = useItems(), [size, setSize] = useState({ w: 0, h: 0 }), [deck, setDeck] = useState<{ start: number; box: Box } | null>(null);
+  const root = useRef<Node>(null), tiles = useRef<(Node | null)[]>([]), scroll = useRef<ComponentRef<typeof ScrollView>>(null), at = useRef(0);
+  const place = (v: Node | null) => new Promise<Box | null>((ok) => { if (!v) ok(null); else v.measureInWindow((x, y, w, h) => ok({ x, y, w, h })); });
+  const measure = useCallback(async (i: number): Promise<Box | null> => { const [a, b] = await Promise.all([place(root.current), place(tiles.current[i])]); return a && b ? { ...b, x: b.x - a.x, y: b.y - a.y } : null; }, []);
+  const dive = useCallback(async (i: number) => { const box = await measure(i); if (box) setDeck((d) => d ?? { start: i, box }); }, [measure]);
+  // Плитка могла уехать за край, пока листали ленту: сначала показываем её, потом садимся.
+  const find = useCallback(async (i: number) => {
+    const b = await measure(i); if (!b || (b.y > 40 && b.y + b.h < size.h - SIZE.tabs)) return b;
+    scroll.current?.scrollTo({ y: Math.max(0, at.current + b.y - (size.h - b.h) / 2), animated: false }); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); return measure(i);
+  }, [measure, size.h]);
+  const under = useCallback(async (x: number, y: number) => { for (let i = 0; i < items.length; i++) { const b = await measure(i); if (b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return dive(i); } }, [items.length, measure, dive]);
+  const pinch = Gesture.Pinch().enabled(!deck).onEnd((e) => { if (e.scale > 1.14) runOnJS(under)(e.focalX, e.focalY); });
+  const rows = Math.max(1, Math.ceil(items.length / 2)), column = Math.max(rows * 142, Math.min(rows * 230, size.h - ins.top - ins.bottom - SIZE.tabs - 100)) - (rows - 1) * 8;
+
   return (
-    <Press label={`${thing.title}. ${author?.name ?? ''}, ${thing.craft}`} onPress={() => router.push(`/thing/${thing.id}`)} style={{ height, borderRadius: Math.min(16, t.radius), overflow: 'hidden', borderWidth: 2, borderColor: world.edge, boxShadow: SHADOW.small, backgroundColor: t.field }}>
-      <View onLayout={(e) => setH(e.nativeEvent.layout.height)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}><Poster name={thing.poster} /><ThingArt thing={thing} width={width * 0.84} max={h * 0.88} /></View>
-      <View style={{ paddingHorizontal: 10, paddingTop: 5, paddingBottom: 7 }}><T look="title" size={20} numberOfLines={1}>{thing.title}</T><View style={{ flexDirection: 'row', alignItems: 'center' }}><T look="small" color={t.ink} numberOfLines={1} style={{ flex: 1 }}>{author?.name}, {thing.craft}</T><Motif world={world} size={18} color={t.dark ? world.a : undefined} /></View></View>
-    </Press>
+    <View ref={root} collapsable={false} onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; setSize({ w, h }); }} style={{ flex: 1, backgroundColor: c.back }}>
+      <Poster name="calm" />
+      <GestureDetector gesture={pinch}>
+        <ScrollView ref={scroll} aria-hidden={!!deck} importantForAccessibility={deck ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={!!deck} onScroll={(e) => { at.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={32} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: ins.top + 14, paddingHorizontal: 12, gap: 12, paddingBottom: SIZE.tabs + ins.bottom + 24 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60 }}><View style={{ flex: 1 }}><Chip big>{t.title}</Chip></View>{me ? <IconButton name="gear" label={t.tune} onPress={() => router.push('/day')} /> : null}</View>
+          {lost ? <Failed onPress={again} /> : wait || !size.h ? <Loading /> : !items.length ? <Empty title={t.none} text={t.noneText} action={t.put} onPress={() => router.push('/make')} /> : (
+            <>
+              <View style={{ flexDirection: 'row', gap: 8 }}>{[0, 1].map((n) => {
+                const own = items.map((x, i) => ({ ...x, i })).filter((x) => x.i % 2 === n), sum = own.reduce((s, _, k) => s + GROW[n][k % 4], 0);
+                return <View key={n} style={{ flex: 1, gap: 8 }}>{own.map((x, k) => <Animated.View key={x.thing.id} entering={c.calm ? undefined : FadeInDown.delay(x.i * 55).springify().damping(16)}><View ref={(v) => { tiles.current[x.i] = v; }} collapsable={false}><Tile thing={x.thing} height={Math.round((column * GROW[n][k % 4]) / sum)} onPress={() => void dive(x.i)} /></View></Animated.View>)}</View>;
+              })}</View>
+              <Glass><T look="title">{t.end}</T><T look="soft">{t.endText}</T></Glass>
+            </>
+          )}
+        </ScrollView>
+      </GestureDetector>
+      {deck && size.h && items.length ? <Deck items={items} start={Math.min(deck.start, items.length - 1)} box={deck.box} size={size} find={find} onClose={() => setDeck(null)} /> : null}
+    </View>
   );
 }

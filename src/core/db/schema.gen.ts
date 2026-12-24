@@ -74,6 +74,25 @@ export interface Tables {
     appeal_reply: string | null;
     appeal_done_at: string | null;
   };
+  feed_less: {
+    id: string;
+    owner_id: string;
+    topic_id: string | null;
+    person_id: string | null;
+  };
+  feed_picks: {
+    owner_id: string;
+    thing_id: string;
+    place: number;
+    why: string;
+    topic_id: string | null;
+    current: boolean;
+  };
+  feed_tastes: {
+    owner_id: string;
+    reach: number;
+    day: string | null;
+  };
   held: {
     kind: string;
     target_id: string;
@@ -292,6 +311,9 @@ export interface Optional {
   circle_things: 'created_at';
   circles: 'id' | 'name' | 'line' | 'created_at';
   decisions: 'id' | 'about_id' | 'about_name' | 'title' | 'words' | 'until' | 'created_at' | 'appeal_words' | 'appeal_at' | 'appeal_by' | 'appeal_yes' | 'appeal_reply' | 'appeal_done_at';
+  feed_less: 'id' | 'owner_id' | 'topic_id' | 'person_id';
+  feed_picks: 'owner_id' | 'place' | 'topic_id' | 'current';
+  feed_tastes: 'owner_id' | 'reach' | 'day';
   held: 'was' | 'created_at';
   marks: 'owner_id' | 'thing_id' | 'created_at';
   meet_people: 'profile_id' | 'created_at';
@@ -354,6 +376,21 @@ export const SCHEMA: { [T in keyof Tables]: { key: (keyof Tables[T] & string)[];
     key: ['id'],
     columns: ['id', 'moderator_id', 'about_id', 'about_name', 'kind', 'target_id', 'title', 'action', 'rule', 'words', 'until', 'created_at', 'appeal_words', 'appeal_at', 'appeal_by', 'appeal_yes', 'appeal_reply', 'appeal_done_at'],
     defaults: { id: 'uuid', about_name: { value: "" }, title: { value: "" }, words: { value: "" }, created_at: 'now' },
+  },
+  feed_less: {
+    key: ['id'],
+    columns: ['id', 'owner_id', 'topic_id', 'person_id'],
+    defaults: { id: 'uuid', owner_id: 'me' },
+  },
+  feed_picks: {
+    key: ['owner_id', 'thing_id'],
+    columns: ['owner_id', 'thing_id', 'place', 'why', 'topic_id', 'current'],
+    defaults: { owner_id: 'me', place: { value: 0 }, current: { value: true } },
+  },
+  feed_tastes: {
+    key: ['owner_id'],
+    columns: ['owner_id', 'reach', 'day'],
+    defaults: { owner_id: 'me', reach: { value: 1 } },
   },
   held: {
     key: ['kind', 'target_id'],
