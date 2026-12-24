@@ -19,3 +19,6 @@ export const SKINS: Record<SkinId, Skin> = {
 export const SHADOW = { thing: '0 20px 34px -12px #04264db3', small: '0 8px 18px -8px #000000aa' } as const;
 /** Мягкая пружина для всего, что двигается. */
 export const SPRING = { damping: 15, stiffness: 130, mass: 0.9 } as const;
+/** Обрезать то, что шире экрана. В вебе hidden всё равно сдвигается, когда браузер подводит к полю ввода, а clip нет. */
+export const CLIP = (process.env.EXPO_OS === 'web' ? { overflow: 'clip' } : { overflow: 'hidden' }) as { overflow: 'hidden' };
+export const CLIP_X = (process.env.EXPO_OS === 'web' ? { overflowX: 'clip' } : {}) as object;

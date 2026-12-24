@@ -27,9 +27,10 @@ alter default privileges in schema public grant execute on functions to anon, au
 
 export const migrations = () => readdirSync(DIR).filter((f) => f.endsWith('.sql')).sort();
 
-export async function openDb() {
+/** bare: пустая площадка без наших миграций. */
+export async function openDb({ bare = false } = {}) {
   const pg = new PGlite();
-  await pg.exec(PLATFORM);
+  await pg.exec(PLATFORM); if (bare) return pg;
   for (const file of migrations()) {
     try { await pg.exec(readFileSync(join(DIR, file), 'utf8')); } catch (e) { throw new Error(`${file}: ${(e as Error).message}`, { cause: e }); }
   }

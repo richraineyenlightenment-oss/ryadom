@@ -216,7 +216,7 @@ function SendStep({ d, old, my, top }: Inner) {
     <Frame top={top} title={t.send} action={member ? t.put : t.go} busy={go.busy} onNext={ready ? () => go.run() : undefined}>
       <View style={{ alignItems: 'center', paddingVertical: 8 }}><View style={{ transform: [{ rotate: '-2deg' }] }}><Art d={d} old={old} width={width * 0.5} /></View></View>
       <Glass style={{ gap: 6 }}><T look="face">{d.title}</T><T>{member ? t.member : t.sendText}</T></Glass>
-      {!me ? <Glass style={{ gap: 14 }}><T look="lead">{t.mail}</T><Mail /></Glass> : !my || (!member && consent === undefined) ? <Loading /> : !member && !consent ? <Consent /> : null}
+      {!me ? <Glass style={{ gap: 14 }}><T look="lead">{t.mail}</T><Mail fresh /></Glass> : !my || (!member && consent === undefined) ? <Loading /> : !member && !consent ? <Consent /> : null}
     </Frame>
   );
 }

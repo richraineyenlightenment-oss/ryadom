@@ -2,6 +2,7 @@
 import { Image } from 'expo-image';
 import { useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { CLIP } from '@/core/design/tokens';
 import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, Ellipse, G, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { ASSETS, type AssetName } from '@/core/data/assets.gen';
@@ -23,7 +24,7 @@ export function bloom(x: number, y: number, delay: number): Bloom { if (!bag.len
 export function Sea({ calm, finds, room }: { calm: boolean; finds: Bloom[]; /** Сколько места над названием: на низком экране вещи мельче. */ room: number }) {
   const k = Math.min(1, Math.max(0.6, room / 216));
   return (
-    <View pointerEvents="none" accessible={false} aria-hidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
+    <View pointerEvents="none" accessible={false} aria-hidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', inset: 0, ...CLIP }}>
       <Air colors={DAWN} />
       {finds.map((f) => <Drift key={f.key} f={f} k={k} calm={calm} />)}
       <Fog left="-25%" top="24%" ms={19000} calm={calm} /><Fog left="-60%" top="56%" ms={26000} calm={calm} /><Fog left="20%" top="-20%" ms={31000} calm={calm} />

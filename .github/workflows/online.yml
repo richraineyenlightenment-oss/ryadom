@@ -1,0 +1,59 @@
+# Настоящая база и сайт. Только руками: Actions → Онлайн → Run workflow. Сам по себе ничего не обновляет.
+name: Онлайн
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: Что сделать
+        type: choice
+        default: проверить
+        options: [проверить, база и сайт, впустить первых]
+      people:
+        description: 'Почты через запятую, только для «впустить первых»'
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: online
+env:
+  EXPO_NO_TELEMETRY: '1'
+  SITE_NAME: project-c-app
+jobs:
+  online:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Скрыть почты из записи
+        env: { EVENT: '${{ github.event_path }}' }
+        run: node -e "for (const m of (require(process.env.EVENT).inputs.people ?? '').split(',')) if (m.trim()) console.log('::add-mask::' + m.trim())"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Что в базе
+        env: { SUPABASE_TOKEN: '${{ secrets.SUPABASE_TOKEN }}' }
+        run: node scripts/cloud.mjs check
+      - name: Чей ключ Expo
+        env: { EXPO_TOKEN: '${{ secrets.EXPO_TOKEN }}' }
+        run: npx --yes eas-cli@28.5.0 whoami
+      - if: inputs.what == 'база и сайт'
+        run: npm run check
+      - if: inputs.what == 'база и сайт'
+        name: База
+        env: { SUPABASE_TOKEN: '${{ secrets.SUPABASE_TOKEN }}' }
+        run: node scripts/cloud.mjs migrate && node scripts/cloud.mjs login "https://$SITE_NAME.expo.app"
+      - if: inputs.what == 'база и сайт'
+        name: Собрать сайт
+        run: |
+          node -e "for (const [k, v] of Object.entries(require('./eas.json').build.cloud.env)) console.log(k + '=' + v)" > .env
+          echo "EXPO_PUBLIC_SITE=https://$SITE_NAME.expo.app" >> .env
+          npm run build:web
+      - if: inputs.what == 'база и сайт'
+        name: Выложить сайт
+        env: { EXPO_TOKEN: '${{ secrets.EXPO_TOKEN }}' }
+        run: npx --yes eas-cli@28.5.0 deploy --prod --dev-domain="$SITE_NAME" --non-interactive
+      - if: inputs.what == 'впустить первых'
+        name: Впустить первых
+        env: { SUPABASE_TOKEN: '${{ secrets.SUPABASE_TOKEN }}', PEOPLE: '${{ inputs.people }}' }
+        run: node scripts/cloud.mjs people

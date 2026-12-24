@@ -72,6 +72,7 @@
     "flow": "node scripts/flow.mjs",
     "flow:safety": "node scripts/flow-safety.mjs",
     "cloud:sql": "node scripts/cloud-sql.mjs",
+    "cloud": "node scripts/cloud.mjs",
     "build:share": "node scripts/share.mjs"
   },
   "private": true

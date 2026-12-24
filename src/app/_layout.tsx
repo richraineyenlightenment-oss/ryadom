@@ -9,6 +9,7 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { DataProvider } from '@/core/data/query';
 import { useSession } from '@/core/data/who';
 import { ThemeProvider, useTheme } from '@/core/design/theme';
+import { CLIP } from '@/core/design/tokens';
 import { Slot } from '@/core/slots';
 import { Toast, useDock, useInsets } from '@/core/ui';
 import '@/features/all';
@@ -36,9 +37,9 @@ function Shell() {
   return (
     <View style={{ flex: 1, backgroundColor: t.back, alignItems: 'center' }}>
       <StatusBar style={t.dark ? 'light' : 'dark'} />
-      <View style={{ flex: 1, width: '100%', maxWidth: 500, overflow: 'hidden' }}>
+      <View style={{ flex: 1, width: '100%', maxWidth: 500, ...CLIP }}>
         <SafeAreaInsetsContext.Provider value={under ? { ...ins, bottom: 0 } : ins}>
-          <View style={{ flex: 1, overflow: 'hidden' }}>
+          <View style={{ flex: 1, ...CLIP }}>
             <Stack screenOptions={{ headerShown: false, animation: calm ? 'none' : 'default', contentStyle: { backgroundColor: t.back } }}>
               {/* Без аккаунта можно смотреть вещи, миры и правила. Остальное после входа. */}
               <Stack.Protected guard={!!id} redirectTo="/enter">

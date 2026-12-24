@@ -2,6 +2,7 @@
 import { router } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ScrollView, View, useWindowDimensions, type HostInstance } from 'react-native';
+import { CLIP_X } from '@/core/design/tokens';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { LOCAL } from '@/core/config';
 import { auth } from '@/core/data/auth';
@@ -36,7 +37,7 @@ export function Enter() {
   return (
     <View ref={root} collapsable={false} style={{ flex: 1 }}>
       <Sea calm={calm} finds={finds} room={room} />
-      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between', paddingTop: ins.top + 14, paddingBottom: ins.bottom + 20, paddingHorizontal: 16, gap: 18 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between', paddingTop: ins.top + 14, paddingBottom: ins.bottom + 20, paddingHorizontal: 16, gap: 18, ...CLIP_X }}>
         <View style={{ flexGrow: 1, justifyContent: 'center', gap: 12 }}>
           <View ref={name} collapsable={false} style={{ alignSelf: 'center' }}><Mark width={width - 40} low={low || mail} calm={calm} seats={seats} bloom={show} /></View>
           <View ref={text} collapsable={false}>{mail ? null : <T color="#14171a" style={{ textAlign: 'center', fontSize: 19, lineHeight: 26 }}>{t.text}</T>}</View>

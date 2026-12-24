@@ -12,6 +12,7 @@ import { useRows } from '../data/query';
 import { airy, airOf, spread } from '../design/air';
 import { mix } from '../design/worlds';
 import { useMood, useTheme } from '../design/theme';
+import { CLIP } from '../design/tokens';
 
 /** Где висят пятна: доли ширины и высоты, размер в долях ширины. Соседние по списку не стоят рядом, и все одного веса. */
 const SEATS = [[0.05, 0.1, 1.5], [0.98, 0.34, 1.5], [0.08, 0.6, 1.5], [0.92, 0.84, 1.5], [0.95, 0.02, 1.3], [0.2, 0.98, 1.4]] as const;
@@ -28,7 +29,7 @@ export function Air({ colors, move = true, drops = true }: { colors?: readonly s
   const list = (colors ?? guest ?? day).slice(0, 6).map((c) => airy(c, t.id)), key = `${t.id}${list.join()}`, still = t.calm || !here || !move;
   const base = t.dark ? '#0a0d16' : mix(list[0], '#ffffff', 0.6);
   return (
-    <View pointerEvents="none" accessible={false} aria-hidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, { overflow: 'hidden', backgroundColor: base }]}>
+    <View pointerEvents="none" accessible={false} aria-hidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, { ...CLIP, backgroundColor: base }]}>
       <Animated.View key={key} entering={t.calm ? undefined : FadeIn.duration(900)} exiting={t.calm ? undefined : FadeOut.duration(900)} style={[StyleSheet.absoluteFill, { backgroundColor: base }]}>
         {SEATS.map(([x, y, size], i) => <Cloud key={i} x={x} y={y} size={size} color={list[i % list.length]} ms={19000 + i * 4100} way={i % 2 ? -1 : 1} still={still} />)}
         {t.dark ? null : <Cloud x={0.5} y={0.42} size={1.1} color="#ffffff" ms={27000} way={1} still={still} soft />}
