@@ -21,4 +21,4 @@ insert into public.moderators (id) select id from auth.users where email in ('п
 
 ## Сборка для телефона
 
-`eas.json` готов. `npx eas-cli@latest login`, `npx eas-cli@latest init`, затем `npx eas-cli@latest build --profile preview --platform android`: получится APK, который ставится по ссылке. Ключи для сборки задаются в Expo → Environment variables, окружение preview. Для iPhone нужен платный аккаунт Apple, а до него приложение открывается в Expo Go.
+`eas.json` готов. `npx eas-cli@latest login`, `npx eas-cli@latest init`, затем `npx eas-cli@latest build --profile preview --platform android`: получится APK, который ставится по ссылке. Профиль `preview` собирает приложение на подставных данных, `cloud` и `production` на настоящей базе: адрес и открытый ключ лежат в `eas.json`. Пока нет своей почты (шаг 2), войти в `cloud` нельзя. Для iPhone нужен платный аккаунт Apple, а до него приложение открывается в Expo Go.
