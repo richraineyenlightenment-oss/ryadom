@@ -1,15 +1,18 @@
 // Лента: те же вещи, что в сетке, но вблизи. Плитка раскрывается в вещь, вещь садится обратно в свою плитку.
+import { Image } from 'expo-image';
 import { router, useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, FlatList, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming, Easing, interpolate, Extrapolation, type SharedValue } from 'react-native-reanimated';
+import { ASSETS, type AssetName } from '@/core/data/assets.gen';
+import { airOf } from '@/core/design/air';
 import { body, poke, useBody } from '@/core/design/body';
 import { InWorld, useMood, useTheme } from '@/core/design/theme';
 import { SIZE } from '@/core/design/tokens';
 import { words } from '@/core/i18n';
 import { Slot, slotFilled } from '@/core/slots';
-import { Clear, Gel, Glass, Icon, Poster, Press, T, ThingArt, useInsets, useDock, useThingFiles, useWorld, type Thing } from '@/core/ui';
+import { Air, Clear, Gel, Glass, Icon, Poster, Press, T, ThingArt, useInsets, useDock, useThingFiles, useWorld, type Thing } from '@/core/ui';
 import { Veil } from '@/features/safety';
 import { Cracked } from '@/features/worlds/fx/Crash';
 import { Infect } from './Infect';
@@ -85,7 +88,8 @@ interface PostProps { item: Item; index: number; y: SharedValue<number>; size: {
 /** Страница ленты всегда в мире своего автора, поэтому соседняя вещь приезжает уже в своих цветах. */
 function Post(p: PostProps) { return <InWorld world={useWorld(p.item.thing.author_id)} level={0.5} mine><Page {...p} /></InWorld>; }
 function Page({ item: { thing, pick }, index, y, size, active, here }: PostProps) {
-  const c = useTheme(), ins = useInsets(), files = useThingFiles(thing.id), dock = useDock((s) => s.height), free = size.h - ins.top - ins.bottom - 70 - SIZE.tabs - dock - 20, sound = files.some((f) => f.kind === 'audio'), seen = useSharedValue(1), step = useSharedValue(1), calm = c.calm;
+  const own = useWorld(thing.author_id), air = useMemo(() => { const [x, y] = airOf([own], true), first = airOf([{ a: own.a, b: own.a, edge: own.a }])[0], lead = first === y ? y : x; return [lead, lead === x ? y : x, lead]; }, [own]);
+  const c = useTheme(), art = thing.poster && thing.poster !== 'calm' ? ASSETS[`posters/${c.id}-${thing.poster}` as AssetName] : undefined, ins = useInsets(), files = useThingFiles(thing.id), dock = useDock((s) => s.height), free = size.h - ins.top - ins.bottom - 70 - SIZE.tabs - dock - 20, sound = files.some((f) => f.kind === 'audio'), seen = useSharedValue(1), step = useSharedValue(1), calm = c.calm;
   // Слои едут с разной скоростью: плакат медленнее, вещь быстрее.
   const far = useAnimatedStyle(() => ({ transform: [{ translateY: calm ? 0 : -(index - y.value / size.h) * size.h * 0.2 }] }));
   const near = useAnimatedStyle(() => { const d = calm ? 0 : Math.max(-1, Math.min(1, index - y.value / size.h)); return { transform: [{ translateY: d * 110 }, { rotate: `${d * -8}deg` }, { scale: (1 - Math.abs(d) * 0.16) * seen.value * step.value }] }; });
@@ -101,7 +105,7 @@ function Page({ item: { thing, pick }, index, y, size, active, here }: PostProps
   useEffect(() => { const to = crowd ? (sound ? 0.82 : (size.w * 0.54) / wide) : 1; step.value = calm ? to : withTiming(to, { duration: 520, easing: Easing.bezier(0.22, 0.8, 0.24, 1) }); }, [crowd, sound, wide, size.w, calm, step]);
   return (
     <View style={{ height: size.h, width: size.w, overflow: 'hidden', paddingTop: ins.top + 70, paddingBottom: SIZE.tabs + ins.bottom + dock + 10, paddingHorizontal: 12, gap: 10 }}>
-      <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: size.h }, far]}><Poster name={thing.poster} back={active} /></Animated.View>
+      <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: size.h }, far]}><Air colors={air} move={active} />{art ? <Image source={art} accessible={false} contentFit="cover" contentPosition="top" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, opacity: c.dark ? 0.24 : 0.3 }} /> : null}{active && c.loud ? <Slot name="world.back" props={{}} /> : null}</Animated.View>
       <View style={{ flex: 1, minHeight: 0 }}>
         <Animated.View style={[{ flex: 1, alignItems: 'center', justifyContent: 'center' }, near]}>{room < 56 ? null : <View onLayout={(e) => setWide(e.nativeEvent.layout.width)}><Veil thing={thing} room={room}>{slotFilled('thing.body', body) ? <Slot name="thing.body" props={body} only /> : <Press label={thing.title} onPress={() => router.push(`/thing/${thing.id}`)}><ThingArt thing={thing} files={files} width={size.w * 0.8} max={room * 0.96} /></Press>}</Veil></View>}</Animated.View>
       </View>
