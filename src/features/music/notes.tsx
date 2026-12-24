@@ -1,4 +1,5 @@
 // Пометки на секундах. Это обычные ответы (replies), у которых в anchor есть файл и секунда.
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { db } from '@/core/data/client';
@@ -63,7 +64,7 @@ function NoteLine({ note: { reply, t: sec, state }, thing, on, near }: { note: N
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Buddy color={world.edge} size={20} /><T look="bold" size={14}>{who?.name ?? ''}</T>{reply.helped && !owner ? <T look="small">{tr.helped}</T> : null}{state === 'waiting' ? <T look="small">{tr.waiting}</T> : null}</View>
         <T>{reply.body}</T>
-        <View style={{ flexDirection: 'row' }}>{state === 'failed' ? small(tr.failed, () => void outbox.retry(reply.id), false) : null}{owner && !own && !state ? small(tr.helped, () => helped.run(), helped.busy, reply.helped) : null}{owner || own ? small(tr.remove, () => drop.run(), drop.busy) : null}</View>
+        <View style={{ flexDirection: 'row' }}>{state === 'failed' ? small(tr.failed, () => void outbox.retry(reply.id), false) : null}{owner && !own && !state ? small(tr.helped, () => helped.run(), helped.busy, reply.helped) : null}{owner || own ? small(tr.remove, () => drop.run(), drop.busy) : null}{own ? null : small(tr.report, () => router.push(`/report?kind=reply&id=${reply.id}`), false)}</View>
       </View>
     </View>
   );

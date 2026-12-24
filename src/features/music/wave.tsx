@@ -1,4 +1,4 @@
-import { memo, useMemo, useState, type ReactNode } from 'react';
+import { memo, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useTheme } from '@/core/design/theme';
@@ -19,14 +19,16 @@ export function Wave({ wave, time, duration, height = 64, label, onSeek, childre
   const base = t.dark ? '#0b0e14' : '#ffffff', done = useMemo(() => { let c = t.wa; for (let i = 0; i < 6 && contrast(c, base) < 3; i++) c = mix(c, t.ink, 0.25); return c; }, [t.wa, t.ink, base]);
   const shown = drag ?? time, part = duration > 0 ? Math.min(1, shown / duration) : 0;
   const at = (e: GestureResponderEvent) => Math.min(1, Math.max(0, e.nativeEvent.locationX / width)) * duration;
+  // Палец пошёл вниз: отдаём жест прокрутке страницы. Пошёл вбок: держим и ведём по дорожке.
+  const from = useRef(0), held = useRef(false), move = (e: GestureResponderEvent) => { if (Math.abs(e.nativeEvent.pageX - from.current) > 6) held.current = true; setDrag(at(e)); };
   const live = !!onSeek && duration > 0, step = (by: number) => onSeek?.(Math.min(duration, Math.max(0, time + by)));
   const keys = Platform.OS === 'web' && live ? { tabIndex: 0 as const, onKeyDown: (e: { key?: string; preventDefault(): void }) => { const by = e.key === 'ArrowRight' ? 5 : e.key === 'ArrowLeft' ? -5 : 0; if (by) { e.preventDefault(); step(by); } } } : {};
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height }}>
       <View {...keys} accessible={live} accessibilityRole={live ? 'adjustable' : undefined} accessibilityLabel={live ? label : undefined} accessibilityValue={live ? { min: 0, max: Math.round(duration), now: Math.round(shown), text: `${clock(shown)} / ${clock(duration)}` } : undefined}
         accessibilityActions={live ? [{ name: 'increment' }, { name: 'decrement' }] : undefined} onAccessibilityAction={(e) => step(e.nativeEvent.actionName === 'increment' ? 5 : -5)}
-        onStartShouldSetResponder={() => live} onMoveShouldSetResponder={() => live} onResponderTerminationRequest={() => false}
-        onResponderGrant={(e) => setDrag(at(e))} onResponderMove={(e) => setDrag(at(e))} onResponderRelease={(e) => { onSeek?.(at(e)); setDrag(null); }} onResponderTerminate={() => setDrag(null)} style={{ height }}>
+        onStartShouldSetResponder={() => live} onMoveShouldSetResponder={() => live} onResponderTerminationRequest={() => !held.current}
+        onResponderGrant={(e) => { from.current = e.nativeEvent.pageX; held.current = false; setDrag(at(e)); }} onResponderMove={move} onResponderRelease={(e) => { onSeek?.(at(e)); setDrag(null); }} onResponderTerminate={() => setDrag(null)} style={[{ height }, Platform.OS === 'web' ? ({ touchAction: 'pan-y', cursor: live ? 'pointer' : 'auto' } as object) : null]}>
         {width > 0 ? <View pointerEvents="none"><Bars wave={list} width={width} height={height} color={mix(t.soft, base, 0.45)} /><View style={{ position: 'absolute', left: 0, top: 0, width: width * part, height, overflow: 'hidden' }}><Bars wave={list} width={width} height={height} color={done} /></View></View> : null}
       </View>
       {width > 0 ? children?.(width) : null}
