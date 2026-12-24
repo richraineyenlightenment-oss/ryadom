@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Рядом, демо</title>
+<meta name="claude:search" content="Демо телефонного приложения для двоих. Кидаешь половину чего угодно: фото, слово, звук. Друг продолжает, и на седьмом ходу лист готов и висит на стене. Печать в две краски, рисование пальцем, пошаговая игра, коллаж. Прототип соцсети без ленты и лайков.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Рядом">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Oi&family=Sofia+Sans+Extra+Condensed:wght@900&family=Old+Standard+TT:wght@700&family=Handjet:wght@700&family=Pangolin&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <main id="table">
+    <header id="top"></header>
+    <div id="desk"><canvas id="next" aria-hidden="true"></canvas><canvas id="paper" role="img" aria-label="Лист"></canvas><button id="listen" hidden></button></div>
+    <footer id="foot"></footer>
+  </main>
+  <main id="wall" hidden></main>
+  <section id="panel" role="dialog" aria-modal="true" aria-label="Панель" hidden></section>
+  <p id="note" role="status" hidden></p>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

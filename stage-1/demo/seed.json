@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "profiles": [
+    {"id":"asya","name":"Ася","makes":["звук"],"wants":["монтаж"],"offers":["звук"]},
+    {"id":"lev","name":"Лев","makes":["видео"],"wants":["звук"],"offers":["монтаж"]},
+    {"id":"mira","name":"Мира","makes":["фото"],"wants":["свет"],"offers":["композиция"]},
+    {"id":"tim","name":"Тим","makes":["анимация"],"wants":["композиция"],"offers":["свет","монтаж"]}
+  ],
+  "rooms":[{"id":"stairs","members":["asya","lev"]}],
+  "moments":[
+    {"id":"door","room":"stairs","author":"asya","type":"audio","file":"01-before.wav","durationMs":10000,"anchorMs":6000,"title":"За дверью","caption":"На шестой секунде захлопнулась дверь. Как сделать этот момент резче?","intent":"try"},
+    {"id":"observation","room":"stairs","author":"lev","type":"text","title":"Пока ждал автобус","caption":"На остановке два человека попали в такт дворникам на стекле. Полминуты смотрел как кино.","intent":"share"}
+  ],
+  "manualOnly":{
+    "reply":{"author":"lev","file":"02-try.wav","anchorMs":6000,"caption":"Убрал секунду перед ударом. Послушай с четвёртой."},
+    "result":{"author":"asya","file":"03-after.wav","anchorMs":6000,"caption":"Вернула один шаг. С короткой паузой дверь звучит внезапнее."}
+  },
+  "stage3Only":{
+    "discoverable":["mira","tim"],
+    "requests":[
+      {"id":"window","author":"mira","title":"Свет в окне","need":"свет","offers":"композиция","body":"Как снять силуэт в комнате с одной лампой? Покажи на одном кадре."},
+      {"id":"rhythm","author":"tim","title":"Поворот головы","need":"композиция","offers":"свет","body":"Где в кадре оставить место перед поворотом головы? Покажи наброском."}
+    ]
+  }
+}

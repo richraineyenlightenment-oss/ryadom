@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Рядом, демо</title>
+<meta name="claude:search" content="Демо телефонного приложения для двоих. Экран поделён на две половины, у каждой цвет и шрифт своего человека. Границу между ними тянут пальцем: слева своё, справа версия друга. Фото, звук, фраза и мысль из книги, три примера в день. Прототип соцсети без ленты и лайков.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Рядом">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@600&family=Old+Standard+TT&family=JetBrains+Mono:wght@500&family=Unbounded:wght@500&family=Oswald:wght@500&family=Pangolin&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <main id="day" aria-label="День">
+    <div class="side a"></div><div class="side b"></div>
+    <div id="scroll">
+      <header><button id="me" aria-label="Ты: сменить цвет и шрифт">Ты</button><button id="he" aria-label="Матвей: сменить цвет и шрифт">Матвей</button></header>
+      <div id="rows"></div>
+      <p id="end">Это весь день. Дальше листать нечего.</p>
+    </div>
+  </main>
+  <main id="find" aria-label="Открыть" hidden></main>
+  <nav>
+    <button id="to-day" aria-current="page">День</button>
+    <button id="to-find">Открыть</button>
+    <button id="to-add">Положить</button>
+  </nav>
+  <section id="look" role="dialog" aria-label="Цвет и шрифт" hidden></section>
+  <section id="view" role="dialog" aria-modal="true" aria-label="Вещь" hidden></section>
+  <section id="add" role="dialog" aria-modal="true" aria-label="Положить в день" hidden></section>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

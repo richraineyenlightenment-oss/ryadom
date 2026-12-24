@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Рядом, демо</title>
+<meta name="claude:search" content="Демо телефонного приложения: один общий лист на двоих. Кладут фото, слова, цвет и звук и рисуют пальцем поверх друг друга маркером, баллоном и пером. Видно, как лист появлялся. Общий холст, коллаж, граффити, прототип соцсети без ленты и лайков.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Рядом">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@700&family=Old+Standard+TT&family=JetBrains+Mono:wght@500&family=Unbounded:wght@700&family=Oswald:wght@700&family=Pangolin&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <div id="who" role="group" aria-label="Кто рисует">
+      <button data-who="a" aria-pressed="true">Ты</button><button data-who="b" aria-pressed="false">Матвей</button>
+    </div>
+    <button id="undo" aria-label="Отменить последнее" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4.5 10H14a5.5 5.5 0 0 1 0 11h-3"/></svg></button>
+    <button id="more" aria-label="Ещё"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button>
+    <button id="put" class="solid">Положить</button>
+  </header>
+  <main id="board" aria-label="Общий лист">
+    <canvas id="sheet" width="2000" height="3000" role="img" aria-label="Лист, на котором рисуют двое"></canvas>
+    <button id="listen" hidden></button>
+    <p id="note" role="status" hidden></p>
+  </main>
+  <footer>
+    <label id="time"><span>Как это было</span><input id="scrub" type="range" min="0" max="1000" value="1000" aria-label="Перемотать лист"></label>
+    <div id="tools" role="group" aria-label="Чем рисовать"></div>
+    <div id="tray"></div>
+  </footer>
+  <section id="panel" role="dialog" aria-modal="true" aria-label="Панель" hidden></section>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
