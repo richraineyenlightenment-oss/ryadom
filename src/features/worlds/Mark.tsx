@@ -1,72 +1,104 @@
-// Имя на входе. «project C» стоит и не меняется. «(reativity)» к нему не приклеено: буквы плавают сами, переодеваются и собираются снова.
-import { useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
-import Animated, { useAnimatedStyle, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
-import Svg, { Defs, LinearGradient, Path, Pattern, Rect, Stop, Text as Letter } from 'react-native-svg';
-import { APP } from '@/core/config';
-import { FONT } from '@/core/design/tokens';
-import { T } from '@/core/ui';
-import { rng } from './suits';
+// Название на входе. Собирается «project / Creativity», потом буквы после C разбегаются, и каждая становится чьей-то вещью. Из C вырастают новые.
+import { useFonts } from 'expo-font';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Pressable, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Svg, { Defs, Image, LinearGradient, Path, Pattern, Rect, Stop, Text as Letter } from 'react-native-svg';
+import { ASSETS } from '@/core/data/assets.gen';
+import { FACES, LOW, TOP, lay, wear, type Look } from './letters';
 
-/** Шрифт, поправка кегля и ширина: буквы разных семей стоят вровень. */
-const FACES = [['dela', 0.8, 1.32], ['unbounded', 0.78, 1.34], ['yeseva', 0.98, 1], ['handjet', 1.22, 0.86], ['pangolin', 1.02, 1], [FONT.big, 1.3, 0.72], [FONT.handBold, 1.05, 0.95], [FONT.bold, 1, 1.02]] as const;
-const FILLS = ['ink', 'dots', 'stitch', 'line', 'paint', 'holo', 'hatch', 'raw', 'moss', 'acid'] as const;
-const WIDE: Record<string, number> = { '(': 0.36, ')': 0.36, r: 0.42, e: 0.56, a: 0.56, c: 0.52, t: 0.42, i: 0.3, v: 0.54, y: 0.54 };
-const WORD = [...'(reativity)'], POSES = [[0.5, 0.88, -3, 1], [0.42, 0.12, 5, 0.92], [0.56, 0.91, 4, 1.02], [0.6, 0.09, -6, 0.9], [0.46, 0.86, -8, 0.96]] as const;
-type Look = { face: number; fill: (typeof FILLS)[number] };
-const roll = (): Look => ({ face: (Math.random() * FACES.length) | 0, fill: FILLS[(Math.random() * FILLS.length) | 0] });
+export interface Seat { x: number; y: number }
+interface Run { dx: number; dy: number; bx: number; by: number; turn: number; late: number; time: number }
+interface Props { width: number; low: boolean; calm: boolean; /** Куда бежать, в точках от левого верхнего угла названия. */ seats: () => Promise<Seat[] | null>; /** Буква добежала: здесь проступает вещь. */ bloom: (at: { seat: number; delay: number }[]) => void }
+const RUNNERS = LOW.length - 1, INK = '#14171a', shuffle = <T,>(a: T[]) => a.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
 
-export function Mark({ width, height, calm }: { width: number; height: number; calm: boolean }) {
-  const size = Math.min(48, width * 0.125), [looks, setLooks] = useState<Look[]>(() => WORD.map(roll));
-  useEffect(() => { if (calm) return; const id = setInterval(() => setLooks((all) => { const next = [...all]; for (let i = 0, n = Math.random() < 0.12 ? 4 : 1; i < n; i++) next[(Math.random() * all.length) | 0] = roll(); return next; }), 420); return () => clearInterval(id); }, [calm]);
-  // Ширина букв меняется вместе с одеждой, поэтому строка каждый раз раскладывается заново.
-  const { spots, fit } = useMemo(() => { const w = looks.map((l, i) => WIDE[WORD[i]] * size * FACES[l.face][1] * FACES[l.face][2] + 3), sum = w.reduce((s, v) => s + v, 0), k = Math.min(1.2, (width * 0.9) / sum); let x = -sum / 2; return { fit: k, spots: w.map((v) => { const at = (x + v / 2) * k; x += v; return at; }) }; }, [looks, size, width]);
-  const seat = useSharedValue(spots), hand = useSharedValue<[number, number, number]>([0, 0, -9]), clock = useSharedValue(0);
-  const start = useMemo(() => { const r = rng(5); return WORD.map((_, i) => (calm ? place(spots[i], width, height, 0) : { x: r() * width, y: r() * height, u: 0, v: 0, a: 0 })); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const at = useSharedValue(start), turn = useSharedValue({ pose: 0, until: 6.5, loose: 0 });
-  useEffect(() => { seat.value = spots; if (calm) at.value = WORD.map((_, i) => place(spots[i], width, height, 0)); }, [spots, calm, width, height, seat, at]);
-  useFrameCallback((f) => {
-    'worklet';
-    const k = Math.min(2, (f.timeSincePreviousFrame ?? 16.7) / 16.7), t = f.timeSinceFirstFrame / 1000; clock.value = t;
-    // Раз в несколько секунд слово отпускает буквы и собирается в другом месте.
-    if (t > turn.value.until) turn.value = { pose: (turn.value.pose + 1 + Math.floor(Math.random() * (POSES.length - 1))) % POSES.length, until: t + 6.5, loose: t + 1.1 };
-    const far = t < turn.value.loose, touch = t - hand.value[2] < 0.5;
-    at.value = at.value.map((q, i) => {
-      const h = place(seat.value[i], width, height, turn.value.pose), a = i * 1.9, x = h.x + Math.sin(t * 0.9 + a) * (far ? 64 : 4), y = h.y + Math.cos(t * 1.15 + a * 1.7) * (far ? 80 : 6), pull = far ? 0.004 : 0.011 + (i % 3) * 0.003;
-      let u = q.u + (x - q.x) * pull * k, v = q.v + (y - q.y) * pull * k;
-      if (touch) { const dx = q.x - hand.value[0], dy = q.y - hand.value[1], d = Math.hypot(dx, dy) || 1; if (d < 96) { u += (dx / d) * (96 - d) * 0.05 * k; v += (dy / d) * (96 - d) * 0.05 * k; } }
-      u *= 0.9 ** k; v *= 0.9 ** k; return { x: q.x + u * k, y: q.y + v * k, u, v, a: h.a + Math.sin(t * 0.8 + a) * 7 + u * 3 };
-    });
-  }, !calm);
-  const feel = (e: { nativeEvent: { locationX: number; locationY: number } }) => { hand.value = [e.nativeEvent.locationX, e.nativeEvent.locationY, clock.value]; };
+export function Mark({ width, low, calm, seats, bloom }: Props) {
+  // Пока вырезанные буквы не загрузились, слово уже стоит: телефон рисует их запасным шрифтом.
+  useFonts({ sign_glitch: require('../../../assets/fonts/sign/glitch.ttf'), sign_wet: require('../../../assets/fonts/sign/wet.ttf'), sign_pixel: require('../../../assets/fonts/sign/pixel.ttf'), sign_gothic: require('../../../assets/fonts/sign/gothic.ttf'), sign_monoton: require('../../../assets/fonts/sign/monoton.ttf'), sign_shade: require('../../../assets/fonts/sign/shade.ttf'), sign_type: require('../../../assets/fonts/sign/type.ttf'), sign_serif: require('../../../assets/fonts/sign/serif.ttf') });
+  const [top, setTop] = useState(() => TOP.map((c) => wear(c, true))), [word, setWord] = useState(() => LOW.map((c) => wear(c, false))), [runs, setRuns] = useState<Run[] | null>(null), [born, setBorn] = useState(0), away = useRef(false), skip = useRef(() => {}), last = useRef({ seats, bloom, at: [] as Seat[] });
+  const small = low ? 50 : 60, high = low ? 62 : 76, big = low ? 92 : 112, up = useMemo(() => lay(TOP, top, width, small), [top, width, small]), down = useMemo(() => lay(LOW, word, width, 86), [word, width]);
+  useEffect(() => { last.current = { seats, bloom, at: down.at.map((x) => ({ x, y: high + big / 2 })) }; });
+
+  useEffect(() => {
+    if (calm) return;
+    const id = setInterval(() => { for (let i = 0, n = Math.random() < 0.12 ? 5 : 1; i < n; i++) { const k = (Math.random() * (TOP.length + (away.current ? 1 : LOW.length))) | 0, j = k - TOP.length; if (j < 0) setTop((a) => a.map((l, q) => (q === k ? wear(TOP[k], true) : l))); else setWord((a) => a.map((l, q) => (q === j ? wear(LOW[j], false) : l))); } }, 380);
+    return () => clearInterval(id);
+  }, [calm]);
+  useEffect(() => {
+    let live = true; const hold = (ms: number) => new Promise<void>((ok) => { const id = setTimeout(ok, ms); skip.current = () => { clearTimeout(id); ok(); }; });
+    (async () => {
+      if (calm) { await hold(300); const at = await last.current.seats(); if (live && at) last.current.bloom(at.map((_, seat) => ({ seat, delay: 0 }))); return; }
+      await hold(2300);
+      while (live) {
+        const to = await last.current.seats(); if (!live) return; if (!to) { await hold(1200); continue; }
+        const order = shuffle(Array.from({ length: RUNNERS }, (_, i) => i)), aim = shuffle(to.map((_, i) => i));
+        const go = order.map((late, i): Run => { const from = last.current.at[i + 1], s = to[aim[i]], dx = s.x - from.x, dy = s.y - from.y, long = Math.hypot(dx, dy) || 1, bend = Math.random() < 0.5 ? -46 : 46; return { dx, dy, bx: (-dy / long) * bend, by: (dx / long) * bend, turn: (Math.random() - 0.5) * 300, late: late * 95, time: 820 + Math.random() * 260 }; });
+        away.current = true; setRuns(go); last.current.bloom(go.map((r, i) => ({ seat: aim[i], delay: r.late + r.time * 0.6 })));
+        await hold(5300); if (!live) return;
+        setWord((a) => a.map((l, i) => (i ? wear(LOW[i], false) : l))); setRuns(null); setBorn((n) => n + 1); away.current = false; await hold(3500);
+      }
+    })();
+    return () => { live = false; skip.current(); };
+  }, [calm]);
+
   return (
-    <View accessible accessibilityRole="header" accessibilityLabel={APP.name} onTouchStart={feel} onTouchMove={feel} style={{ width, height, alignSelf: 'center' }}>
-      <View pointerEvents="none" style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}><T numberOfLines={1} adjustsFontSizeToFit color="#14171a" style={{ fontFamily: FONT.big, fontSize: Math.min(118, width * 0.31), lineHeight: Math.min(124, width * 0.33) }}>{APP.short}</T></View>
-      {WORD.map((c, i) => <Swim key={i} at={at} i={i} fit={fit}><Sign char={c} look={looks[i]} size={size} /></Swim>)}
-    </View>
+    <Pressable accessibilityRole="header" accessibilityLabel="project Creativity" onPress={() => skip.current()} style={{ width, height: high + big, alignSelf: 'center' }}>
+      <View pointerEvents="none" style={{ position: 'absolute', inset: 0 }}>
+        {TOP.map((c, i) => <Stand key={i} x={up.at[i]} y={high / 2} calm={calm} look={top[i]}><Sign char={c} look={top[i]} size={up.size} /></Stand>)}
+        {LOW.map((c, i) => i ? <Runner key={i} i={i} x={down.at[i]} y={high + big / 2} from={down.at[0]} run={runs?.[i - 1] ?? null} born={born}><Pop look={word[i]} calm={calm}><Sign char={c} look={word[i]} size={down.size} /></Pop></Runner> : null)}
+        <Lone x={down.at[0]} y={high + big / 2} mid={width / 2} alone={!!runs}><Pop look={word[0]} calm={calm}><Sign char="C" look={word[0]} size={down.size} /></Pop></Lone>
+      </View>
+    </Pressable>
   );
 }
-function place(seat: number, W: number, H: number, pose: number) { 'worklet'; const [px, py, deg, s] = POSES[pose], a = deg / 57.3; return { x: px * W * 0.2 + W * 0.4 + Math.cos(a) * seat * s, y: py * H + Math.sin(a) * seat * s, u: 0, v: 0, a: deg as number }; }
 
-type Spot = { x: number; y: number; u: number; v: number; a: number };
-const BOX = 84;
-function Swim({ at, i, fit, children }: { at: SharedValue<Spot[]>; i: number; fit: number; children: React.ReactNode }) {
-  const style = useAnimatedStyle(() => { const q = at.value[i]; return { transform: [{ translateX: q.x - BOX / 2 }, { translateY: q.y - BOX / 2 }, { rotate: `${q.a}deg` }, { scale: fit }] }; }, [fit]);
-  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: BOX, height: BOX }, style]}>{children}</Animated.View>;
+const BOX = 176, SOFT = Easing.bezier(0.3, 1.35, 0.5, 1), PLACE = { position: 'absolute', left: -BOX / 2, top: -BOX / 2, width: BOX, height: BOX, alignItems: 'center', justifyContent: 'center' } as const;
+function Stand({ x, y, look, calm, children }: { x: number; y: number; look: Look; calm: boolean; children: ReactNode }) { return <View style={[PLACE, { transform: [{ translateX: x }, { translateY: y }] }]}><Pop look={look} calm={calm}>{children}</Pop></View>; }
+/** Переодевание: буква переворачивается, приседает или качается. */
+function Pop({ look, calm, children }: { look: Look; calm: boolean; children: ReactNode }) {
+  const t = useSharedValue(1), kind = useSharedValue(0), first = useRef(true);
+  useEffect(() => { if (first.current || calm) { first.current = false; return; } kind.value = (Math.random() * 3) | 0; t.value = 0; t.value = withTiming(1, { duration: 400, easing: SOFT }); }, [look, calm, kind, t]);
+  const style = useAnimatedStyle(() => { const q = 1 - t.value; return { transform: kind.value === 0 ? [{ scaleY: Math.max(0.05, t.value) }] : kind.value === 1 ? [{ translateY: -20 * q }, { scaleX: 1 + 0.15 * q }, { scaleY: 1 - 0.2 * q }] : [{ rotate: `${24 * q}deg` }] }; });
+  return <Animated.View style={style}>{children}</Animated.View>;
 }
+/** Буква, которая убегает. Сначала приседает, потом летит по дуге и у самого места раскрывается вещью. Новая вырастает из C. */
+function Runner({ i, x, y, from, run, born, children }: { i: number; x: number; y: number; from: number; run: Run | null; born: number; children: ReactNode }) {
+  const far = useSharedValue(0), grow = useSharedValue(1);
+  useEffect(() => { if (run) far.value = withDelay(run.late, withTiming(1, { duration: run.time, easing: Easing.bezier(0.45, 0.05, 0.4, 1) })); }, [run, far]);
+  useEffect(() => { if (!born) return; far.value = 0; grow.value = 0; grow.value = withDelay(120 + i * 60, withTiming(1, { duration: 560, easing: SOFT })); }, [born, i, far, grow]);
+  const style = useAnimatedStyle(() => {
+    const p = far.value, g = grow.value;
+    if (run && p > 0) {
+      const sit = Math.min(1, p / 0.16), fly = Math.max(0, (p - 0.16) / 0.84), arc = Math.sin(fly * Math.PI), dip = p < 0.16 ? sit : Math.max(0, 1 - fly * 4);
+      return { opacity: fly < 0.6 ? 1 : 1 - (fly - 0.6) / 0.4, transform: [{ translateX: x + run.dx * fly + run.bx * arc }, { translateY: y + run.dy * fly + run.by * arc + 5 * dip }, { rotate: `${run.turn * fly}deg` }, { scaleX: 1 + 0.18 * dip + 0.9 * fly }, { scaleY: 1 - 0.28 * dip + 0.9 * fly }] };
+    }
+    return { opacity: Math.min(1, g * 3), transform: [{ translateX: from + (x - from) * g }, { translateY: y }, { rotate: `${-50 * (1 - g)}deg` }, { scaleX: 0.1 + 0.9 * g }, { scaleY: 0.1 + 0.9 * g }] };
+  }, [run, x, y, from]);
+  return <Animated.View style={[PLACE, style]}>{children}</Animated.View>;
+}
+/** C остаётся: одна выходит на середину и подрастает. */
+function Lone({ x, y, mid, alone, children }: { x: number; y: number; mid: number; alone: boolean; children: ReactNode }) {
+  const t = useSharedValue(0); useEffect(() => { t.value = withDelay(alone ? 420 : 0, withTiming(alone ? 1 : 0, { duration: alone ? 900 : 620, easing: SOFT })); }, [alone, t]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateX: x + (mid - x) * t.value }, { translateY: y }, { scale: 1 + 0.75 * t.value }] }), [x, y, mid]);
+  return <Animated.View style={[PLACE, style]}>{children}</Animated.View>;
+}
+
+const PLAIN: Partial<Record<Look['fill'], string>> = { ink: INK, line: '#fffdf6', raw: '#0000ee', acid: '#ff2b9d' };
 function Sign({ char, look, size }: { char: string; look: Look; size: number }) {
-  const [family, k] = FACES[look.face], id = `f-${look.fill}`, f = look.fill, paint = f === 'ink' ? '#14171a' : f === 'line' ? '#fffdf6' : f === 'raw' ? '#0000ee' : f === 'acid' ? '#ff2b9d' : `url(#${id})`;
+  const [family, k] = FACES[look.face], f = look.fill, id = `sign-${f}`, mid = BOX / 2, base = mid + size * 0.34;
   return (
     <Svg width={BOX} height={BOX}>
-      <Defs>
+      {PLAIN[f] ? null : <Defs>
         {f === 'dots' ? <Pattern id={id} width={7} height={7} patternUnits="userSpaceOnUse"><Rect width={7} height={7} fill="#ffd400" /><Path d="M3.5 .6a2.9 2.9 0 1 0 .01 0z" fill="#e0004f" /></Pattern>
           : f === 'stitch' ? <Pattern id={id} width={8} height={8} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><Rect width={8} height={8} fill="#5b2bd0" /><Rect width={3} height={8} fill="#ff2b7d" /></Pattern>
-          : f === 'hatch' ? <Pattern id={id} width={4} height={4} patternUnits="userSpaceOnUse" patternTransform="rotate(-30)"><Rect width={4} height={4} fill="#9aa3a6" /><Rect width={4} height={2.4} fill="#14171a" /></Pattern>
+          : f === 'hatch' ? <Pattern id={id} width={4} height={4} patternUnits="userSpaceOnUse" patternTransform="rotate(-30)"><Rect width={4} height={4} fill="#9aa3a6" /><Rect width={4} height={2.4} fill={INK} /></Pattern>
           : f === 'moss' ? <Pattern id={id} width={9} height={8} patternUnits="userSpaceOnUse"><Rect width={9} height={8} fill="#2f6b1f" /><Path d="M3 1.200a1.800 1.800 0 1 0 .01 0z" fill="#a9c94a" /></Pattern>
           : f === 'paint' ? <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1"><Stop offset=".48" stopColor="#a8925a" /><Stop offset=".48" stopColor="#17302f" /><Stop offset=".54" stopColor="#17302f" /><Stop offset=".54" stopColor="#235f5e" /></LinearGradient>
-          : f === 'holo' ? <LinearGradient id={id} x1="0" y1="0" x2="1" y2=".6"><Stop offset="0" stopColor="#0a7cff" /><Stop offset=".5" stopColor="#ff2b9d" /><Stop offset="1" stopColor="#ff8a1c" /></LinearGradient> : null}
-      </Defs>
-      <Letter x={BOX / 2} y={BOX / 2 + size * 0.34} textAnchor="middle" fontFamily={f === 'raw' ? 'serif' : family} fontSize={size * (f === 'raw' ? 1.08 : k)} fill={paint} stroke={f === 'line' ? '#14171a' : 'none'} strokeWidth={f === 'line' ? 1.6 : 0} textDecoration={f === 'raw' ? 'underline' : 'none'}>{char}</Letter>
+          : f === 'holo' ? <LinearGradient id={id} x1="0" y1="0" x2="1" y2=".6"><Stop offset="0" stopColor="#0a7cff" /><Stop offset=".5" stopColor="#ff2b9d" /><Stop offset="1" stopColor="#ff8a1c" /></LinearGradient>
+          : <Pattern id={id} width={BOX} height={BOX} patternUnits="userSpaceOnUse"><Image href={ASSETS[`photos/${f}` as 'photos/moth']} width={BOX} height={BOX} preserveAspectRatio="xMidYMid slice" /></Pattern>}
+      </Defs>}
+      <Letter x={mid} y={base} textAnchor="middle" fontFamily={family} fontSize={size * k} fill={PLAIN[f] ?? `url(#${id})`} stroke={f === 'line' ? INK : 'none'} strokeWidth={f === 'line' ? 1.6 : 0}>{char}</Letter>
+      {f === 'raw' ? <Rect x={mid - size * 0.24} y={base + size * 0.1} width={size * 0.48} height={2.5} fill="#0000ee" /> : null}
     </Svg>
   );
 }

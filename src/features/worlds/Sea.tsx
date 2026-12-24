@@ -1,42 +1,57 @@
-// Дымка на входе: чужие вещи всплывают и уходят. От каждого понемногу, поэтому главного здесь нет.
+// Дымка на входе и вещи в ней. Вещью становится каждая убежавшая буква. От каждого автора понемногу, поэтому главного здесь нет.
 import { Image } from 'expo-image';
-import { useEffect, useState } from 'react';
-import { View } from 'react-native';
-import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
-import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
+import { useEffect, useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
+import Svg, { Defs, Ellipse, G, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { ASSETS, type AssetName } from '@/core/data/assets.gen';
-import { MOTIFS, PLAIN, type MotifName } from '@/core/design/worlds';
-import { Motif } from '@/core/ui';
+import { words } from '@/core/i18n';
+import { T } from '@/core/ui';
+import { LeafArt } from './fx/Back';
+import { LEAF, arcs, petals, rand, rows, twig } from './fx/shapes';
 
-const SPOTS = [[15, 9], [50, 5], [85, 11], [7, 26], [92, 27], [33, 19], [68, 18], [12, 62], [89, 60], [50, 67]] as const;
-const PICS: [AssetName, number, number][] = [['things/film', 52, 102], ['things/hum', 110, 80], ['things/patch', 92, 90], ['things/shroom', 88, 96], ['things/window', 96, 105], ['things/beat', 104, 93], ['photos/moth', 88, 88], ['photos/sketch', 74, 98], ['photos/dog', 92, 92], ['photos/jacket-cut', 82, 121], ['photos/fungi', 96, 96]];
-const COLORS = ['#ff4fb0', '#1f8dff', '#3f7d2a', '#235f5e', '#ff8a1c', '#17130f', '#5b2bd0'], SIGNS = Object.keys(MOTIFS) as MotifName[];
-type Find = { pic: (typeof PICS)[number] } | { sign: MotifName; color: string; size: number };
-/** Одна и та же находка не всплывает дважды подряд. */
-let bag: Find[] = [];
-const next = () => { if (!bag.length) bag = [...PICS.map((pic) => ({ pic })), ...SIGNS.slice(0, 7).map((sign, i) => ({ sign, color: COLORS[i], size: 54 + ((i * 17) % 40) }))].sort(() => Math.random() - 0.5); return bag.pop()!; };
+const useT = words({ uk: { hi: 'привіт.\nя просто подивитися', idea: 'ідея.exe', hang: 'Не відповідає. Зачекати?' }, ru: { hi: 'привет.\nя просто посмотреть', idea: 'идея.exe', hang: 'Не отвечает. Подождать?' } });
+const PICS: [AssetName, number, number][] = [['things/film', 54, 106], ['things/hum', 110, 80], ['things/patch', 98, 96], ['things/shroom', 92, 100], ['things/window', 92, 101], ['things/beat', 108, 97], ['photos/moth', 88, 88], ['photos/sketch', 78, 104], ['photos/dog', 90, 90], ['photos/jacket-cut', 82, 118]];
+const DRAWN = ['rows', 'arcs', 'dream', 'twig', 'leaves', 'hi', 'idea'] as const;
+type Find = (typeof DRAWN)[number] | (typeof PICS)[number];
+export interface Bloom { key: number; x: number; y: number; delay: number; find: Find; tilt: number; ms: number }
+/** Одна и та же вещь не выпадает дважды подряд. */
+let bag: Find[] = [], count = 0;
+export function bloom(x: number, y: number, delay: number): Bloom { if (!bag.length) bag = [...PICS, ...DRAWN].map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map(([, v]) => v); return { key: ++count, x, y, delay, find: bag.pop()!, tilt: (Math.random() - 0.5) * 26, ms: 6200 + Math.random() * 1500 }; }
 
-export function Sea({ calm }: { calm: boolean }) {
+export function Sea({ calm, finds, room }: { calm: boolean; finds: Bloom[]; /** Сколько места над названием: на низком экране вещи мельче. */ room: number }) {
+  const k = Math.min(1, Math.max(0.6, room / 216));
   return (
     <View pointerEvents="none" accessible={false} aria-hidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', inset: 0, overflow: 'hidden', backgroundColor: '#d9dedd' }}>
-      {SPOTS.map(([x, y], i) => <Drift key={i} x={x} y={y} i={i} calm={calm} />)}
+      {finds.map((f) => <Drift key={f.key} f={f} k={k} calm={calm} />)}
       <Fog left="-25%" top="24%" ms={19000} calm={calm} /><Fog left="-60%" top="56%" ms={26000} calm={calm} /><Fog left="20%" top="-20%" ms={31000} calm={calm} />
     </View>
   );
 }
-function Drift({ x, y, i, calm }: { x: number; y: number; i: number; calm: boolean }) {
-  const [{ find, tilt, n }, set] = useState(() => ({ find: next(), tilt: (Math.random() - 0.5) * 26, n: 0 })), t = useSharedValue(calm ? 0.4 : 0);
-  useEffect(() => {
-    if (calm) { t.value = 0.4; return; }
-    const again = () => set((s) => ({ find: next(), tilt: (Math.random() - 0.5) * 26, n: s.n + 1 }));
-    t.value = 0; t.value = withDelay(n ? 0 : 150 + i * 420, withTiming(1, { duration: 5600 + Math.random() * 5200, easing: Easing.inOut(Easing.ease) }, (done) => { if (done) runOnJS(again)(); }));
-  }, [n, calm, i, t]);
-  const style = useAnimatedStyle(() => { const v = t.value, seen = v < 0.3 ? v / 0.3 : v > 0.68 ? 1 - (v - 0.68) / 0.32 : 1; return { opacity: seen * 0.9, transform: [{ translateY: 26 - v * 60 }, { rotate: `${tilt - 10 + v * 22}deg` }, { scale: v < 0.3 ? 0.7 + v : 1 + Math.max(0, v - 0.68) * 0.6 }] }; }, [tilt]);
-  const body = 'pic' in find ? <Image source={ASSETS[find.pic[0]]} contentFit={find.pic[0].startsWith('photos') && !find.pic[0].endsWith('cut') ? 'cover' : 'contain'} style={{ width: find.pic[1], height: find.pic[2], borderRadius: 3 }} /> : <Motif world={{ ...PLAIN, motif: find.sign, edge: find.color }} size={find.size} />;
-  return <Animated.View style={[{ position: 'absolute', left: `${x}%`, top: `${y}%`, marginLeft: -48, marginTop: -40 }, style]}>{body}</Animated.View>;
+const D = 170, AT = [0, 0.055, 0.72, 1];
+function Drift({ f, k, calm }: { f: Bloom; k: number; calm: boolean }) {
+  const t = useSharedValue(calm ? 0.3 : 0); useEffect(() => { if (!calm) t.value = withDelay(f.delay, withTiming(1, { duration: f.ms, easing: Easing.linear })); }, [calm, f, t]);
+  const style = useAnimatedStyle(() => ({ opacity: interpolate(t.value, AT, [0, 1, 0.95, 0]), transform: [{ translateY: interpolate(t.value, AT, [0, 0, -12, -38]) }, { rotate: `${f.tilt + interpolate(t.value, AT, [-30, 0, 5, 12])}deg` }, { scale: k * interpolate(t.value, AT, [0.25, 1, 1, 1.2]) }] }), [f, k]);
+  return <Animated.View style={[{ position: 'absolute', left: f.x - D / 2, top: f.y - D / 2, width: D, height: D, alignItems: 'center', justifyContent: 'center' }, style]}>{typeof f.find === 'string' ? <Drawn kind={f.find} seed={f.key} /> : <Image source={ASSETS[f.find[0]]} contentFit={f.find[0].startsWith('photos') && !f.find[0].endsWith('cut') ? 'cover' : 'contain'} style={[{ width: f.find[1], height: f.find[2] }, f.find[0].startsWith('photos') && !f.find[0].endsWith('cut') ? S.print : null]} />}</Animated.View>;
 }
+/** Кусочки миров, у которых нет фотографии: сбой, узор, ветка, окошко. */
+function Drawn({ kind, seed }: { kind: (typeof DRAWN)[number]; seed: number }) {
+  const t = useT(), art = useMemo(() => { const r = rand(seed); return { rows: kind === 'rows' ? rows(130, 28, r) : null, arcs: kind === 'arcs' ? arcs(116, 58, r) : null, twig: kind === 'twig' ? twig(140, 13, r) : null }; }, [kind, seed]);
+  if (art.rows) return <Svg width={130} height={28}><Rect width={130} height={28} fill="#0b0b0b" /><Path d={art.rows.dim} fill="#6c6a64" /><Path d={art.rows.bright} fill="#efeae0" /></Svg>;
+  if (art.arcs) return <Svg width={116} height={58}><Rect width={116} height={58} fill="#0b0b0b" /><Path d={art.arcs[0]} fill="#5a4bff" /><Path d={art.arcs[1]} fill="#1fb5a8" /><Path d={art.arcs[2]} fill="#ff5a5a" /></Svg>;
+  if (art.twig) return <Svg width={150} height={90} viewBox="-4 -20 150 90"><Path d={art.twig.wood} stroke="#5b4a32" strokeWidth={3.5} fill="none" strokeLinecap="round" />{art.twig.leaves.map((l, i) => <G key={i} transform={`translate(${l.x} ${l.y}) rotate(${l.turn}) scale(${l.size / 50}) translate(0 -17)`}><Path d={LEAF} fill={l.color} /></G>)}</Svg>;
+  if (kind === 'dream') return <Svg width={108} height={108} viewBox="-54 -54 108 108">{([[54, 16, 0.62, '#ff4fb0'], [48, 14, 0.72, '#9a62ff'], [39, 16, 0.74, '#28c7ff'], [31, 18, 0.6, '#ffe14a'], [22, 14, 0.8, '#ff9fd4'], [12, 20, 0.7, '#28c7ff']] as const).map(([R, n, w, c]) => <Path key={R} d={petals(R, n, w)} fill={c} fillOpacity={0.9} stroke="#ffffff" strokeOpacity={0.4} strokeWidth={0.6} />)}</Svg>;
+  if (kind === 'leaves') return <View style={{ transform: [{ rotate: '-18deg' }] }}><LeafArt size={84} color="#4b8a2a" /><View style={{ marginLeft: 30 }}><LeafArt size={56} color="#8fae3c" /></View></View>;
+  if (kind === 'hi') return <View style={S.note}><T color="#000000" style={{ fontSize: 14, lineHeight: 19 }}>{t.hi}</T></View>;
+  return <View style={S.window}><View style={S.bar}><T look="bold" color="#ffffff" style={{ fontSize: 13, lineHeight: 18 }}>{t.idea}</T></View><T color="#111111" style={{ fontSize: 13, lineHeight: 18, padding: 8 }}>{t.hang}</T></View>;
+}
+const S = StyleSheet.create({
+  print: { borderWidth: 5, borderColor: '#fffdf8', boxShadow: '0 5px 12px -5px #04264d88' },
+  note: { backgroundColor: '#ffffff', borderWidth: 1, borderColor: '#000000', paddingHorizontal: 10, paddingVertical: 8 },
+  window: { width: 150, backgroundColor: '#d6d2ca', boxShadow: 'inset 1px 1px 0 #ffffff, inset -1px -1px 0 #4a4a4a, 0 5px 12px -5px #04264d88', padding: 3 }, bar: { backgroundColor: '#1b4fa8', paddingHorizontal: 6 },
+});
 function Fog({ left, top, ms, calm }: { left: `${number}%`; top: `${number}%`; ms: number; calm: boolean }) {
   const t = useSharedValue(0); useEffect(() => { t.value = calm ? 0 : withRepeat(withTiming(1, { duration: ms, easing: Easing.inOut(Easing.ease) }), -1, true); }, [calm, ms, t]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: t.value * 90 }, { translateY: -t.value * 30 }, { scale: 1 + t.value * 0.12 }] }));
-  return <Animated.View style={[{ position: 'absolute', left, top, width: '150%', aspectRatio: 1.5 }, style]}><Svg width="100%" height="100%" viewBox="0 0 150 100"><Defs><RadialGradient id="fog" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor="#eef1f0" stopOpacity={1} /><Stop offset=".45" stopColor="#eef1f0" stopOpacity={0.7} /><Stop offset="1" stopColor="#eef1f0" stopOpacity={0} /></RadialGradient></Defs><Ellipse cx="75" cy="50" rx="75" ry="50" fill="url(#fog)" /></Svg></Animated.View>;
+  return <Animated.View style={[{ position: 'absolute', left, top, width: '150%', aspectRatio: 1.5 }, style]}><Svg width="100%" height="100%" viewBox="0 0 150 100"><Defs><RadialGradient id="fog" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor="#eef1f0" stopOpacity={0.85} /><Stop offset=".45" stopColor="#eef1f0" stopOpacity={0.5} /><Stop offset="1" stopColor="#eef1f0" stopOpacity={0} /></RadialGradient></Defs><Ellipse cx="75" cy="50" rx="75" ry="50" fill="url(#fog)" /></Svg></Animated.View>;
 }
