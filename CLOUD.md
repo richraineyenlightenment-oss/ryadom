@@ -1,6 +1,8 @@
 # Подключить облако
 
-Нужен пустой проект Supabase (бесплатного хватает) и один человек с доступом к нему.
+**Уже есть (24.12.2026).** Supabase, бесплатный, Ирландия: `https://imeuzontyvkgehqjabjq.supabase.co`, открытый ключ `sb_publishable_0r7d5GKP6UCWJ16_Oa_uIw_1bc0_Okb`. Применена миграция core. Следующие применяются по порядку имён и записываются в `supabase_migrations.schema_migrations`. Expo: организация `project-cr`, проект `project-c`. Не сделано: письмо с кодом (шаг 2) и сборка для телефона.
+
+Ниже полный путь для нового проекта. Нужен пустой проект Supabase и один человек с доступом к нему.
 
 1. **База.** `npm run cloud:sql`, открыть Supabase → SQL Editor, вставить `dist/cloud.sql` целиком, Run. Или с установленным Supabase CLI: `npx supabase link --project-ref <код проекта>` и `npx supabase db push`.
 2. **Письмо с кодом.** С 3 июня 2026 новый бесплатный проект со встроенной почтой Supabase [не даёт менять шаблоны писем](https://supabase.com/changelog/46599-changes-to-email-template-customisation-on-free-tier), поэтому сначала Authentication → Emails → SMTP: подключить свою отправку (Supabase называет Resend, Postmark, SendGrid, Amazon SES). Затем в шаблоны Magic Link и Confirm signup вставить `{{ .Token }}`, иначе вместо кода придёт ссылка. Без SMTP вход по коду на настоящей базе не заработает.

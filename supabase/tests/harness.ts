@@ -20,7 +20,7 @@ grant all on storage.objects to anon, authenticated, service_role;
 create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
 create publication supabase_realtime;
 -- Как в Supabase: новые таблицы и функции по умолчанию открыты ролям API, закрывает их сама миграция.
-alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+-- На таблицы прав по умолчанию нет: в нашем проекте Supabase автоматическая выдача выключена, миграция выдаёт их сама.
 alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
 `;

@@ -55,7 +55,7 @@ const send = useAct(() => db.insert('replies', { thing_id: id, body }));   // se
 - Ошибка всегда `DbError` с коротким `code`. `useAct` показывает её словами из `core/i18n.ts` и не даёт нажать дважды.
 - Типы таблиц собираются из миграций: поменял SQL, запусти `npm run db:types`. `schema.gen.ts` руками не правят; при конфликте собирают заново.
 
-**Своя таблица.** Включить RLS. В Supabase новая таблица по умолчанию открыта всем ролям, поэтому сразу `revoke all on public.x from anon, authenticated;`, затем выдать нужное, лучше по столбцам. Функции с `security definer`: `set search_path = ''`, полные имена, `revoke … from public, anon`. Общие тесты это проверяют. Свои правила проверяешь в `supabase/tests/<направление>.test.ts`: кто видит, кто не видит, кто не может подделать. Помощник `testDb()` в `harness.ts`.
+**Своя таблица.** Включить RLS. В нашем проекте Supabase новая таблица закрыта для всех ролей, и `grant … on all tables` из core на неё не действует. Поэтому в той же миграции: `revoke all on public.x from anon, authenticated;` (на случай другого проекта), нужные права для `authenticated`, лучше по столбцам, и `grant all on public.x to service_role;`. Функции с `security definer`: `set search_path = ''`, полные имена, `revoke … from public, anon`. Общие тесты это проверяют. Свои правила проверяешь в `supabase/tests/<направление>.test.ts`: кто видит, кто не видит, кто не может подделать. Помощник `testDb()` в `harness.ts`.
 
 **Готовые проверки в SQL** (схема `private`): `is_member()`, `is_moderator()`, `blocked(id)`, `owns_thing(id)`, `sees_thing(id)`, `in_talk(id)`, `may_write(talk)`, `own_path(path)`, `notify(кому, повод, от кого, вещь, данные)`. Блокировку проверяй везде, где встречаются двое.
 
