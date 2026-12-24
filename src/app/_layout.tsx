@@ -41,7 +41,7 @@ function Shell() {
           <Stack.Protected guard={!!id}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="make" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="talk/[id]" /><Stack.Screen name="circle/[id]" /><Stack.Screen name="settings/index" /><Stack.Screen name="settings/world" /><Stack.Screen name="review" />
+            <Stack.Screen name="talk/[id]" /><Stack.Screen name="circle/[id]" /><Stack.Screen name="settings/index" /><Stack.Screen name="settings/world" /><Stack.Screen name="review" /><Stack.Screen name="day" /><Stack.Screen name="kin/[topic]" />
             <Stack.Screen name="report" options={{ presentation: 'modal' }} />
           </Stack.Protected>
           <Stack.Protected guard={!id}><Stack.Screen name="enter" /></Stack.Protected>

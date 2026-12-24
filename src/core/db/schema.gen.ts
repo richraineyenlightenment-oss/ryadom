@@ -25,6 +25,25 @@ export interface Tables {
     blocked_id: string;
     created_at: string;
   };
+  feed_less: {
+    id: string;
+    owner_id: string;
+    topic_id: string | null;
+    person_id: string | null;
+  };
+  feed_picks: {
+    owner_id: string;
+    thing_id: string;
+    place: number;
+    why: string;
+    topic_id: string | null;
+    current: boolean;
+  };
+  feed_tastes: {
+    owner_id: string;
+    reach: number;
+    day: string | null;
+  };
   marks: {
     owner_id: string;
     part: WorldPart;
@@ -176,6 +195,9 @@ export interface Tables {
 export interface Optional {
   accounts: 'locale' | 'age_ok_at' | 'rules_ok_at' | 'immune' | 'notify_at' | 'timezone' | 'settings';
   blocks: 'owner_id' | 'created_at';
+  feed_less: 'id' | 'owner_id' | 'topic_id' | 'person_id';
+  feed_picks: 'owner_id' | 'place' | 'topic_id' | 'current';
+  feed_tastes: 'owner_id' | 'reach' | 'day';
   marks: 'owner_id' | 'thing_id' | 'created_at';
   messages: 'id' | 'author_id' | 'kind' | 'body' | 'file' | 'ref_id' | 'created_at' | 'edited_at' | 'gone_at';
   moderators: never;
@@ -205,6 +227,21 @@ export const SCHEMA: { [T in keyof Tables]: { key: (keyof Tables[T] & string)[];
     key: ['owner_id', 'blocked_id'],
     columns: ['owner_id', 'blocked_id', 'created_at'],
     defaults: { owner_id: 'me', created_at: 'now' },
+  },
+  feed_less: {
+    key: ['id'],
+    columns: ['id', 'owner_id', 'topic_id', 'person_id'],
+    defaults: { id: 'uuid', owner_id: 'me' },
+  },
+  feed_picks: {
+    key: ['owner_id', 'thing_id'],
+    columns: ['owner_id', 'thing_id', 'place', 'why', 'topic_id', 'current'],
+    defaults: { owner_id: 'me', place: { value: 0 }, current: { value: true } },
+  },
+  feed_tastes: {
+    key: ['owner_id'],
+    columns: ['owner_id', 'reach', 'day'],
+    defaults: { owner_id: 'me', reach: { value: 1 } },
   },
   marks: {
     key: ['owner_id', 'part'],
