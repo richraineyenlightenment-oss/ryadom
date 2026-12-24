@@ -57,7 +57,8 @@ async function choose(tools: LocalTools, reach: number): Promise<{ id: string; w
   const lined = [...named].sort(first).filter((x) => { x.byAuthor = (count.get(x.who) ?? 0) + 1; count.set(x.who, x.byAuthor); return (!x.lessened || ++lessened === 1) && x.byAuthor <= 2; }).sort((a, b) => a.byAuthor - b.byAuthor || first(a, b));
   const size = [0, 0, 0]; lined.forEach((x) => { x.n = ++size[x.grp]; });
   const fits = (x: N) => x.n <= QUOTA[reach][x.grp];
-  return lined.sort((a, b) => Number(fits(b)) - Number(fits(a)) || (reach === 2 ? b.grp - a.grp : a.grp - b.grp) || a.n - b.n).slice(0, DAY).sort((a, b) => a.grp - b.grp || a.n - b.n).map((x) => ({ id: x.id, why: x.why, topic: x.why === 'topic' ? x.shared : null }));
+  // Вторая вещь одного человека идёт только после первых вещей всех остальных: много работ не даёт больше места.
+  return lined.sort((a, b) => a.byAuthor - b.byAuthor || Number(fits(b)) - Number(fits(a)) || (reach === 2 ? b.grp - a.grp : a.grp - b.grp) || a.n - b.n).slice(0, DAY).sort((a, b) => a.grp - b.grp || a.n - b.n).map((x) => ({ id: x.id, why: x.why, topic: x.why === 'topic' ? x.shared : null }));
 }
 
 // Экран может спросить день дважды подряд. Второй ждёт первого, иначе день соберётся два раза.
@@ -80,10 +81,12 @@ localRpc('today', (_, tools) => {
 
 localRpc('kin', async ({ topic }, tools) => {
   const { db, me } = tools, wanted = topic ? new Set([topic]) : await myTopics(tools), block = await hidden(tools), member = await members(tools), known = topic ? [] : await db.rpc('known_people', {});
-  const less = new Set((await db.list('feed_less', { where: { owner_id: me() } })).map((l) => l.person_id)), on = (await db.list('thing_topics')).filter((x) => wanted.has(x.topic_id));
+  const less = new Set((await db.list('feed_less', { where: { owner_id: me() } })).map((l) => l.person_id)), every = await db.list('thing_topics'), on = every.filter((x) => wanted.has(x.topic_id));
   const things = (await db.list('things', { where: { state: 'live', id: { in: on.map((x) => x.thing_id) } } })).filter((t) => t.author_id !== me() && member.has(t.author_id) && !block.has(t.author_id) && !less.has(t.author_id) && !known.includes(t.author_id)).sort(newer);
+  const live = await db.list('things', { where: { state: 'live' } }), all = (who: string) => { const ids = new Set(live.filter((t) => t.author_id === who).map((t) => t.id)); return new Set(every.filter((x) => ids.has(x.thing_id)).map((x) => x.topic_id)).size; };
+  const near = (p: { person: string; topics: string[] }) => p.topics.length / all(p.person); // доля общих тем, а не их число
   const people = [...new Set(things.map((t) => t.author_id))].map((person) => { const own = things.filter((t) => t.author_id === person), ids = own.map((t) => t.id); return { person, last: own[0].live_at, topics: [...new Set(on.filter((x) => ids.includes(x.thing_id)).map((x) => x.topic_id))].sort(), things: ids.slice(0, 3) }; });
-  return people.sort((a, b) => b.topics.length - a.topics.length || newer({ id: a.person, live_at: a.last }, { id: b.person, live_at: b.last })).slice(0, 24).map(({ person, topics, things: t }) => ({ person, topics, things: t }));
+  return people.sort((a, b) => near(b) - near(a) || newer({ id: a.person, live_at: a.last }, { id: b.person, live_at: b.last })).slice(0, 24).map(({ person, topics, things: t }) => ({ person, topics, things: t }));
 });
 
 const grown = async (t: Row<'things'>, { db }: LocalTools) => {

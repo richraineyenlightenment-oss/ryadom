@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useProfile, useRow, useRows } from '@/core/data/query';
 import { useMe } from '@/core/data/who';
-import { useInfect } from '@/core/design/theme';
 import { words } from '@/core/i18n';
 import { Slot, slotFilled } from '@/core/slots';
-import { Choice, Clear, Empty, Gel, Glass, IconButton, Line, Loading, Screen, T, ThingArt, say, useThingFiles, useWidth, useWorld } from '@/core/ui';
+import { Choice, Clear, Empty, Gel, Glass, IconButton, Line, Loading, Screen, T, ThingArt, say, useThingFiles, useWidth } from '@/core/ui';
+import { Infect } from './Infect';
 import { Look } from './Look';
 import { Author, KinLine, WhyLine } from './Plate';
 import { Replies, useReplies, type Point } from './Replies';
@@ -20,11 +20,10 @@ const useT = words({
 });
 
 export function ThingPage() {
-  const { id } = useLocalSearchParams<{ id: string }>(), t = useT(), q = useRow('things', { id }), world = useWorld(q.data?.author_id);
-  useInfect(q.data ? world : null, 0.5);
+  const { id } = useLocalSearchParams<{ id: string }>(), t = useT(), q = useRow('things', { id });
   if (q.isPending) return <Screen back><Loading /></Screen>;
   if (!q.data) return <Screen back><Empty title={t.gone} text={t.goneText} /></Screen>;
-  return <Shown key={id} thing={q.data} />;
+  return <><Infect author={q.data.author_id} /><Shown key={id} thing={q.data} /></>;
 }
 function Shown({ thing }: { thing: NonNullable<ReturnType<typeof useRow<'things'>>['data']> }) {
   const params = useLocalSearchParams<{ reply?: string }>(), t = useT(), f = useFeedWords(), me = useMe(), my = useProfile(), width = useWidth(), mine = me === thing.author_id;

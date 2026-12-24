@@ -4,11 +4,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, FlatList, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSpring, withTiming, Easing, interpolate, Extrapolation, type SharedValue } from 'react-native-reanimated';
-import { useMood, useTheme } from '@/core/design/theme';
+import { useTheme } from '@/core/design/theme';
 import { SIZE } from '@/core/design/tokens';
 import { words } from '@/core/i18n';
 import { Slot, slotFilled } from '@/core/slots';
-import { Clear, Gel, Glass, Icon, Poster, Press, T, ThingArt, useInsets, useThingFiles, useWorld, type Thing } from '@/core/ui';
+import { Clear, Gel, Glass, Icon, Poster, Press, T, ThingArt, useInsets, useThingFiles, type Thing } from '@/core/ui';
+import { Infect } from './Infect';
 import type { Pick } from './pick';
 import { Plate } from './Plate';
 
@@ -75,14 +76,6 @@ export function Deck({ items, start, box, size, find, onClose }: Props) {
     </View>
   );
 }
-/** Держит мир автора на экране. Если другой экран снял его при закрытии, ставит обратно. */
-function Infect({ author }: { author: string }) {
-  const world = useWorld(author), now = useMood((s) => s.world), infect = useMood((s) => s.infect);
-  useEffect(() => { if (now !== world) infect(world, 0.5); }, [world, now, infect]);
-  useEffect(() => () => infect(null, 0), [infect]);
-  return null;
-}
-
 function Post({ item: { thing, pick }, index, y, size, active }: { item: Item; index: number; y: SharedValue<number>; size: { w: number; h: number }; active: boolean }) {
   const c = useTheme(), ins = useInsets(), files = useThingFiles(thing.id), [room, setRoom] = useState(size.h * 0.4), seen = useSharedValue(1), calm = c.calm;
   // Слои едут с разной скоростью: плакат медленнее, вещь быстрее.

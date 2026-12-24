@@ -109,9 +109,10 @@ begin
       select c.*, row_number() over (partition by c.grp order by c.by_author, c.asks desc, c.live_at desc, c.id) as n
       from capped c where c.by_author <= 2 and (not c.lessened or c.by_less = 1)
     ),
+    -- Вторая вещь одного человека идёт только после первых вещей всех остальных: много работ не даёт больше места.
     taken as (
       select l.* from lined l
-      order by (l.n <= quota[l.grp]) desc, case when wide = 2 then -l.grp else l.grp end, l.n limit 8
+      order by l.by_author, (l.n <= quota[l.grp]) desc, case when wide = 2 then -l.grp else l.grp end, l.n limit 8
     )
     select me, k.id, row_number() over (order by k.grp, k.n), k.reason, case when k.reason = 'topic' then k.shared end from taken k;
   end if;
@@ -121,6 +122,7 @@ begin
 end $$;
 
 -- Свои через вещи: люди, чьи вещи про то же. topic пустой: по всем моим темам и только новые для меня люди.
+-- Выше тот, чьи вещи ближе по темам, а не тот, у кого их больше: считается доля общих тем, а не число.
 -- Права проверяет RLS: функция работает от имени того, кто спросил.
 create function public.kin(topic text default null) returns table (person uuid, topics text[], things uuid[]) language sql stable security invoker set search_path = '' as $$
   with wanted as (
@@ -137,7 +139,8 @@ create function public.kin(topic text default null) returns table (person uuid, 
   works as (select author_id, id, live_at, row_number() over (partition by author_id order by live_at desc, id) as n from (select distinct author_id, id, live_at from hits) d)
   select h.author_id, array_agg(distinct h.topic_id order by h.topic_id),
     (select array_agg(w.id order by w.n) from works w where w.author_id = h.author_id and w.n <= 3)
-  from hits h group by h.author_id order by count(distinct h.topic_id) desc, max(h.live_at) desc, h.author_id limit 24
+  from hits h group by h.author_id
+  order by count(distinct h.topic_id)::numeric / (select count(distinct tt.topic_id) from public.things t join public.thing_topics tt on tt.thing_id = t.id where t.author_id = h.author_id and t.state = 'live') desc, max(h.live_at) desc, h.author_id limit 24
 $$;
 
 -- Выпустить свой черновик. Права, вход и предел проверяют политика и триггеры.

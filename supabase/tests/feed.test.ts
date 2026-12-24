@@ -36,6 +36,18 @@ describe('день', () => {
     const c = await t.person('cat2'), other = await t.thing(c); await t.admin("insert into thing_topics values ($1, 'play')", [other]);
     const got = (await today(me)).map((d) => d.thing); expect(got).not.toContain(mine[0]); expect([mine[1], other].filter((x) => got.includes(x))).toHaveLength(1);
   });
+  it('много работ не даёт больше места: новичок с одной вещью проходит раньше чужой второй', async () => {
+    const real = await testDb();
+    try {
+      const me = await real.person('viewer'), one = await real.thing(await real.person('novice'), { live_at: '2026-01-01' });
+      for (let i = 0; i < 7; i++) { const a = await real.person(`veteran${i}`); for (let k = 0; k < 9; k++) await real.thing(a); await real.as(me, 'insert into marks (part, from_id) values ($1, $2) on conflict do nothing', ['color', a]); }
+      const day = await real.as(me, 'select * from today()'); expect(day).toHaveLength(8); expect(day.map((d) => d.thing)).toContain(one);
+      expect((await real.admin('select count(distinct author_id)::int as n from things where id = any($1)', [day.map((d) => d.thing)]))[0].n).toBe(8);
+      await real.as(me, "insert into profile_topics (topic_id) values ('hum')"); const [novice] = await real.admin('select author_id as id from things where id = $1', [one]);
+      await real.admin("insert into thing_topics select id, 'play' from things where author_id <> $1", [novice.id]); await real.admin("insert into thing_topics select id, 'hum' from things");
+      expect((await real.as(me, 'select person from kin()'))[0].person).toBe(novice.id);
+    } finally { await real.close(); }
+  }, 60_000);
   it('чужой день не виден и не подделывается', async () => {
     const [me, spy] = [await t.person('me3'), await t.person('spy3')]; await today(me);
     expect(await t.as(spy, 'select * from feed_picks where owner_id = $1', [me])).toEqual([]);
