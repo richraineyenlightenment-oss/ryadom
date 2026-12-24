@@ -97,6 +97,7 @@ describe('фильтр слов', () => {
     const id = await t.thing(anya, { body: 'Лучшее Казино тут' }), clean = await t.thing(anya, { body: 'Снял подъезд' }), at = await t.thing(anya, { body: 'тут 50.45012, 30.52341' });
     expect(await t.admin('select reason, reporter_id from reports where target_id = $1', [id])).toEqual([{ reason: 'spam', reporter_id: null }]);
     expect((await t.admin('select reason from reports where target_id = $1', [at]))[0].reason).toBe('place');
+    expect(await open(await t.thing(anya, { title: 'Закладка для книги' }))).toBeUndefined();
     expect(await open(clean)).toBeUndefined(); expect(await state(id)).toBe('live');
   });
 });

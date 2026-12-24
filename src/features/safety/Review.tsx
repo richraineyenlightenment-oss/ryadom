@@ -79,7 +79,7 @@ interface Snap { title?: string; body?: string; how?: string; path?: string | nu
 function Shot({ bucket, path }: { bucket: 'things' | 'talks'; path: string }) { const src = useFile(bucket, path); return <Image source={src} style={{ width: 132, height: 132, borderRadius: 10 }} contentFit="cover" />; }
 function Complaint({ report: r }: { report: Row<'reports'> }) {
   const t = useT(), theme = useTheme(), names = useReasons(), kinds = useKinds(), me = useMe(), snap = r.snapshot as Snap, kind = r.kind as Kind;
-  const about = useRow('profiles', { id: r.about_id ?? undefined }).data, boss = !!useRow('reports', { id: r.id }).data && r.reporter_id === me;
+  const about = useRow('profiles', { id: r.about_id ?? undefined }).data, mine = r.reporter_id === me;
   const [open, setOpen] = useState(!covered(r.reason)), [rule, setRule] = useState(r.reason), [action, setAction] = useState<Action>('keep'), [text, setText] = useState('');
   const person = kind === 'person' || kind === 'beside', actions = (['keep', 'warn', 'hide', 'pause', 'close'] as Action[]).filter((a) => !(a === 'hide' && person) && !(!r.about_id && (a === 'pause' || a === 'close' || a === 'warn')));
   const go = useAct(() => db.rpc('decide', { report: r.id, action, rule, words: text.trim() }));
@@ -104,7 +104,7 @@ function Complaint({ report: r }: { report: Row<'reports'> }) {
       ) : <View style={{ gap: 10 }}><T look="soft">{t.cover}</T><Clear title={t.show} onPress={() => setOpen(true)} /></View>}
       {r.reason === 'child' ? <><T look="bold" color={theme.danger}>{t.child}</T><Clear title={t.stop} onPress={() => Linking.openURL('https://stopcrime.ua/net-crime')} /></> : r.reason === 'harm' ? <T look="bold">{t.harm}</T> : null}
       <Rule />
-      {boss ? <T look="soft">{t.mine}</T> : (
+      {mine ? <T look="soft">{t.mine}</T> : (
         <>
           <T look="bold">{t.what}</T><Choice label={t.what} value={action} onChange={setAction} options={actions.map((id) => ({ id, name: t[id] }))} />
           {action !== 'keep' ? <><T look="bold">{t.rule}</T><Choice label={t.rule} value={rule} onChange={setRule} options={REASONS.map((id) => ({ id, name: names[id] }))} /></> : null}
