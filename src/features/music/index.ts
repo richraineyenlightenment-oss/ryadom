@@ -1,2 +1,20 @@
-// Музыка добавляет себя в чужие экраны через места: тело вещи-звука и мини-плеер поверх приложения.
-export {};
+// Музыка живёт в чужих экранах: плеер в вещи, пометки под ней, полка в мире и в «Я», мини-плеер поверх всего.
+import { fillSlot } from '@/core/slots';
+import { Mini } from './Mini';
+import { Notes } from './notes';
+import { MyMusic, WorldMusic } from './shelf';
+import { SoundBody } from './sound';
+
+const sounds = (p: { files: { kind: string }[] }) => p.files.some((f) => f.kind === 'audio');
+fillSlot('thing.body', 'music', SoundBody, { order: 10, when: sounds });
+fillSlot('thing.sections', 'music', Notes, { order: 10, when: sounds });
+fillSlot('world.sections', 'music', WorldMusic, { order: 40 });
+fillSlot('me.sections', 'music', MyMusic, { order: 40 });
+fillSlot('app.overlay', 'music', Mini);
+
+export { Listen } from './Listen';
+export { SongLink } from './song';
+export { songUrl } from './links';
+export { isSoundNote } from './notes';
+export { beforeMusic, pauseMusic, playFile } from './player';
+export { pickSound, playThing, soundFile, type PickedSound } from './tracks';

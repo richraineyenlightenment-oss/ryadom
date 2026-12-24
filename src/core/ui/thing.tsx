@@ -1,6 +1,7 @@
 // Вещь: одинаковое изображение в сетке, ленте, на полке и в разговоре.
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useMemo } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { useFile } from '../data/files';
 import { useRow, useRows } from '../data/query';
@@ -14,7 +15,8 @@ type Look = 'cut' | 'print' | 'leaf' | 'raw';
 const lookOf = (f: ThingFile): Look => { const l = (f.meta as { look?: Look } | null)?.look; return l ?? 'print'; };
 
 export const useThingFiles = (id: string | undefined) => useRows('thing_files', { where: { thing_id: id }, order: [['sort', 'asc']] }).data ?? [];
-export function useWorld(id: string | null | undefined) { return toWorld(useRow('worlds', { id: id ?? undefined }).data); }
+/** Один и тот же объект, пока строка не поменялась: иначе useInfect срабатывал бы на каждой отрисовке. */
+export function useWorld(id: string | null | undefined) { const row = useRow('worlds', { id: id ?? undefined }).data; return useMemo(() => toWorld(row), [row]); }
 
 /** width — ширина места. Высоту предмет берёт сам, не больше max. */
 export function ThingArt({ thing, files, width, max = width * 1.3 }: { thing: Thing; files?: ThingFile[]; width: number; max?: number }) {

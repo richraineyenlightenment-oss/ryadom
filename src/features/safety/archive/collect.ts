@@ -11,7 +11,7 @@ export async function writeArchive(sink: Sink, o: Tools): Promise<string[]> {
   const { db, me } = o, zip = createZip(sink), missed: string[] = [], mine = <T extends Table>(table: T, where: Where<T>) => db.list(table, { where });
   const [profile, account, world] = [await db.one('profiles', { id: me }), await db.one('accounts', { id: me }), await db.one('worlds', { id: me })];
   const things = await db.list('things', { where: { author_id: me }, order: [['created_at', 'asc']] }), ids = things.map((t) => t.id), files = ids.length ? await db.list('thing_files', { where: { thing_id: { in: ids } }, order: [['sort', 'asc']] }) : [];
-  const [topics, marks, replies, saves, messages] = [await mine('profile_topics', { profile_id: me }), await mine('marks', { owner_id: me }), await mine('replies', { author_id: me }), await mine('saves', { owner_id: me }), await mine('messages', { author_id: me })];
+  const [songs, topics, marks, replies, saves, messages] = [await mine('songs', { owner_id: me }), await mine('profile_topics', { profile_id: me }), await mine('marks', { owner_id: me }), await mine('replies', { author_id: me }), await mine('saves', { owner_id: me }), await mine('messages', { author_id: me })];
   const sent = messages.filter((m) => !m.gone_at && (m.file as { path?: string } | null)?.path), all = files.length + sent.length; let done = 0;
   const take = async (bucket: 'things' | 'talks', path: string, name: string) => { try { await zip.add(name, await o.read(await o.url(bucket, path))); return true; } catch { missed.push(name); return false; } finally { o.step?.(++done, all); } };
   const page: string[] = [], used = new Set<string>();
@@ -25,7 +25,7 @@ export async function writeArchive(sink: Sink, o: Tools): Promise<string[]> {
     page.push(`<article><h2>${esc(t.title)}</h2><p>${esc([t.craft, t.body].filter(Boolean).join('. '))}</p>${shown.join('')}${t.how ? `<p>${esc(t.how)}</p>` : ''}${t.tools ? `<p>${esc(t.tools)}</p>` : ''}<small>${t.created_at.slice(0, 10)}</small></article>`);
   }
   for (const [i, m] of sent.entries()) { const f = m.file as { path: string; name?: string }; await take('talks', f.path, `messages/${String(i + 1).padStart(3, '0')} ${safeName(f.name ?? '', 'файл').replace(/\.\w{1,5}$/, '')}.${extOf(f.path, m.kind)}`); }
-  const data = { app: o.app, made_at: new Date().toISOString(), profile, settings: account, world, topics, marks, things: things.map((t: Row<'things'>) => ({ ...t, files: files.filter((f) => f.thing_id === t.id) })), replies, saves, messages, missed };
+  const data = { app: o.app, made_at: new Date().toISOString(), profile, settings: account, world, topics, marks, things: things.map((t: Row<'things'>) => ({ ...t, files: files.filter((f) => f.thing_id === t.id) })), songs, replies, saves, messages, missed };
   await zip.add('data.json', JSON.stringify(data, null, 2));
   await zip.add('index.html', `<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(profile?.name ?? '')}</title><style>body{font:17px/1.5 system-ui;max-width:680px;margin:32px auto;padding:0 16px}img,video{max-width:100%;display:block;margin:12px 0}article{margin:0 0 56px}small{color:#666}</style><h1>${esc(profile?.name ?? '')}</h1>${page.join('')}</html>`);
   await zip.end();
