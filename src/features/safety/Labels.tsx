@@ -1,0 +1,34 @@
+// Пометки: художественная нагота, документальная война, тяжёлая тема. Без пометки такое по правилам прячем.
+import { useState, type ReactNode } from 'react';
+import { View } from 'react-native';
+import { db } from '@/core/data/client';
+import { useRows } from '@/core/data/query';
+import { useMe } from '@/core/data/who';
+import type { Row } from '@/core/db/types';
+import { useTheme } from '@/core/design/theme';
+import { words } from '@/core/i18n';
+import { Clear, Icon, T, Toggle } from '@/core/ui';
+import { useSettings } from './settings';
+
+export type Label = 'nude' | 'war' | 'heavy';
+const ALL: Label[] = ['nude', 'war', 'heavy'];
+const useT = words({
+  uk: { title: 'Чи треба попередити?', nude: 'Художня нагота', war: 'Війна', heavy: 'Важка тема', show: 'Показати', note: 'Людина побачить попередження й сама вирішить, чи дивитися.' },
+  ru: { title: 'Нужно ли предупредить?', nude: 'Художественная нагота', war: 'Война', heavy: 'Тяжёлая тема', show: 'Показать', note: 'Человек увидит предупреждение и сам решит, смотреть ли.' },
+});
+/** Выбор пометок на экране «Положить». Сохранить после вещи: saveLabels(thing.id, labels). */
+export function LabelPicker({ value, onChange }: { value: Label[]; onChange: (v: Label[]) => void }) {
+  const t = useT();
+  return <View><T look="bold">{t.title}</T><T look="soft">{t.note}</T>{ALL.map((l) => <Toggle key={l} title={t[l]} value={value.includes(l)} onChange={(on) => onChange(on ? [...value, l] : value.filter((x) => x !== l))} />)}</View>;
+}
+export async function saveLabels(thing: string, labels: Label[]) {
+  const had = (await db.list('thing_labels', { where: { thing_id: thing } })).map((x) => x.label);
+  for (const l of ALL) if (labels.includes(l) !== had.includes(l)) await (labels.includes(l) ? db.insert('thing_labels', { thing_id: thing, label: l }) : db.remove('thing_labels', { thing_id: thing, label: l }));
+}
+/** Закрывает картинку вещи с пометкой, пока человек не нажмёт «Показать». small: для плитки, без кнопки, нажатие открывает вещь. */
+export function Veil({ thing, children, small }: { thing: Row<'things'>; children: ReactNode; small?: boolean }) {
+  const t = useT(), theme = useTheme(), me = useMe(), { privacy } = useSettings(), labels = useRows('thing_labels', { where: { thing_id: thing.id } }).data ?? [], [open, setOpen] = useState(false);
+  if (!labels.length || open || privacy.labels || thing.author_id === me) return <>{children}</>;
+  const names = labels.map((l) => t[l.label as Label]).join(', ');
+  return <View style={{ alignSelf: 'stretch', minHeight: small ? 96 : 240, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 12, borderRadius: theme.radius, backgroundColor: theme.field }}><Icon name="lock" size={small ? 22 : 30} /><T look="bold" style={{ textAlign: 'center' }}>{names}</T>{small ? null : <Clear title={t.show} onPress={() => setOpen(true)} />}</View>;
+}
