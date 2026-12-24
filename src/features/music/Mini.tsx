@@ -18,7 +18,7 @@ export function TrackArt({ track, size }: { track: Track; size: number }) {
 }
 /** Мини-плеер: лежит поверх всех экранов, пока что-то играет. */
 export function Mini() {
-  const track = useTrack(), path = usePathname(), tabs = ['(tabs)', 'thing'].includes((useSegments() as string[])[0]), world = useWorld(track?.authorId), immune = useMood((s) => s.immune), [typing, setTyping] = useState(false);
+  const track = useTrack(), path = usePathname(), segs = useSegments() as string[], tabs = path !== '/' && ['(tabs)', 'thing'].includes(segs[0]), world = useWorld(track?.authorId), immune = useMood((s) => s.immune), [typing, setTyping] = useState(false);
   useEffect(() => { const a = Keyboard.addListener('keyboardDidShow', () => setTyping(true)), b = Keyboard.addListener('keyboardDidHide', () => setTyping(false)); return () => { a.remove(); b.remove(); }; }, []);
   const shown = !!track && !typing && path !== '/listen' && path !== '/enter', high = HIGH + (track?.song ? 58 : 0);
   const lift = tabs ? 6 : 0;

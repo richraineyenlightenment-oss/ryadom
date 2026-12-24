@@ -1,6 +1,5 @@
 import { fillSlot } from '@/core/slots';
 import { bar } from '@/core/ui/bar';
-import { twist } from './turn';
 import { useHub } from './state';
 import { MapLayer } from './Map';
 
@@ -10,7 +9,7 @@ export { WayHub } from './WayHub';
 export { PlacePage } from './PlacePage';
 export { useHub } from './state';
 
-bar.useLens = () => useHub((s) => s.lens);
-bar.turn = () => twist(1);
-bar.map = () => useHub.setState({ map: true });
+bar.map = (map) => useHub.setState({ map });
+bar.finger = (finger) => useHub.setState({ finger });
+bar.drop = () => useHub.setState((s) => ({ drop: s.drop + 1 }));
 fillSlot('app.overlay', 'map', MapLayer, { order: 80 });

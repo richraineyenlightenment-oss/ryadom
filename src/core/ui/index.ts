@@ -3,6 +3,7 @@ export * from './cut';
 export * from './dock';
 export * from './icons';
 export * from './insets';
+export * from './key';
 export * from './kit';
 export * from './people';
 export * from './screen';

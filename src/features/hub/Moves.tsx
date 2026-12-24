@@ -10,20 +10,20 @@ import { useRow, useRows } from '@/core/data/query';
 import { useTheme } from '@/core/design/theme';
 import { CLIP, SIZE } from '@/core/design/tokens';
 import { words } from '@/core/i18n';
-import { ALL, Alive, Icon, Press, T, passThrough, say, useInsets, useTurns, useWidth, useWorld, type IconName } from '@/core/ui';
+import { CKey, Icon, Press, T, passThrough, say, useInsets, useWidth, useWorld, type IconName } from '@/core/ui';
 import { useLink } from '@/features/feed/lens';
 import { Inside } from './Inside';
 import { useHub } from './state';
 import { twist } from './turn';
 
 const useT = words({
-  uk: { deep: 'Глибше', deepLong: 'Глибше: у світ автора', side: 'Поруч', sideLong: 'Поруч: наступна річ', home: 'На головний', back: 'Виворіт', face: 'Лице', backLong: 'Виворіт: як це зроблено', faceLong: 'Повернути обличчям', turn: 'Поворот', by: (w: string) => `Поруч: ${w}`, now: { theme: 'за темою', color: 'за кольором', sound: 'за звуком', author: 'за автором' } as never as string, alone: 'Поруч поки нічого немає' },
-  ru: { deep: 'Глубже', deepLong: 'Глубже: в мир автора', side: 'Рядом', sideLong: 'Рядом: следующая вещь', home: 'На главный', back: 'Изнанка', face: 'Лицо', backLong: 'Изнанка: как это сделано', faceLong: 'Повернуть лицом', turn: 'Поворот', by: (w: string) => `Рядом: ${w}`, now: { theme: 'по теме', color: 'по цвету', sound: 'по звуку', author: 'по автору' } as never as string, alone: 'Рядом пока ничего нет' },
+  uk: { deep: 'Глибше', deepLong: 'Глибше: у світ автора', side: 'Поруч', sideLong: 'Поруч: наступна річ', back: 'Виворіт', face: 'Лице', backLong: 'Виворіт: як це зроблено', faceLong: 'Повернути обличчям', turn: 'Поворот', by: (w: string) => `Поруч: ${w}`, now: { theme: 'за темою', color: 'за кольором', sound: 'за звуком', author: 'за автором' } as never as string, alone: 'Поруч поки нічого немає' },
+  ru: { deep: 'Глубже', deepLong: 'Глубже: в мир автора', side: 'Рядом', sideLong: 'Рядом: следующая вещь', back: 'Изнанка', face: 'Лицо', backLong: 'Изнанка: как это сделано', faceLong: 'Повернуть лицом', turn: 'Поворот', by: (w: string) => `Рядом: ${w}`, now: { theme: 'по теме', color: 'по цвету', sound: 'по звуку', author: 'по автору' } as never as string, alone: 'Рядом пока ничего нет' },
 });
 const N = 6, IN = { duration: 260, easing: Easing.out(Easing.cubic) };
 
 export function Moves({ id, children }: { id: string; children: ReactNode }) {
-  const t = useT(), c = useTheme(), ins = useInsets(), W = useWidth(), H = useWindowDimensions().height, here = useIsFocused(), thing = useRow('things', { id }).data, author = useRow('profiles', { id: thing?.author_id }).data, world = useWorld(thing?.author_id), lens = useHub((s) => s.lens), kick = useHub((s) => s.kick), [back, setBack] = useState(false), [seen] = useState(() => new Set<string>()), turns = useTurns(1, here && !c.calm, 5200);
+  const t = useT(), c = useTheme(), ins = useInsets(), W = useWidth(), H = useWindowDimensions().height, here = useIsFocused(), thing = useRow('things', { id }).data, author = useRow('profiles', { id: thing?.author_id }).data, world = useWorld(thing?.author_id), lens = useHub((s) => s.lens), kick = useHub((s) => s.kick), [back, setBack] = useState(false), [seen] = useState(() => new Set<string>());
   const all = useRows('things', { where: { state: 'live' }, order: [['live_at', 'desc']], limit: 80 }).data, list = useMemo(() => (thing && all ? (all.some((x) => x.id === thing.id) ? all : [thing, ...all]) : []), [all, thing]), link = useLink(list, lens);
   const flip = useSharedValue(0), wipe = useSharedValue(0), spin = useSharedValue(0), [next, setNext] = useState<{ id: string; color: string; way: number } | null>(null);
   useEffect(() => { seen.add(id); setBack(false); flip.value = 0; }, [id, seen, flip]);
@@ -61,7 +61,7 @@ export function Moves({ id, children }: { id: string; children: ReactNode }) {
       {next ? <View pointerEvents="auto" style={[StyleSheet.absoluteFill, CLIP, { bottom: SIZE.tabs + ins.bottom }]}>{Array.from({ length: N }, (_, i) => <Strip key={i} i={i} w={W / N} color={next.color} way={next.way} p={wipe} />)}</View> : null}
       <View style={{ height: SIZE.tabs + ins.bottom, paddingBottom: ins.bottom, paddingHorizontal: 6, backgroundColor: c.bar, flexDirection: 'row', alignItems: 'center' }}>
         {item('deep', t.deep, t.deepLong, deep)}{item('side', t.side, t.sideLong, () => side(1))}
-        <View style={{ width: 70, alignItems: 'center' }}><Press label={t.home} onPress={() => router.navigate('/')} style={{ width: 66, height: SIZE.tabs - 6, alignItems: 'center', justifyContent: 'center' }}><Alive text="C" w={42} h={46} suits={ALL} turn={turns[0] + kick} seed={4} /></Press></View>
+        <CKey on={here} kick={kick} />
         {item('flip', back ? t.face : t.back, back ? t.faceLong : t.backLong, over)}{item('turn', t.turn, t.turn, () => turn(1))}
       </View>
     </View>
