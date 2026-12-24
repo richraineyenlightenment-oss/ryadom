@@ -1,14 +1,13 @@
-// Дымка на входе и вещи в ней. Вещью становится каждая убежавшая буква. От каждого автора понемногу, поэтому главного здесь нет.
+// Вещи на входе, на ровном фоне. Вещью становится каждая убежавшая буква. От каждого автора понемногу, поэтому главного здесь нет.
 import { Image } from 'expo-image';
 import { useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { CLIP } from '@/core/design/tokens';
-import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
-import Svg, { Defs, Ellipse, G, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Svg, { G, Path, Rect } from 'react-native-svg';
 import { ASSETS, type AssetName } from '@/core/data/assets.gen';
 import { words } from '@/core/i18n';
-import { DAWN } from '@/core/design/air';
-import { Air, T } from '@/core/ui';
+import { T } from '@/core/ui';
 import { LeafArt } from './fx/Back';
 import { LEAF, arcs, petals, rand, rows, twig } from './fx/shapes';
 
@@ -25,9 +24,7 @@ export function Sea({ calm, finds, room }: { calm: boolean; finds: Bloom[]; /** 
   const k = Math.min(1, Math.max(0.6, room / 216));
   return (
     <View pointerEvents="none" accessible={false} aria-hidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', inset: 0, ...CLIP }}>
-      <Air colors={DAWN} />
       {finds.map((f) => <Drift key={f.key} f={f} k={k} calm={calm} />)}
-      <Fog left="-25%" top="24%" ms={19000} calm={calm} /><Fog left="-60%" top="56%" ms={26000} calm={calm} /><Fog left="20%" top="-20%" ms={31000} calm={calm} />
     </View>
   );
 }
@@ -53,8 +50,3 @@ const S = StyleSheet.create({
   note: { backgroundColor: '#ffffff', borderWidth: 1, borderColor: '#000000', paddingHorizontal: 10, paddingVertical: 8 },
   window: { width: 150, backgroundColor: '#d6d2ca', boxShadow: 'inset 1px 1px 0 #ffffff, inset -1px -1px 0 #4a4a4a, 0 5px 12px -5px #04264d88', padding: 3 }, bar: { backgroundColor: '#1b4fa8', paddingHorizontal: 6 },
 });
-function Fog({ left, top, ms, calm }: { left: `${number}%`; top: `${number}%`; ms: number; calm: boolean }) {
-  const t = useSharedValue(0); useEffect(() => { t.value = calm ? 0 : withRepeat(withTiming(1, { duration: ms, easing: Easing.inOut(Easing.ease) }), -1, true); }, [calm, ms, t]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateX: t.value * 90 }, { translateY: -t.value * 30 }, { scale: 1 + t.value * 0.12 }] }));
-  return <Animated.View style={[{ position: 'absolute', left, top, width: '150%', aspectRatio: 1.5 }, style]}><Svg width="100%" height="100%" viewBox="0 0 150 100"><Defs><RadialGradient id="fog" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor="#ffffff" stopOpacity={0.5} /><Stop offset=".45" stopColor="#ffffff" stopOpacity={0.28} /><Stop offset="1" stopColor="#ffffff" stopOpacity={0} /></RadialGradient></Defs><Ellipse cx="75" cy="50" rx="75" ry="50" fill="url(#fog)" /></Svg></Animated.View>;
-}

@@ -43,7 +43,7 @@ function Shell() {
             <Stack screenOptions={{ headerShown: false, animation: calm ? 'none' : 'default', contentStyle: { backgroundColor: t.back } }}>
               {/* Без аккаунта можно смотреть вещи, миры и правила. Остальное после входа. */}
               <Stack.Protected guard={!!id} redirectTo="/enter">
-                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="(tabs)" options={{ animation: 'none' }} />
                 <Stack.Screen name="make" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="talk/[id]" /><Stack.Screen name="circle/[id]" /><Stack.Screen name="people" /><Stack.Screen name="crew/[id]" /><Stack.Screen name="places" /><Stack.Screen name="place/[id]" /><Stack.Screen name="settings/index" /><Stack.Screen name="settings/world" /><Stack.Screen name="review" /><Stack.Screen name="day" /><Stack.Screen name="kin/[topic]" />
                 <Stack.Screen name="report" options={{ presentation: 'modal' }} />

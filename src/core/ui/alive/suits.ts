@@ -105,5 +105,7 @@ export const TOGETHER = {
 export const SUITS = { see: SEE, listen: LISTEN, make: MAKE, together: TOGETHER, /** Центр это ты: одеваешься во всё, что любишь. */ center: { ...SEE, ...LISTEN, ...MAKE, ...TOGETHER } } as const;
 /** C собирает всех: по очереди одевается в каждое направление. */
 export const ALL: Suit[] = Object.values(SUITS.center);
+/** Спокойный облик: одинаковый у всех слов, чтобы их сначала прочли. */
+export const REST: Suit = (c) => [{ d: one(c.put('unbounded')), fill: c.ink }];
 /** Проход сквозь букву: контур и точка, к которой летим. */
 export function gateOf(ch: string) { const c = HEARTS[ch] ? ch : 'C'; return { d: GLYPHS.dela[c][1], heart: HEARTS[c] }; }

@@ -11,10 +11,10 @@ const PAD = 16, FRAME = 58;
 interface Bit { on: 0 | 1 | 2; x: number; y: number; w: number; h: number; dx: number }
 interface Props {
   text: string; w: number; h: number; suits: readonly Suit[]; /** Меняется на единицу: пора сменить облик. */ turn: number; seed?: number;
-  /** Какой облик надет: по нему настраивается всё вокруг. */ onSuit?: (n: number) => void; /** Не менять никогда. */ still?: boolean; dark?: boolean;
+  /** Какой облик надет: по нему настраивается всё вокруг. */ onSuit?: (n: number) => void; /** Не менять никогда. */ still?: boolean; dark?: boolean; /** С какого облика начать. Без него начало случайное. */ from?: number;
 }
-export function Alive({ text, w, h, suits, turn, seed = 1, onSuit, still, dark }: Props) {
-  const theme = useTheme(), night = dark ?? theme.dark, calm = theme.calm || still, id = useId().replace(/\W/g, ''), first = useRef(turn), [at, setAt] = useState(() => (Math.floor(seed) + (calm ? 0 : START)) % suits.length), [bits, setBits] = useState<Bit[] | null>(null);
+export function Alive({ text, w, h, suits, turn, seed = 1, onSuit, still, dark, from }: Props) {
+  const theme = useTheme(), night = dark ?? theme.dark, calm = theme.calm || still, id = useId().replace(/\W/g, ''), first = useRef(turn), [at, setAt] = useState(() => from ?? (Math.floor(seed) + (calm ? 0 : START)) % suits.length), [bits, setBits] = useState<Bit[] | null>(null);
   const next = (at + 1) % suits.length, third = (at + 2) % suits.length, tell = useRef(onSuit);
   useEffect(() => { tell.current = onSuit; }); useEffect(() => { tell.current?.(at); }, [at]);
   useEffect(() => {

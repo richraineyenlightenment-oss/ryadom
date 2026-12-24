@@ -20,7 +20,7 @@ export function Places() {
   return (
     <Screen back title={t.title}>
       {ROOMS.map((room) => { const list = steps.filter((s) => s.in === room); return list.length ? <Glass key={room} style={{ gap: 2 }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 }}>{art[room]}<T look="title">{t[room]}</T></View>{list.map((s, i) => <View key={s.id}>{i ? <Rule /> : null}<Line title={s[lang][0]} text={s[lang][1]} onPress={() => router.push(s.go as never)} /></View>)}</Glass> : null; })}
-      <Clear title={t.again} onPress={() => { again(); setTips(true); say(t.started); router.navigate('/'); }} />
+      <Clear title={t.again} onPress={() => { again(); setTips(true); say(t.started); router.navigate('/feed'); }} />
     </Screen>
   );
 }

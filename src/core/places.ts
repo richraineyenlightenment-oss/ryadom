@@ -6,27 +6,27 @@ export interface Place {
   id: string; /** Куда ведёт. Пусто: функция ещё строится, откроется честный рассказ о ней. */ go?: string;
   /** Имя и одна строка, что внутри. */ uk: [name: string, line: string]; ru: [name: string, line: string];
 }
-export interface Way { id: WayId; uk: string; ru: string; places: Place[] }
+export interface Way { id: WayId; uk: string; ru: string; /** Что внутри, простыми словами: строка под словом на главном. */ line: Record<Lang, string>; places: Place[] }
 
 export const WAYS: Way[] = [
-  { id: 'see', uk: 'Дивитися', ru: 'Смотреть', places: [
+  { id: 'see', uk: 'Дивитися', ru: 'Смотреть', line: { uk: 'Що люди зробили й показали', ru: 'Что люди сделали и показали' }, places: [
     { id: 'feed', go: '/feed', uk: ['Стрічка', 'Що люди зробили й показали'], ru: ['Лента', 'Что люди сделали и показали'] },
     { id: 'subs', uk: ['Підписки', 'Нове від тих, кого ти обрав'], ru: ['Подписки', 'Новое от тех, кого ты выбрал'] },
     { id: 'fresh', uk: ['Нові імена', 'Ті, кого ще мало хто бачив'], ru: ['Новые имена', 'Те, кого ещё мало кто видел'] },
     { id: 'vibe', uk: ['За вайбом', 'Знайти за відчуттям, а не за словом'], ru: ['По вайбу', 'Найти по ощущению, а не по слову'] },
   ] },
-  { id: 'listen', uk: 'Слухати', ru: 'Слушать', places: [
+  { id: 'listen', uk: 'Слухати', ru: 'Слушать', line: { uk: 'Музика, історії та живі голоси', ru: 'Музыка, истории и живые голоса' }, places: [
     { id: 'music', go: '/music', uk: ['Музика', 'Треки людей і спільний плеєр'], ru: ['Музыка', 'Треки людей и общий плеер'] },
     { id: 'books', uk: ['Книги й голос', 'Оповідання, вірші, подкасти вголос'], ru: ['Книги и голос', 'Рассказы, стихи, подкасты вслух'] },
     { id: 'rooms', uk: ['Голосові кімнати', 'Поговорити вдвох або компанією'], ru: ['Голосовые комнаты', 'Поговорить вдвоём или компанией'] },
   ] },
-  { id: 'make', uk: 'Робити', ru: 'Делать', places: [
+  { id: 'make', uk: 'Робити', ru: 'Делать', line: { uk: 'Твої роботи й те, з чого творять', ru: 'Твои работы и то, из чего творят' }, places: [
     { id: 'mine', go: '/me?part=mine', uk: ['Мої роботи', 'Готове, чернетки й нова річ'], ru: ['Мои работы', 'Готовое, черновики и новая вещь'] },
     { id: 'boards', uk: ['Мудборди', 'Збирати настрій разом'], ru: ['Мудборды', 'Собирать настроение вместе'] },
     { id: 'looks', go: '/settings/world', uk: ['Дизайни', 'Свій вигляд, яким можна поділитися'], ru: ['Дизайны', 'Свой вид, которым можно поделиться'] },
     { id: 'market', uk: ['Маркет', 'Те, з чого творять: семпли, шрифти, пресети'], ru: ['Маркет', 'То, из чего творят: семплы, шрифты, пресеты'] },
   ] },
-  { id: 'together', uk: 'Разом', ru: 'Вместе', places: [
+  { id: 'together', uk: 'Разом', ru: 'Вместе', line: { uk: 'Люди, розмови, кола й команди', ru: 'Люди, разговоры, круги и команды' }, places: [
     { id: 'people', go: '/near', uk: ['Люди', 'Свої й ті, хто робить схоже'], ru: ['Люди', 'Свои и те, кто делает похожее'] },
     { id: 'talks', go: '/talks', uk: ['Чати', 'Твої розмови'], ru: ['Чаты', 'Твои разговоры'] },
     { id: 'circles', go: '/near?part=circles', uk: ['Кола', 'До пʼятдесяти людей про одне'], ru: ['Круги', 'До пятидесяти человек про одно'] },
@@ -42,7 +42,7 @@ export const CENTER: Place[] = [
 ];
 export const CENTER_NAME: Record<Lang, string> = { uk: 'Центр', ru: 'Центр' };
 /** Центр устроен как направление, только вокруг тебя. */
-export const CENTER_WAY: Way = { id: 'center', ...CENTER_NAME, places: CENTER };
+export const CENTER_WAY: Way = { id: 'center', ...CENTER_NAME, line: { uk: 'Усе твоє', ru: 'Всё твоё' }, places: CENTER };
 export const wayOf = (id: string | undefined) => (id === 'center' ? CENTER_WAY : WAYS.find((w) => w.id === id));
 export const placeOf = (id: string | undefined) => WAYS.flatMap((w) => w.places.map((place) => ({ way: w, place }))).find((x) => x.place.id === id);
 export const hrefOf = (p: Place) => p.go ?? `/place/${p.id}`;
