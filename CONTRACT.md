@@ -65,6 +65,7 @@ const send = useAct(() => db.insert('replies', { thing_id: id, body }));   // se
 declare module '@/core/db/types' { interface Rpcs { today: { args: { day: string }; result: string[] } } }
 localRpc('today', async ({ day }, { db, me }) => […]);      // из '@/core/db/local'
 afterInsert('replies', (row, { db }) => …);                  // замена триггера
+localHide('messages', (row, { rows, me }) => …);             // замена политики: true значит не отдавать
 ```
 
 **Примеры** для показа: `src/features/<x>/seed.ts` возвращает `Data`, строка в `seeds.ts`. Собирай через `row()` и `uid()` из `core/data/seed.ts`; тест сверит их с настоящей базой. Память с примерами сбрасывается сама, когда примеры меняются.

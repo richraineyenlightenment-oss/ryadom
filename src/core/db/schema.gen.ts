@@ -2,6 +2,7 @@
 export type Json = string | number | boolean | null | Json[] | { [key: string]: Json | undefined };
 
 export type MemberStatus = 'newcomer' | 'applied' | 'member' | 'suspended';
+export type ReportReason = 'stolen' | 'abuse' | 'nude' | 'intimate' | 'child' | 'violence' | 'place' | 'spam' | 'ai' | 'harm' | 'other';
 export type TalkKind = 'direct' | 'circle';
 export type TalkState = 'asked' | 'open' | 'closed';
 export type ThingKind = 'work' | 'sound' | 'idea' | 'meet';
@@ -23,6 +24,32 @@ export interface Tables {
   blocks: {
     owner_id: string;
     blocked_id: string;
+    created_at: string;
+  };
+  decisions: {
+    id: string;
+    moderator_id: string;
+    about_id: string | null;
+    about_name: string;
+    kind: string;
+    target_id: string;
+    title: string;
+    action: string;
+    rule: ReportReason;
+    words: string;
+    until: string | null;
+    created_at: string;
+    appeal_words: string | null;
+    appeal_at: string | null;
+    appeal_by: string | null;
+    appeal_yes: boolean | null;
+    appeal_reply: string | null;
+    appeal_done_at: string | null;
+  };
+  held: {
+    kind: string;
+    target_id: string;
+    was: string;
     created_at: string;
   };
   marks: {
@@ -84,9 +111,31 @@ export interface Tables {
     helped: boolean;
     created_at: string;
   };
+  reports: {
+    id: string;
+    kind: string;
+    target_id: string;
+    about_id: string | null;
+    reporter_id: string | null;
+    reason: ReportReason;
+    words: string;
+    urgency: number;
+    snapshot: Json;
+    hidden: boolean;
+    state: string;
+    decision_id: string | null;
+    created_at: string;
+  };
   saves: {
     owner_id: string;
     thing_id: string;
+    created_at: string;
+  };
+  suspensions: {
+    id: string;
+    was: MemberStatus;
+    until: string | null;
+    decision_id: string | null;
     created_at: string;
   };
   talk_members: {
@@ -125,6 +174,10 @@ export interface Tables {
     bytes: number | null;
     meta: Json;
     created_at: string;
+  };
+  thing_labels: {
+    thing_id: string;
+    label: string;
   };
   thing_topics: {
     thing_id: string;
@@ -176,6 +229,8 @@ export interface Tables {
 export interface Optional {
   accounts: 'locale' | 'age_ok_at' | 'rules_ok_at' | 'immune' | 'notify_at' | 'timezone' | 'settings';
   blocks: 'owner_id' | 'created_at';
+  decisions: 'id' | 'about_id' | 'about_name' | 'title' | 'words' | 'until' | 'created_at' | 'appeal_words' | 'appeal_at' | 'appeal_by' | 'appeal_yes' | 'appeal_reply' | 'appeal_done_at';
+  held: 'was' | 'created_at';
   marks: 'owner_id' | 'thing_id' | 'created_at';
   messages: 'id' | 'author_id' | 'kind' | 'body' | 'file' | 'ref_id' | 'created_at' | 'edited_at' | 'gone_at';
   moderators: never;
@@ -183,11 +238,14 @@ export interface Optional {
   profile_topics: 'profile_id' | 'makes';
   profiles: 'city' | 'can' | 'near' | 'focus' | 'takes_orders' | 'status' | 'created_at';
   replies: 'id' | 'author_id' | 'body' | 'anchor' | 'drawing' | 'helped' | 'created_at';
+  reports: 'id' | 'about_id' | 'reporter_id' | 'words' | 'urgency' | 'snapshot' | 'hidden' | 'state' | 'decision_id' | 'created_at';
   saves: 'owner_id' | 'created_at';
+  suspensions: 'was' | 'until' | 'decision_id' | 'created_at';
   talk_members: 'accepted' | 'read_at' | 'joined_at';
   talks: 'id' | 'kind' | 'state' | 'thing_id' | 'created_by' | 'created_at' | 'last_at';
   thing_authors: 'part' | 'ok';
   thing_files: 'id' | 'kind' | 'thumb_path' | 'label' | 'sort' | 'width' | 'height' | 'seconds' | 'bytes' | 'meta' | 'created_at';
+  thing_labels: never;
   thing_topics: never;
   things: 'id' | 'author_id' | 'kind' | 'state' | 'want' | 'craft' | 'body' | 'how' | 'tools' | 'question' | 'from_thing_id' | 'poster' | 'created_at' | 'live_at';
   topics: 'sort';
@@ -205,6 +263,16 @@ export const SCHEMA: { [T in keyof Tables]: { key: (keyof Tables[T] & string)[];
     key: ['owner_id', 'blocked_id'],
     columns: ['owner_id', 'blocked_id', 'created_at'],
     defaults: { owner_id: 'me', created_at: 'now' },
+  },
+  decisions: {
+    key: ['id'],
+    columns: ['id', 'moderator_id', 'about_id', 'about_name', 'kind', 'target_id', 'title', 'action', 'rule', 'words', 'until', 'created_at', 'appeal_words', 'appeal_at', 'appeal_by', 'appeal_yes', 'appeal_reply', 'appeal_done_at'],
+    defaults: { id: 'uuid', about_name: { value: "" }, title: { value: "" }, words: { value: "" }, created_at: 'now' },
+  },
+  held: {
+    key: ['kind', 'target_id'],
+    columns: ['kind', 'target_id', 'was', 'created_at'],
+    defaults: { was: { value: "" }, created_at: 'now' },
   },
   marks: {
     key: ['owner_id', 'part'],
@@ -241,10 +309,20 @@ export const SCHEMA: { [T in keyof Tables]: { key: (keyof Tables[T] & string)[];
     columns: ['id', 'thing_id', 'author_id', 'body', 'anchor', 'drawing', 'helped', 'created_at'],
     defaults: { id: 'uuid', author_id: 'me', body: { value: "" }, helped: { value: false }, created_at: 'now' },
   },
+  reports: {
+    key: ['id'],
+    columns: ['id', 'kind', 'target_id', 'about_id', 'reporter_id', 'reason', 'words', 'urgency', 'snapshot', 'hidden', 'state', 'decision_id', 'created_at'],
+    defaults: { id: 'uuid', words: { value: "" }, urgency: { value: 3 }, snapshot: { value: {} }, hidden: { value: false }, state: { value: "open" }, created_at: 'now' },
+  },
   saves: {
     key: ['owner_id', 'thing_id'],
     columns: ['owner_id', 'thing_id', 'created_at'],
     defaults: { owner_id: 'me', created_at: 'now' },
+  },
+  suspensions: {
+    key: ['id'],
+    columns: ['id', 'was', 'until', 'decision_id', 'created_at'],
+    defaults: { was: { value: "member" }, created_at: 'now' },
   },
   talk_members: {
     key: ['talk_id', 'profile_id'],
@@ -265,6 +343,11 @@ export const SCHEMA: { [T in keyof Tables]: { key: (keyof Tables[T] & string)[];
     key: ['id'],
     columns: ['id', 'thing_id', 'kind', 'path', 'thumb_path', 'label', 'sort', 'width', 'height', 'seconds', 'bytes', 'meta', 'created_at'],
     defaults: { id: 'uuid', kind: { value: "image" }, label: { value: "" }, sort: { value: 0 }, meta: { value: {} }, created_at: 'now' },
+  },
+  thing_labels: {
+    key: ['thing_id', 'label'],
+    columns: ['thing_id', 'label'],
+    defaults: {  },
   },
   thing_topics: {
     key: ['thing_id', 'topic_id'],

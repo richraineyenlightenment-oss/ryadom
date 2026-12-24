@@ -10,13 +10,13 @@ import { FACES, PLAIN, inkOn, mix, type Texture, type World } from './worlds';
 /** 0 сетка, 0.5 лента, 1 мир автора. */
 export type Level = 0 | 0.5 | 1;
 export type Marks = Partial<Record<'color' | 'font' | 'tex' | 'shape', World>>;
-interface Mood { skin: SkinId; immune: boolean; marks: Marks; world: World | null; level: Level; setSkin(s: SkinId): void; setImmune(v: boolean): void; setMarks(m: Marks): void; infect(w: World | null, level: Level): void }
+interface Mood { skin: SkinId; immune: boolean; /** Меньше движения: выбор человека, вдобавок к настройке телефона. */ calm: boolean; /** Показывать подсказки. */ tips: boolean; marks: Marks; world: World | null; level: Level; setSkin(s: SkinId): void; setImmune(v: boolean): void; setCalm(v: boolean): void; setTips(v: boolean): void; setMarks(m: Marks): void; infect(w: World | null, level: Level): void }
 
 export const useMood = create<Mood>()(keep('mood', (set) => ({
-  skin: 'print', immune: false, marks: {}, world: null, level: 0,
-  setSkin: (skin) => set({ skin }), setImmune: (immune) => set({ immune }), setMarks: (marks) => set({ marks }),
+  skin: 'print', immune: false, calm: false, tips: true, marks: {}, world: null, level: 0,
+  setSkin: (skin) => set({ skin }), setImmune: (immune) => set({ immune }), setCalm: (calm) => set({ calm }), setTips: (tips) => set({ tips }), setMarks: (marks) => set({ marks }),
   infect: (world, level) => set({ world: level ? world : null, level: world ? level : 0 }),
-}), (s) => ({ skin: s.skin, immune: s.immune, marks: s.marks })));
+}), (s) => ({ skin: s.skin, immune: s.immune, calm: s.calm, tips: s.tips, marks: s.marks })));
 
 export interface Theme extends Skin { gel: string; onGel: string; wa: string; wb: string; tex: Texture; face: { family: string; size: number }; level: Level; calm: boolean }
 
@@ -33,7 +33,7 @@ export function paint(skin: Skin, marks: Marks, world: World | null, level: Leve
 
 const Ctx = createContext<Theme>(paint(SKINS.print, {}, null, 0));
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const { skin, immune, marks, world, level } = useMood(), calm = !!useReducedMotion();
+  const { skin, immune, marks, world, level, calm: still } = useMood(), calm = !!useReducedMotion() || still;
   // Иммунитет бережёт ленту. Открытый целиком чужой мир остаётся чужим: туда человек пришёл сам.
   const shown: Level = (immune || calm) && level < 1 ? 0 : level;
   const theme = useMemo(() => paint(SKINS[skin], marks, world, shown, calm), [skin, marks, world, shown, calm]);

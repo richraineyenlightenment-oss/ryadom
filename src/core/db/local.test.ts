@@ -1,6 +1,6 @@
 import { beforeEach, expect, it } from 'vitest';
 import { PEOPLE, THINGS, seed } from '../data/seed';
-import { createLocalDb } from './local';
+import { createLocalDb, localHide } from './local';
 
 let me: string | null, db: ReturnType<typeof createLocalDb>;
 beforeEach(() => { me = PEOPLE.matvey; db = createLocalDb({ seed, me: () => me }); });
@@ -32,4 +32,10 @@ it('память переживает перезапуск, а изменени�
   await one.insert('things', { title: 'Останусь' }); await new Promise((r) => setTimeout(r, 250));
   const two = createLocalDb({ seed, me: () => me, store });
   expect(await two.one('things', { title: 'Останусь' })).not.toBeNull(); expect(heard).toEqual(['things']);
+});
+it('скрытое политикой не отдаётся, но и не пропадает', async () => {
+  localHide('saves', (s, { rows, me: who }) => s.owner_id !== who && rows('blocks').length === 0);
+  await db.insert('saves', { thing_id: THINGS.moth }); expect(await db.list('saves')).toHaveLength(1);
+  me = PEOPLE.ira; expect(await db.list('saves')).toEqual([]); expect(await db.one('saves', { thing_id: THINGS.moth })).toBeNull();
+  await db.insert('blocks', { blocked_id: PEOPLE.lev }); expect(await db.list('saves')).toHaveLength(1);
 });
