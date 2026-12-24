@@ -9,9 +9,7 @@ export const isImage = (s: Spot | null | undefined): s is ImageSpot => !!s && 'x
 export const isSound = (s: Spot | null | undefined): s is SoundSpot => !!s && 't' in s;
 export const isText = (s: Spot | null | undefined): s is TextSpot => !!s && 'q' in s;
 
-export type Tone = 'hit' | 'weak';
 export type Ear = 'answer' | 'read' | 'share';
-export type Hope = 'any' | 'hit' | 'weak';
 export const QUOTE = 400, R = { min: 0.1, max: 0.5, step: 0.05 } as const, PER_THING = 10, PER_DAY = 60;
 
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -45,7 +43,7 @@ export function findQuote(body: string, { from, q }: TextSpot): number | null {
 }
 
 type File = Pick<Row<'thing_files'>, 'id' | 'kind' | 'seconds'>;
-type About = Pick<Row<'things'>, 'ear' | 'hope' | 'body'>;
+type About = Pick<Row<'things'>, 'ear' | 'body'>;
 export function goodSpot(anchor: Json | null, body: string, files: File[]): boolean {
   const s = readSpot(anchor); if (!s || Object.keys(anchor as object).some((k) => !(k in s))) return false;
   if (isText(s)) return !!s.q.trim() && [...s.q].length <= QUOTE && body.includes(s.q);
@@ -54,12 +52,8 @@ export function goodSpot(anchor: Json | null, body: string, files: File[]): bool
   const end = f.seconds === null ? 86_400 : f.seconds + 1;
   return f.kind === 'audio' && s.t >= 0 && s.t <= end && (s.to === undefined || (s.to > s.t && s.to <= end));
 }
-/** Есть ли в вещи на что показать. */
-export const canPoint = (body: string, files: Pick<File, 'kind'>[]) => !!body.trim() || files.some((f) => f.kind === 'image' || f.kind === 'audio');
 /** Почему отклик не уйдёт. null: всё хорошо. */
-export function refusal(r: { tone: string | null; anchor: Json | null }, thing: About, files: File[]): 'echo_closed' | 'echo_only_hit' | 'bad_place' | 'need_place' | null {
+export function refusal(r: { anchor: Json | null }, thing: About, files: File[]): 'echo_closed' | 'bad_place' | null {
   if (thing.ear === 'share') return 'echo_closed';
-  if (r.tone === 'weak' && thing.hope === 'hit') return 'echo_only_hit';
-  if (r.anchor !== null && !goodSpot(r.anchor, thing.body, files)) return 'bad_place';
-  return r.tone === 'weak' && r.anchor === null && canPoint(thing.body, files) ? 'need_place' : null;
+  return r.anchor !== null && !goodSpot(r.anchor, thing.body, files) ? 'bad_place' : null;
 }

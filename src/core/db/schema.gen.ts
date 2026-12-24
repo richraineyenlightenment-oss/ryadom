@@ -220,6 +220,7 @@ export interface Tables {
     tone: string | null;
     answer: string | null;
     answered_at: string | null;
+    shown: boolean;
   };
   reports: {
     id: string;
@@ -414,7 +415,7 @@ export interface Optional {
   notices: 'id' | 'from_id' | 'thing_id' | 'data' | 'created_at' | 'seen_at';
   profile_topics: 'profile_id' | 'makes';
   profiles: 'city' | 'can' | 'near' | 'focus' | 'takes_orders' | 'status' | 'created_at';
-  replies: 'id' | 'author_id' | 'body' | 'anchor' | 'drawing' | 'helped' | 'created_at' | 'tone' | 'answer' | 'answered_at';
+  replies: 'id' | 'author_id' | 'body' | 'anchor' | 'drawing' | 'helped' | 'created_at' | 'tone' | 'answer' | 'answered_at' | 'shown';
   reports: 'id' | 'about_id' | 'reporter_id' | 'words' | 'urgency' | 'snapshot' | 'hidden' | 'state' | 'decision_id' | 'created_at';
   saves: 'owner_id' | 'created_at';
   songs: 'id' | 'owner_id' | 'artist' | 'cover' | 'why' | 'created_at';
@@ -563,8 +564,8 @@ export const SCHEMA: { [T in keyof Tables]: { key: (keyof Tables[T] & string)[];
   },
   replies: {
     key: ['id'],
-    columns: ['id', 'thing_id', 'author_id', 'body', 'anchor', 'drawing', 'helped', 'created_at', 'tone', 'answer', 'answered_at'],
-    defaults: { id: 'uuid', author_id: 'me', body: { value: "" }, helped: { value: false }, created_at: 'now' },
+    columns: ['id', 'thing_id', 'author_id', 'body', 'anchor', 'drawing', 'helped', 'created_at', 'tone', 'answer', 'answered_at', 'shown'],
+    defaults: { id: 'uuid', author_id: 'me', body: { value: "" }, helped: { value: false }, created_at: 'now', shown: { value: false } },
   },
   reports: {
     key: ['id'],
