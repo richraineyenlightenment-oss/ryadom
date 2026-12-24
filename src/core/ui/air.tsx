@@ -9,7 +9,8 @@ import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, wi
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { ASSETS } from '../data/assets.gen';
 import { useRows } from '../data/query';
-import { airy, airOf } from '../design/air';
+import { airy, airOf, spread } from '../design/air';
+import { mix } from '../design/worlds';
 import { useMood, useTheme } from '../design/theme';
 
 /** Где висят пятна: доли ширины и высоты, размер в долях ширины. Соседние по списку не стоят рядом, и все одного веса. */
@@ -19,13 +20,13 @@ const SEATS = [[0.05, 0.1, 1.5], [0.98, 0.34, 1.5], [0.08, 0.6, 1.5], [0.92, 0.8
 function useDay(on: boolean) {
   const things = useRows('things', { where: { state: 'live' }, order: [['live_at', 'desc']], limit: 40 }, { enabled: on }).data, ids = useMemo(() => [...new Set(things?.map((x) => x.author_id))].slice(0, 6).sort(), [things]);
   const worlds = useRows('worlds', { where: { id: { in: ids } } }, { enabled: on && ids.length > 0 }).data;
-  return useMemo(() => airOf(ids.flatMap((id) => worlds?.find((w) => w.id === id) ?? [])), [ids, worlds]);
+  return useMemo(() => spread(airOf(ids.flatMap((id) => worlds?.find((w) => w.id === id) ?? []))), [ids, worlds]);
 }
 /** colors: от одного до шести цветов, поровну. Пусто: цвета дня, а когда на экране чей-то мир, цвета его автора. move={false}: облака стоят, для соседних страниц ленты. drops={false}: без капель, для экрана, где стекло уже есть. */
 export function Air({ colors, move = true, drops = true }: { colors?: readonly string[]; move?: boolean; drops?: boolean }) {
   const t = useTheme(), world = useMood((s) => s.world), here = useIsFocused(), day = useDay(!colors), guest = here && world && t.loud > 0 && (t.parts.has('spot') || t.parts.has('back')) ? airOf([world], true) : null;
   const list = (colors ?? guest ?? day).slice(0, 6).map((c) => airy(c, t.id)), key = `${t.id}${list.join()}`, still = t.calm || !here || !move;
-  const base = t.dark ? '#0a0d16' : airy(list[0], 'print', 0.86);
+  const base = t.dark ? '#0a0d16' : mix(list[0], '#ffffff', 0.6);
   return (
     <View pointerEvents="none" accessible={false} aria-hidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, { overflow: 'hidden', backgroundColor: base }]}>
       <Animated.View key={key} entering={t.calm ? undefined : FadeIn.duration(900)} exiting={t.calm ? undefined : FadeOut.duration(900)} style={[StyleSheet.absoluteFill, { backgroundColor: base }]}>

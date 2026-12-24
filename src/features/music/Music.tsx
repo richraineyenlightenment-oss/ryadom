@@ -5,9 +5,10 @@ import { View } from 'react-native';
 import { useAct, useProfile, useRows } from '@/core/data/query';
 import { useMe } from '@/core/data/who';
 import type { Row } from '@/core/db/types';
-import { Clear, Empty, Failed, Gel, Glass, Icon, IconButton, Loading, Press, Rule, Screen, T, useThingFiles, type Thing } from '@/core/ui';
+import { airOf } from '@/core/design/air';
+import { Clear, Empty, Failed, Gel, Glass, Icon, IconButton, Loading, Press, Rule, Screen, T, useThingFiles, useWorld, type Thing } from '@/core/ui';
 import { TrackArt } from './Mini';
-import { clock, play, toggle, usePlayer } from './player';
+import { clock, play, toggle, usePlayer, useTrack } from './player';
 import { Song } from './song';
 import { toTrack, tracksOf, useAuthor, useIsOn, useVersion } from './tracks';
 import { inTurn } from './turn';
@@ -21,8 +22,10 @@ export function Music() {
   const songs = useRows('songs', { order: [['created_at', 'desc']], limit: 30 }).data?.filter((s) => s.owner_id !== me) ?? [], wait = files.isPending || (ids.length > 0 && q.isPending), lost = (files.isError && !files.data) || (q.isError && !q.data);
   // Включаем с нажатой строки, остальные встают в очередь за ней.
   const from = useAct(async (id: string) => { const s = usePlayer.getState(); if (s.list[s.at]?.thingId === id) return toggle(); const all = await tracksOf(list), at = all.findIndex((x) => x.thingId === id); if (at >= 0) play(all, at); });
+  // Пока играет, воздух берёт цвета автора трека.
+  const track = useTrack(), world = useWorld(track?.authorId), air = useMemo(() => (track?.authorId ? airOf([world], true) : undefined), [track?.authorId, world]);
   return (
-    <Screen title={tr.music} tab>
+    <Screen title={tr.music} air={air} tab>
       {lost ? <Failed onPress={() => { void files.refetch(); void q.refetch(); }} /> : wait ? <Loading /> : list.length ? <>
         <Gel title={tr.all} icon="play" busy={from.busy} onPress={() => from.run(list[0].id)} />
         <Glass style={{ paddingVertical: 8 }}>{list.map((x, i) => <View key={x.id}>{i ? <Rule /> : null}<Sound thing={x} onPlay={() => from.run(x.id)} /></View>)}</Glass>

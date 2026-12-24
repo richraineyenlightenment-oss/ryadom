@@ -112,7 +112,10 @@ function Kinds() {
     </Screen>
   );
 }
-function KindArt({ kind, size }: { kind: string; size: number }) { return kind === 'sound' ? <TapeThing size={size} /> : kind === 'idea' ? <BubbleThing size={size} /> : kind === 'meet' ? <View style={{ width: size, height: size }}><View style={{ position: 'absolute', right: 0, top: 0 }}><Buddy color="#9a62ff" size={size * 0.68} /></View><View style={{ position: 'absolute', left: 0, bottom: 0 }}><Buddy color="#1f8dff" size={size * 0.8} /></View></View> : <FeedThing size={size} />; }
+function KindArt({ kind, size }: { kind: string; size: number }) {
+  const Art = { sound: TapeThing, idea: BubbleThing, work: FeedThing }[kind];
+  return <View style={{ width: size, height: size }}>{Art ? <Art size={size} /> : <><View style={{ position: 'absolute', right: 0, top: 0 }}><Buddy color="#9a62ff" size={size * 0.68} /></View><View style={{ position: 'absolute', left: 0, bottom: 0 }}><Buddy color="#1f8dff" size={size * 0.8} /></View></>}</View>;
+}
 /** Несколько тем сразу. */
 function Tags({ value, options, onChange }: { value: string[]; options: { id: string; name: string }[]; onChange: (v: string[]) => void }) {
   const c = useTheme();

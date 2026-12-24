@@ -11,7 +11,7 @@ import { useMe } from '@/core/data/who';
 import { useMood, useTheme } from '@/core/design/theme';
 import { useLang, words } from '@/core/i18n';
 import { keep } from '@/core/store';
-import { Clear, Gel, IconButton, T, say, useDock, useInsets } from '@/core/ui';
+import { Air, Clear, Gel, Glass, IconButton, T, say, useDock, useInsets } from '@/core/ui';
 import { useIsModerator } from '@/features/safety/settings';
 import { STEPS, firstOf, tipAt } from './steps';
 
@@ -40,12 +40,13 @@ function Strip({ path }: { path: string }) {
   if (!show || !now) return null;
   const [title, text] = now[lang], close = () => { setShut(true); if (!done) end(); };
   return (
-    <Animated.View entering={c.calm ? undefined : FadeInUp.duration(220)} style={{ backgroundColor: c.field, paddingTop: 12, paddingHorizontal: 14, paddingBottom: ins.bottom + 12, gap: 10, borderTopWidth: 1, borderColor: c.line }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+    <Animated.View entering={c.calm ? undefined : FadeInUp.duration(220)} style={{ overflow: 'hidden', paddingTop: 2, paddingHorizontal: 10, paddingBottom: ins.bottom + 10 }}>
+      <Air move={false} drops={false} />
+      <Glass style={{ padding: 12, paddingLeft: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1 }} accessibilityLiveRegion="polite"><T look="lead">{title}{n >= 0 ? <T look="small">{`   ${t.of(n + 1, first.length)}`}</T> : null}</T><T look="soft">{text}</T></View>
         {done ? <Clear title={t.ok} onPress={close} /> : <Gel title={next ? t.go : t.finish} onPress={() => { if (next) router.navigate(next.go as never); else { close(); router.navigate('/'); } }} />}
         <IconButton name="close" size={40} label={t.shut} onPress={() => { close(); if (done) setTips(false); say(t.off); }} />
-      </View>
+      </Glass>
     </Animated.View>
   );
 }

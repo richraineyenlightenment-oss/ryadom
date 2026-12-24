@@ -13,7 +13,7 @@ import { Air } from './air';
 import { Cut } from './cut';
 import { useDock } from './dock';
 import { useInsets } from './insets';
-import { Gel, Glass, IconButton } from './kit';
+import { Chip, Gel, Glass, IconButton } from './kit';
 import { T } from './text';
 import { useToast } from './toast';
 
@@ -31,7 +31,7 @@ export function Screen({ title, poster, posterPath, air, back, right, children, 
   const head = back || title || right ? (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 }}>
       {back ? <IconButton name="back" label={tr.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /> : null}
-      <View style={{ flex: 1 }}>{title ? <Cut big={!back}>{title}</Cut> : null}</View>{right}
+      <View style={{ flex: 1 }}>{!title ? null : poster || posterPath ? <Chip big={!back}>{title}</Chip> : <Cut big={!back}>{title}</Cut>}</View>{right}
     </View>
   ) : null;
   const pad = { paddingTop: ins.top + 14, paddingHorizontal: SPACE.m };
