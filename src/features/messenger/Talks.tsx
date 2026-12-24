@@ -6,7 +6,7 @@ import { InWorld, useTheme } from '@/core/design/theme';
 import { MARK } from '@/core/design/tokens';
 import { ago } from '@/core/i18n';
 import { Slot } from '@/core/slots';
-import { Buddy, Dot, Empty, Failed, Glass, Loading, PeopleParts, Press, Rule, Screen, T, TalkThing, ThingArt, usePeopleTitle, useWorld } from '@/core/ui';
+import { Buddy, Dot, Empty, Failed, Glass, Loading, Press, Rule, Screen, T, TalkThing, ThingArt, useWorld } from '@/core/ui';
 import { useCrews, useTies } from '@/features/ties';
 import { circleOfTalk } from './circle';
 import { useTalks } from './data';
@@ -16,17 +16,16 @@ import type { TalkRow } from './types';
 import { useT } from './words';
 
 export function Talks() {
-  const tr = useT(), title = usePeopleTitle().title, me = useMe(), { data, isError, refetch } = useTalks(), list = data ?? [];
+  const tr = useT(), me = useMe(), { data, isError, refetch } = useTalks(), list = data ?? [];
   const asks = list.filter((t) => t.kind === 'direct' && t.state === 'asked' && !t.accepted), sent = list.filter((t) => t.kind === 'direct' && t.state === 'asked' && t.accepted), open = list.filter((t) => t.kind === 'direct' && t.state === 'open'), rooms = new Set(useCrews().mine.map((c) => c.talk_id)), crews = list.filter((t) => rooms.has(t.id)), circles = list.filter((t) => t.kind === 'circle' && !rooms.has(t.id)), close = new Set(useTies().data?.filter((p) => p.friend === 'yes').map((p) => p.person)), friends = open.filter((t) => close.has(t.other_id ?? '')), others = open.filter((t) => !close.has(t.other_id ?? '')), shut = list.filter((t) => t.kind === 'direct' && t.state === 'closed' && (!t.accepted || t.last));
   const group = (title: string | null, rows: TalkRow[]) => rows.length ? <Glass style={{ gap: 4 }}>{title ? <T look="bold" accessibilityRole="header">{title}</T> : null}{rows.map((t, i) => <View key={t.id}>{i ? <Rule /> : null}<TalkLine talk={t} me={me} /></View>)}</Glass> : null;
   return (
-    <Screen title={title} tab>
-      <PeopleParts at="talks" />
+    <Screen title={tr.chats} tab>
       <Slot name="talks.top" props={{}} />
       {!data ? isError ? <Failed onPress={() => void refetch()} /> : <Loading /> : <>
         {asks.map((t) => <Ask key={t.id} talk={t} />)}
         {group(tr.friends, friends)}{group(tr.crews, crews)}{group(friends.length || crews.length ? tr.others : null, others)}{group(tr.circles, circles)}{group(tr.sentAsks, sent)}{group(tr.shut, shut)}
-        {!asks.length && !open.length && !crews.length && !circles.length ? <Empty title={tr.emptyTitle} text={tr.emptyText} action={tr.toFeed} onPress={() => router.navigate('/')} /> : null}
+        {!asks.length && !open.length && !crews.length && !circles.length ? <Empty title={tr.emptyTitle} text={tr.emptyText} action={tr.toFeed} onPress={() => router.navigate('/feed')} /> : null}
       </>}
     </Screen>
   );

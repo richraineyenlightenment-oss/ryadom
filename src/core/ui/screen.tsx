@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, usePathname, type Href } from 'expo-router';
 import { type ReactNode } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
@@ -7,7 +7,8 @@ import { ASSETS, type AssetName } from '../data/assets.gen';
 import { useFile } from '../data/files';
 import { useTheme } from '../design/theme';
 import { SIZE, SPACE } from '../design/tokens';
-import { words } from '../i18n';
+import { useLang, words } from '../i18n';
+import { wayAt } from '../places';
 import { Slot } from '../slots';
 import { Air } from './air';
 import { Cut } from './cut';
@@ -21,16 +22,18 @@ const useT = words({ uk: { back: 'Назад', again: 'Спробувати ще
 
 /** Фон экрана. Обычно это воздух в цветах дня. name: плакат вещи, path: свой, напечатанный при публикации; он лежит в дымке, а не поверх неё. back: проступает мир того, на кого смотришь. air: свои цвета воздуха. */
 export function Poster({ name, path, back, air }: { name?: string | null; path?: string | null; back?: boolean; air?: readonly string[] }) {
-  const { id, loud } = useTheme(), own = useFile('worlds', path), art = own ?? (name && name !== 'calm' ? ASSETS[`posters/${id}-${name}` as AssetName] : undefined);
-  return <><Air colors={air} />{art ? <Image source={art} style={[StyleSheet.absoluteFill, { opacity: id === 'paper' ? 1 : 0.72 }]} contentFit="cover" contentPosition="top" transition={200} accessible={false} /> : null}{back && loud ? <Slot name="world.back" props={{}} /> : null}</>;
+  const { art: kind, loud } = useTheme(), own = useFile('worlds', path), art = own ?? (name && name !== 'calm' ? ASSETS[`posters/${kind}-${name}` as AssetName] : undefined);
+  // Обычный экран стоит на ровном фоне, как вход. Воздух только там, где его принёс чужой мир.
+  return <>{air ? <Air colors={air} /> : null}{art ? <Image source={art} style={[StyleSheet.absoluteFill, { opacity: 0.72 }]} contentFit="cover" contentPosition="top" transition={200} accessible={false} /> : null}{back && loud ? <Slot name="world.back" props={{}} /> : null}</>;
 }
 
-interface Props { title?: string; poster?: string | null; posterPath?: string | null; /** Свои цвета воздуха вместо цветов дня. */ air?: readonly string[]; back?: boolean; right?: ReactNode; children?: ReactNode; /** false: экран сам управляет прокруткой. */ scroll?: boolean; footer?: ReactNode; /** Экран внутри вкладок: снизу место под панель. */ tab?: boolean }
-export function Screen({ title, poster, posterPath, air, back, right, children, scroll = true, footer, tab }: Props) {
-  const t = useTheme(), ins = useInsets(), tr = useT(), bottom = (tab ? SIZE.tabs + 24 : 16) + ins.bottom + useDock((s) => s.height);
-  const head = back || title || right ? (
+interface Props { title?: string; poster?: string | null; posterPath?: string | null; /** Свои цвета воздуха вместо цветов дня. */ air?: readonly string[]; back?: boolean; right?: ReactNode; children?: ReactNode; /** false: экран сам управляет прокруткой. */ scroll?: boolean; footer?: ReactNode; /** Экран внутри вкладок: снизу место под панель. */ tab?: boolean; /** Куда ведёт стрелка на экране вкладки. Без этого: в направление, которому экран принадлежит. */ up?: { go: string; name: string } }
+export function Screen({ title, poster, posterPath, air, back, right, children, scroll = true, footer, tab, up: over }: Props) {
+  const t = useTheme(), ins = useInsets(), tr = useT(), lang = useLang((s) => s.lang), bottom = (tab ? SIZE.tabs + 24 : 16) + ins.bottom + useDock((s) => s.height);
+  const way = wayAt(usePathname()), step = tab ? (over ?? (way ? { go: `/to/${way.id}`, name: way[lang] } : null)) : null;
+  const head = back || step || title || right ? (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 }}>
-      {back ? <IconButton name="back" label={tr.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /> : null}
+      {back ? <IconButton name="back" label={tr.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /> : step ? <IconButton name="back" label={`${tr.back}. ${step.name}`} onPress={() => router.navigate(step.go as Href)} /> : null}
       <View style={{ flex: 1 }}>{!title ? null : poster || posterPath ? <Chip big={!back}>{title}</Chip> : <Cut big={!back}>{title}</Cut>}</View>{right}
     </View>
   ) : null;

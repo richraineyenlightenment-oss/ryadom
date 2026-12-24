@@ -6,26 +6,25 @@ import { runOnJS } from 'react-native-reanimated';
 import { useMe } from '@/core/data/who';
 import { useTheme } from '@/core/design/theme';
 import { SIZE } from '@/core/design/tokens';
-import { words } from '@/core/i18n';
-import { Slot } from '@/core/slots';
+import { useLang, words } from '@/core/i18n';
+import { WAYS } from '@/core/places';
 import { Clear, Cut, Empty, Failed, Glass, IconButton, Loading, Poster, T, useDock, useInsets } from '@/core/ui';
 import { useLeak } from '@/features/worlds/fx/Leak';
 import { Deck, type Box } from './Deck';
 import { Grid, type GridRef } from './Grid';
-import { Sections } from './Sections';
 import { seen, useStream } from './stream';
 
 export { Tile } from './Tile';
 const useT = words({
-  uk: { title: 'Стрічка', news: 'Що нового', tune: 'Як підібрано', again: 'Показати свіже', was: 'Нове закінчилось', wasText: 'Далі те, що вже було. Нові речі стануть нагорі, коли відкриєш стрічку знову.', over: 'Це всі речі', overText: 'Ти бачиш усе, що люди встигли покласти.', none: 'Нових речей поки немає', noneText: 'Ти бачиш усе, що люди встигли покласти. Можна додати своє.', put: 'Покласти річ' },
-  ru: { title: 'Лента', news: 'Что нового', tune: 'Как подобрано', again: 'Показать свежее', was: 'Новое закончилось', wasText: 'Дальше то, что уже было. Новые вещи встанут наверх, когда откроешь ленту снова.', over: 'Это все вещи', overText: 'Ты видишь всё, что люди успели положить.', none: 'Новых вещей пока нет', noneText: 'Ты видишь всё, что люди успели положить. Можно добавить своё.', put: 'Положить вещь' },
+  uk: { title: 'Стрічка', back: 'Назад', tune: 'Як підібрано', again: 'Показати свіже', was: 'Нове закінчилось', wasText: 'Далі те, що вже було. Нові речі стануть нагорі, коли відкриєш стрічку знову.', over: 'Це всі речі', overText: 'Ти бачиш усе, що люди встигли покласти.', none: 'Нових речей поки немає', noneText: 'Ти бачиш усе, що люди встигли покласти. Можна додати своє.', put: 'Покласти річ' },
+  ru: { title: 'Лента', back: 'Назад', tune: 'Как подобрано', again: 'Показать свежее', was: 'Новое закончилось', wasText: 'Дальше то, что уже было. Новые вещи встанут наверх, когда откроешь ленту снова.', over: 'Это все вещи', overText: 'Ты видишь всё, что люди успели положить.', none: 'Новых вещей пока нет', noneText: 'Ты видишь всё, что люди успели положить. Можно добавить своё.', put: 'Положить вещь' },
 });
 
 type Node = ComponentRef<typeof View>;
 
 /** Сетка и лента: одно место на двух расстояниях. Издалека видно всё, вблизи одну вещь. */
 export function Today() {
-  const t = useT(), c = useTheme(), ins = useInsets(), dock = useDock((s) => s.height), me = useMe(), { items, more, again, wait, busy, over, lost } = useStream(), [size, setSize] = useState({ w: 0, h: 0 }), [deck, setDeck] = useState<{ start: number; box: Box } | null>(null);
+  const t = useT(), lang = useLang((s) => s.lang), c = useTheme(), ins = useInsets(), dock = useDock((s) => s.height), me = useMe(), { items, more, again, wait, busy, over, lost } = useStream(), [size, setSize] = useState({ w: 0, h: 0 }), [deck, setDeck] = useState<{ start: number; box: Box } | null>(null);
   const root = useRef<Node>(null), grid = useRef<GridRef>(null), scroll = useRef<ComponentRef<typeof ScrollView>>(null), at = useRef(0), tall = useRef(0);
   const place = (v: Node | null) => new Promise<Box | null>((ok) => { if (!v) ok(null); else v.measureInWindow((x, y, w, h) => ok({ x, y, w, h })); });
   const measure = useCallback(async (i: number): Promise<Box | null> => { const [a, b] = await Promise.all([place(root.current), place(grid.current?.tile(i) ?? null)]); return a && b ? { ...b, x: b.x - a.x, y: b.y - a.y } : null; }, []);
@@ -52,8 +51,7 @@ export function Today() {
       <Poster name="calm" />
       <GestureDetector gesture={pinch} touchAction="pan-y">
         <ScrollView ref={scroll} style={{ marginBottom: ins.bottom + SIZE.under }} aria-hidden={!!deck} importantForAccessibility={deck ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={!!deck} onScroll={(e) => { at.current = e.nativeEvent.contentOffset.y; look(); }} onContentSizeChange={(_, h) => { tall.current = h; }} refreshControl={Platform.OS === 'web' ? undefined : <RefreshControl refreshing={false} onRefresh={top} />} scrollEventThrottle={64} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: ins.top + 14, paddingHorizontal: 12, gap: 12, paddingBottom: SIZE.tabs - SIZE.under + dock + 24 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60, gap: 8 }}><View style={{ flex: 1 }}><Cut big>{t.title}</Cut></View>{me ? <><IconButton name="repeat" label={t.again} onPress={top} /><IconButton name="gear" label={t.tune} onPress={() => router.push('/day')} /><View><IconButton name="bell" label={t.news} onPress={() => router.push('/news')} /><View pointerEvents="none" style={{ position: 'absolute', right: 2, top: 2 }}><Slot name="tab.mark" props={{ tab: 'me' }} /></View></View></> : null}</View>
-          <Sections />
+          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60, gap: 8 }}><IconButton name="back" label={`${t.back}. ${WAYS[0][lang]}`} onPress={() => router.navigate('/to/see')} /><View style={{ flex: 1 }}><Cut big>{t.title}</Cut></View>{me ? <><IconButton name="repeat" label={t.again} onPress={top} /><IconButton name="edit" label={t.tune} onPress={() => router.push('/day')} /></> : null}</View>
           {lost ? <Failed onPress={again} /> : wait || !size.h ? <Loading /> : !items.length ? <Empty title={t.none} text={t.noneText} action={t.put} onPress={() => router.push('/make')} /> : (
             <>
               <Grid ref={grid} items={items} row={row} leak={leak} onOpen={(i) => void dive(i)} line={<Glass style={{ gap: 6 }}><T look="title">{t.was}</T><T look="soft">{t.wasText}</T></Glass>} />

@@ -3,6 +3,7 @@ import './circles';
 import './credits';
 import './feed';
 import './guide';
+import './hub';
 import './messenger';
 import './music';
 import './responses';

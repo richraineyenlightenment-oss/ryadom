@@ -1,33 +1,35 @@
-// Дымка на входе и вещи в ней. Вещью становится каждая убежавшая буква. От каждого автора понемногу, поэтому главного здесь нет.
+// Вещи на входе, на ровном фоне. Вещью становится каждая убежавшая буква. От каждого автора понемногу, поэтому главного здесь нет.
 import { Image } from 'expo-image';
 import { useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { CLIP } from '@/core/design/tokens';
-import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
-import Svg, { Defs, Ellipse, G, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Svg, { G, Path, Rect } from 'react-native-svg';
 import { ASSETS, type AssetName } from '@/core/data/assets.gen';
 import { words } from '@/core/i18n';
-import { DAWN } from '@/core/design/air';
-import { Air, T } from '@/core/ui';
+import type { Row } from '@/core/db/types';
+import { T, ThingArt } from '@/core/ui';
 import { LeafArt } from './fx/Back';
 import { LEAF, arcs, petals, rand, rows, twig } from './fx/shapes';
 
 const useT = words({ uk: { hi: 'привіт.\nя просто подивитися', idea: 'ідея.exe', hang: 'Не відповідає. Зачекати?' }, ru: { hi: 'привет.\nя просто посмотреть', idea: 'идея.exe', hang: 'Не отвечает. Подождать?' } });
 const PICS: [AssetName, number, number][] = [['things/film', 54, 106], ['things/hum', 110, 80], ['things/patch', 98, 96], ['things/shroom', 92, 100], ['things/window', 92, 101], ['things/beat', 108, 97], ['photos/moth', 88, 88], ['photos/sketch', 78, 104], ['photos/dog', 90, 90], ['photos/jacket-cut', 82, 118]];
 const DRAWN = ['rows', 'arcs', 'dream', 'twig', 'leaves', 'hi', 'idea'] as const;
-type Find = (typeof DRAWN)[number] | (typeof PICS)[number];
+type Find = (typeof DRAWN)[number] | (typeof PICS)[number] | { thing: Row<'things'> };
+const pic = (...names: string[]) => PICS.filter(([n]) => names.some((x) => n.endsWith(x)));
+/** Что вылетает из слова в каждом месте: вещи оттуда же, куда слово ведёт. */
+const SETS = { all: [...PICS, ...DRAWN], see: [...pic('moth', 'dog', 'window', 'sketch', 'shroom'), 'dream', 'arcs'], listen: [...pic('hum', 'beat', 'film'), 'rows', 'arcs'], make: [...pic('patch', 'jacket-cut', 'sketch', 'shroom'), 'idea', 'twig'], together: ['hi', 'idea', 'dream', 'leaves', ...pic('dog')], quiet: ['leaves', 'twig', ...pic('moth', 'shroom')] } satisfies Record<string, Find[]>;
+export type Kind = keyof typeof SETS;
 export interface Bloom { key: number; x: number; y: number; delay: number; find: Find; tilt: number; ms: number }
 /** Одна и та же вещь не выпадает дважды подряд. */
-let bag: Find[] = [], count = 0;
-export function bloom(x: number, y: number, delay: number): Bloom { if (!bag.length) bag = [...PICS, ...DRAWN].map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map(([, v]) => v); return { key: ++count, x, y, delay, find: bag.pop()!, tilt: (Math.random() - 0.5) * 26, ms: 6200 + Math.random() * 1500 }; }
+const bags: Partial<Record<Kind, Find[]>> = {}; let count = 0;
+export function bloom(x: number, y: number, delay: number, kind: Kind = 'all', own?: Row<'things'>): Bloom { let bag = bags[kind] ?? []; if (!bag.length) bag = (SETS[kind] as Find[]).map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map(([, v]) => v); const find = own ? { thing: own } : bag.pop()!; bags[kind] = bag; return { key: ++count, x, y, delay, find, tilt: (Math.random() - 0.5) * 26, ms: 6200 + Math.random() * 1500 }; }
 
 export function Sea({ calm, finds, room }: { calm: boolean; finds: Bloom[]; /** Сколько места над названием: на низком экране вещи мельче. */ room: number }) {
   const k = Math.min(1, Math.max(0.6, room / 216));
   return (
     <View pointerEvents="none" accessible={false} aria-hidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', inset: 0, ...CLIP }}>
-      <Air colors={DAWN} />
       {finds.map((f) => <Drift key={f.key} f={f} k={k} calm={calm} />)}
-      <Fog left="-25%" top="24%" ms={19000} calm={calm} /><Fog left="-60%" top="56%" ms={26000} calm={calm} /><Fog left="20%" top="-20%" ms={31000} calm={calm} />
     </View>
   );
 }
@@ -35,7 +37,7 @@ const D = 170, AT = [0, 0.055, 0.72, 1];
 function Drift({ f, k, calm }: { f: Bloom; k: number; calm: boolean }) {
   const t = useSharedValue(calm ? 0.3 : 0); useEffect(() => { if (!calm) t.value = withDelay(f.delay, withTiming(1, { duration: f.ms, easing: Easing.linear })); }, [calm, f, t]);
   const style = useAnimatedStyle(() => ({ opacity: interpolate(t.value, AT, [0, 1, 0.95, 0]), transform: [{ translateY: interpolate(t.value, AT, [0, 0, -12, -38]) }, { rotate: `${f.tilt + interpolate(t.value, AT, [-30, 0, 5, 12])}deg` }, { scale: k * interpolate(t.value, AT, [0.25, 1, 1, 1.2]) }] }), [f, k]);
-  return <Animated.View style={[{ position: 'absolute', left: f.x - D / 2, top: f.y - D / 2, width: D, height: D, alignItems: 'center', justifyContent: 'center' }, style]}>{typeof f.find === 'string' ? <Drawn kind={f.find} seed={f.key} /> : <Image source={ASSETS[f.find[0]]} contentFit={f.find[0].startsWith('photos') && !f.find[0].endsWith('cut') ? 'cover' : 'contain'} style={[{ width: f.find[1], height: f.find[2] }, f.find[0].startsWith('photos') && !f.find[0].endsWith('cut') ? S.print : null]} />}</Animated.View>;
+  return <Animated.View style={[{ position: 'absolute', left: f.x - D / 2, top: f.y - D / 2, width: D, height: D, alignItems: 'center', justifyContent: 'center' }, style]}>{typeof f.find === 'string' ? <Drawn kind={f.find} seed={f.key} /> : 'thing' in f.find ? <ThingArt thing={f.find.thing} width={96} max={104} /> : <Image source={ASSETS[f.find[0]]} contentFit={f.find[0].startsWith('photos') && !f.find[0].endsWith('cut') ? 'cover' : 'contain'} style={[{ width: f.find[1], height: f.find[2] }, f.find[0].startsWith('photos') && !f.find[0].endsWith('cut') ? S.print : null]} />}</Animated.View>;
 }
 /** Кусочки миров, у которых нет фотографии: сбой, узор, ветка, окошко. */
 function Drawn({ kind, seed }: { kind: (typeof DRAWN)[number]; seed: number }) {
@@ -53,8 +55,3 @@ const S = StyleSheet.create({
   note: { backgroundColor: '#ffffff', borderWidth: 1, borderColor: '#000000', paddingHorizontal: 10, paddingVertical: 8 },
   window: { width: 150, backgroundColor: '#d6d2ca', boxShadow: 'inset 1px 1px 0 #ffffff, inset -1px -1px 0 #4a4a4a, 0 5px 12px -5px #04264d88', padding: 3 }, bar: { backgroundColor: '#1b4fa8', paddingHorizontal: 6 },
 });
-function Fog({ left, top, ms, calm }: { left: `${number}%`; top: `${number}%`; ms: number; calm: boolean }) {
-  const t = useSharedValue(0); useEffect(() => { t.value = calm ? 0 : withRepeat(withTiming(1, { duration: ms, easing: Easing.inOut(Easing.ease) }), -1, true); }, [calm, ms, t]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateX: t.value * 90 }, { translateY: -t.value * 30 }, { scale: 1 + t.value * 0.12 }] }));
-  return <Animated.View style={[{ position: 'absolute', left, top, width: '150%', aspectRatio: 1.5 }, style]}><Svg width="100%" height="100%" viewBox="0 0 150 100"><Defs><RadialGradient id="fog" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor="#ffffff" stopOpacity={0.5} /><Stop offset=".45" stopColor="#ffffff" stopOpacity={0.28} /><Stop offset="1" stopColor="#ffffff" stopOpacity={0} /></RadialGradient></Defs><Ellipse cx="75" cy="50" rx="75" ry="50" fill="url(#fog)" /></Svg></Animated.View>;
-}

@@ -26,24 +26,24 @@ function useDay(on: boolean) {
 /** colors: от одного до шести цветов, поровну. Пусто: цвета дня, а когда на экране чей-то мир, цвета его автора. move={false}: облака стоят, для соседних страниц ленты. drops={false}: без капель, для экрана, где стекло уже есть. */
 export function Air({ colors, move = true, drops = true }: { colors?: readonly string[]; move?: boolean; drops?: boolean }) {
   const t = useTheme(), world = useMood((s) => s.world), here = useIsFocused(), day = useDay(!colors), guest = here && world && t.loud > 0 && (t.parts.has('spot') || t.parts.has('back')) ? airOf([world], true) : null;
-  const list = (colors ?? guest ?? day).slice(0, 6).map((c) => airy(c, t.id)), key = `${t.id}${list.join()}`, still = t.calm || !here || !move;
-  const base = t.dark ? '#0a0d16' : mix(list[0], '#ffffff', 0.6);
+  const list = (colors ?? guest ?? day).slice(0, 6).map((c) => airy(c, t.id)), key = `${t.id}${list.join()}`, still = t.calm || !here || !move, /** Чей-то цвет нарочно: чужой мир, вход. Обычный экран это чистая тема и слабый отсвет дня. */ thick = !!colors || !!guest;
+  const base = t.back;
   return (
     <View pointerEvents="none" accessible={false} aria-hidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, { ...CLIP, backgroundColor: base }]}>
-      <Animated.View key={key} entering={t.calm ? undefined : FadeIn.duration(900)} exiting={t.calm ? undefined : FadeOut.duration(900)} style={[StyleSheet.absoluteFill, { backgroundColor: base }]}>
-        {SEATS.map(([x, y, size], i) => <Cloud key={i} x={x} y={y} size={size} color={list[i % list.length]} ms={19000 + i * 4100} way={i % 2 ? -1 : 1} still={still} />)}
-        {t.dark ? null : <Cloud x={0.5} y={0.42} size={1.1} color="#ffffff" ms={27000} way={1} still={still} soft />}
+      <Animated.View key={key + thick} entering={t.calm ? undefined : FadeIn.duration(900)} exiting={t.calm ? undefined : FadeOut.duration(900)} style={[StyleSheet.absoluteFill, { backgroundColor: base }]}>
+        {SEATS.map(([x, y, size], i) => <Cloud key={i} x={x} y={y} size={size} color={list[i % list.length]} ms={19000 + i * 4100} way={i % 2 ? -1 : 1} still={still} faint={thick ? 1 : t.dark ? 0.34 : 0.3} />)}
+        {t.dark || !thick ? null : <Cloud x={0.5} y={0.42} size={1.1} color="#ffffff" ms={27000} way={1} still={still} soft />}
       </Animated.View>
-      {drops ? <Image source={ASSETS['posters/glass']} accessible={false} contentFit="cover" style={[StyleSheet.absoluteFill, { opacity: t.dark ? 0.5 : 0.9 }]} /> : null}
+      {drops && thick ? <Image source={ASSETS['posters/glass']} accessible={false} contentFit="cover" style={[StyleSheet.absoluteFill, { opacity: t.dark ? 0.5 : 0.9 }]} /> : null}
     </View>
   );
 }
-function Cloud({ x, y, size, color, ms, way, still, soft }: { x: number; y: number; size: number; color: string; ms: number; way: number; still: boolean; soft?: boolean }) {
+function Cloud({ x, y, size, color, ms, way, still, soft, faint = 1 }: { faint?: number; x: number; y: number; size: number; color: string; ms: number; way: number; still: boolean; soft?: boolean }) {
   const id = useId().replace(/\W/g, ''), t = useSharedValue(0);
   useEffect(() => { t.value = still ? t.value : withRepeat(withTiming(1, { duration: ms, easing: Easing.inOut(Easing.ease) }), -1, true); }, [still, ms, t]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: way * t.value * 60 }, { translateY: -way * t.value * 44 }, { scale: 1 + t.value * 0.14 }] }));
   return (
-    <Animated.View style={[{ position: 'absolute', left: `${(x - size / 2) * 100}%`, top: `${y * 100}%`, width: `${size * 100}%`, aspectRatio: 1 }, style]}>
+    <Animated.View style={[{ opacity: faint, position: 'absolute', left: `${(x - size / 2) * 100}%`, top: `${y * 100}%`, width: `${size * 100}%`, aspectRatio: 1 }, style]}>
       <Svg width="100%" height="100%" viewBox="0 0 100 100" style={{ transform: [{ translateY: '-50%' }] }}><Defs><RadialGradient id={id} cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor={color} stopOpacity={soft ? 0.5 : 0.95} /><Stop offset=".45" stopColor={color} stopOpacity={soft ? 0.25 : 0.6} /><Stop offset="1" stopColor={color} stopOpacity={0} /></RadialGradient></Defs><Ellipse cx="50" cy="50" rx="50" ry="50" fill={`url(#${id})`} /></Svg>
     </Animated.View>
   );

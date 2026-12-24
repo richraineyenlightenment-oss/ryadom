@@ -93,8 +93,3 @@ export function AppealForm({ decision, main }: { decision: string; main?: boolea
   if (!open) return main ? <Gel title={t.appeal} onPress={() => setOpen(true)} /> : <Clear title={t.appeal} onPress={() => setOpen(true)} />;
   return <><Field label={t.why} value={text} onChangeText={setText} multiline maxLength={1000} /><Gel title={t.send} busy={go.busy} disabled={!text.trim()} onPress={() => go.run()} /></>;
 }
-/** Строка в «Я»: что нового, а у модератора ещё очередь. */
-export function NewsRow({ mod, waiting }: { mod: boolean; waiting: number }) {
-  const t = useT(), me = useMe(), n = useRows('notices', { where: { owner_id: me ?? undefined, seen_at: null } }, { live: true }).data?.length ?? 0;
-  return <Glass><Line title={t.row} text={n ? `${t.new}: ${n}` : undefined} left={<Icon name="bell" />} onPress={() => router.push('/news')} /><Rule /><Line title={t.places} left={<Icon name="grid" />} onPress={() => router.push('/places')} />{mod ? <><Rule /><Line title={t.review} text={t.reviewText(waiting)} left={<Icon name="flag" />} onPress={() => router.push('/review')} /></> : null}</Glass>;
-}

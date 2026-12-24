@@ -30,11 +30,6 @@ const useT = words({
   },
 });
 
-/** Ряд входов над лентой. Уйдёт, когда разделы будут на карте. */
-export function Sections() {
-  const t = useT(), me = useMe(); if (!me) return null;
-  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><Clear title={t.follow} onPress={() => router.push('/follow')} /><Clear title={t.fresh} onPress={() => router.push('/fresh')} /><Clear title={t.vibe} onPress={() => router.push('/vibe')} /></View>;
-}
 /** Вещи в том порядке, в каком их назвал сервер. */
 function Found({ ids, none, text }: { ids: string[]; none: string; text?: string }) {
   const q = useRows('things', { where: { id: { in: ids }, state: 'live' } }, { enabled: ids.length > 0 });

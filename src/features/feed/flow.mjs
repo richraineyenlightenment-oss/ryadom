@@ -12,7 +12,7 @@ const swipe = (dy) => drag((k) => [{ x: 195, y: 420 - dy * k }]);
 const deck = () => p.evaluate(() => { const l = [...document.querySelectorAll('div')].find((x) => getComputedStyle(x).scrollSnapType.startsWith('y')); return l ? l.scrollTop / l.clientHeight : -1; });
 const must = (ok, text) => { if (!ok) throw new Error(text); console.log('✓', text); };
 try {
-  await p.goto(base); await p.getByLabel(/, .+/).first().waitFor(); await p.waitForTimeout(1500);
+  await p.goto(`${base}/feed`); await p.getByLabel(/, .+/).first().waitFor(); await p.waitForTimeout(1500);
   // Плитка подписана «Название. Автор, ремесло».
   const tiles = () => p.evaluate(() => [...document.querySelectorAll('[role="button"][aria-label]')].filter((e) => /^.+\. .+, .+$/.test(e.getAttribute('aria-label'))).map((e) => { const r = e.getBoundingClientRect(); return { name: e.getAttribute('aria-label').split('. ')[0], x: r.x + r.width / 2, y: r.y + r.height / 2, top: r.top, bottom: r.bottom }; }));
   const was = (await tiles())[0]; await swipe(200); const now = (await tiles()).find((x) => x.name === was.name); must(!now || now.top < was.top - 40, 'сетка листается пальцем'); must((await deck()) < 0, 'листание ничего не открывает');

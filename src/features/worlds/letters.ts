@@ -1,3 +1,4 @@
+import { WIDE } from './wide.gen';
 // Буквы названия: шрифты, начинки и точная ширина. Строка считается заранее, поэтому название всегда помещается целиком и не обрезается.
 export const TOP = [...'project'];
 /** Имя это «project C», а слово после C меняется. Первые два придумали Микита и Матвей. Список можно менять как угодно: новая буква должна быть в ORDER и в шрифтах из assets/fonts/sign. */
@@ -21,19 +22,25 @@ export const FACES: readonly [family: string, k: number, wide: readonly number[]
   ['sign_shade', 0.7, [0.78, 0.84, 0.84, 0.79, 0.75, 0.73, 0.76, 0.73, 0.83, 0.70, 0.83, 0.81, 0.86, 0.85, 0.80, 0.81, 0.85, 0.75, 0.72]],
   ['sign_type', 1.05, [0.60, 0.60, 0.60, 0.60, 0.60, 0.60, 0.60, 0.60, 0.60, 0.60, 0.60, 0.60, 0.60, 0.60, 0.60, 0.60, 0.60, 0.60, 0.60]],
   ['sign_serif', 1.08, [0.50, 0.33, 0.50, 0.28, 0.44, 0.44, 0.28, 0.67, 0.44, 0.28, 0.50, 0.50, 0.50, 0.50, 0.28, 0.50, 0.50, 0.39, 0.33]],
+  // Только для слов внутри приложения, на входе не выпадает.
+  ['sign_iso', 0.86, []],
 ];
 export const FILLS = ['ink', 'dots', 'stitch', 'line', 'paint', 'holo', 'hatch', 'raw', 'moss', 'acid', 'fungi', 'moth', 'jacket2', 'dusk'] as const;
 export type Fill = (typeof FILLS)[number];
 export interface Look { face: number; fill: Fill }
-const GOTHIC = FACES.findIndex(([f]) => f === 'sign_gothic'), SERIF = FACES.findIndex(([f]) => f === 'sign_serif'), any = <T,>(a: readonly T[]) => a[(Math.random() * a.length) | 0];
+const GOTHIC = FACES.findIndex(([f]) => f === 'sign_gothic'), SERIF = FACES.findIndex(([f]) => f === 'sign_serif'), ISO = FACES.findIndex(([f]) => f === 'sign_iso'), PLAIN = FACES.findIndex(([f]) => f === 'ui_bold'), any = <T,>(a: readonly T[]) => a[(Math.random() * a.length) | 0];
 
 /** Во что одеть букву. Верхняя строка всегда чёрная, у неё меняется только шрифт. У C готического не бывает: в нём её не узнать. */
 export function wear(char: string, top: boolean): Look {
-  let face = (Math.random() * FACES.length) | 0; if (char === 'C' && face === GOTHIC) face = 0;
+  let face = (Math.random() * ISO) | 0; if (char === 'C' && face === GOTHIC) face = 0;
   const fill = top ? 'ink' : any(FILLS); return { face: fill === 'raw' ? SERIF : face, fill };
 }
 /** Ширина буквы при кегле 1, с просветом. */
-export const wide = (char: string, face: number) => FACES[face][1] * FACES[face][2][ORDER.indexOf(char)] + 0.05;
+export const wide = (char: string, face: number) => FACES[face][1] * (FACES[face][2][ORDER.indexOf(char)] || WIDE[char]?.[face] || (char === ' ' ? 0.3 : 0.7)) + 0.05;
+/** Во что одеть букву любого слова приложения, хоть кириллицей. Шрифт берётся из тех, где такая буква есть. fills: если нужен не весь набор. */
+export function wearAny(char: string, fills: readonly Fill[] = FILLS): Look {
+  const have = FACES.flatMap((_, i) => (WIDE[char]?.[i] && !(char === 'C' && i === GOTHIC) ? [i] : [])); return { face: have.length ? any(have) : PLAIN, fill: any(fills) };
+}
 /** Где стоят середины букв и какой у строки кегль. room: сколько места по ширине, most: крупнее не делать. */
 export function lay(chars: string[], looks: Look[], room: number, most: number) {
   const w = chars.map((c, i) => wide(c, looks[i].face)), sum = w.reduce((a, b) => a + b, 0), size = Math.min(most, room / sum); let x = (room - sum * size) / 2;

@@ -8,8 +8,8 @@ const at = (path) => page.waitForURL(base + path);
 try {
   await page.goto(`${base}/`); await at('/enter');
   await page.goto(`${base}/world/ira`); await page.getByText('Нашивка').first().waitFor(); console.log('✓ мир по ссылке виден без входа');
-  await page.goto(`${base}/enter`); await page.getByText('Войти как тестер').click(); await at('/');
-  await page.getByText('Гнилушки').first().click(); await page.getByText('Всё сразу').first().click(); await page.getByText('Всё сразу').waitFor({ state: 'detached' }); console.log('✓ сетка, лента и обратно');
+  await page.goto(`${base}/enter`); await page.getByText('Войти как тестер').click(); await at('/'); await page.goto(`${base}/feed`);
+  await page.getByLabel(/^Гнилушки\./).first().click(); await page.getByText('Всё сразу').first().click(); await page.getByText('Всё сразу').waitFor({ state: 'detached' }); console.log('✓ сетка, лента и обратно');
   await page.goto(`${base}/thing/00000000-0000-4000-8000-000000740001`); await page.getByLabel('Сохранить себе').click();
   await page.locator('[aria-label="Сохранить себе"][aria-selected="true"]').waitFor(); await page.waitForTimeout(400); await page.reload();
   await page.locator('[aria-label="Сохранить себе"][aria-selected="true"]').waitFor(); console.log('✓ сохранённое переживает перезапуск');

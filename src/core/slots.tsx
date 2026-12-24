@@ -9,6 +9,8 @@ export interface Slots {
   'thing.actions': { thing: Row<'things'> };
   /** Блоки под вещью: ответы, пометки. */
   'thing.sections': { thing: Row<'things'>; files: Row<'thing_files'>[] };
+  /** Изнанка вещи: титры, путь, версии. */
+  'thing.back': { thing: Row<'things'>; files: Row<'thing_files'>[] };
   /** Меню вещи: пожаловаться, скрыть. */
   'thing.menu': { thing: Row<'things'>; close: () => void };
   /** Поля в «Положить». save: что записать, когда вещь уже сохранена; повтор с тем же id заменяет прежнее, null убирает. Может вызваться дважды при плохой связи, поэтому запись не должна двоить. */
@@ -26,6 +28,8 @@ export interface Slots {
   'talks.top': Record<string, never>;
   /** Чужой мир за содержимым экрана. Рисуют «Миры». */
   'world.back': Record<string, never>;
+  /** Название экрана живыми буквами, как на входе. w: сколько места, h: кегль. */
+  'app.title': { text: string; w: number; h: number };
   /** Точка «есть новое» на вкладке. */
   'tab.mark': { tab: 'people' | 'me' };
   /** Поверх всего приложения: мини-плеер. */

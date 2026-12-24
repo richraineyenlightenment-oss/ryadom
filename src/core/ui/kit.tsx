@@ -29,8 +29,8 @@ interface Btn { title: string; onPress?: () => void; icon?: IconName; disabled?:
 export function Gel({ title, onPress, icon, disabled, busy, style, label }: Btn) {
   const t = useTheme(), off = disabled || busy;
   return (
-    <Press onPress={onPress} disabled={off} label={label ?? title} style={[ui.button, { backgroundColor: t.gel, borderRadius: t.gelRadius, opacity: disabled ? 0.55 : 1, boxShadow: `inset 0 0 0 1px ${mix(t.gel, '#000000', 0.3)}, inset 0 -2px 5px #ffffffb0, 0 8px 18px -6px ${alpha(mix(t.gel, '#000000', 0.5), 0.65)}` }, style]}>
-      <LinearGradient colors={['#ffffffb8', '#ffffff14']} style={[ui.shine, t.gelRadius < 16 && { borderTopLeftRadius: t.gelRadius, borderTopRightRadius: t.gelRadius, borderBottomLeftRadius: t.gelRadius / 2, borderBottomRightRadius: t.gelRadius / 2 }]} />
+    <Press onPress={onPress} disabled={off} label={label ?? title} style={[ui.button, { backgroundColor: t.gel, borderRadius: t.gelRadius, opacity: disabled ? 0.55 : 1, boxShadow: !t.gloss ? undefined : `inset 0 0 0 1px ${mix(t.gel, '#000000', 0.3)}, inset 0 -2px 5px #ffffffb0, 0 8px 18px -6px ${alpha(mix(t.gel, '#000000', 0.5), 0.65)}` }, style]}>
+      {t.gloss ? <LinearGradient colors={['#ffffffb8', '#ffffff14']} style={[ui.shine, t.gelRadius < 16 && { borderTopLeftRadius: t.gelRadius, borderTopRightRadius: t.gelRadius, borderBottomLeftRadius: t.gelRadius / 2, borderBottomRightRadius: t.gelRadius / 2 }]} /> : null}
       {busy ? <ActivityIndicator color={t.onGel} /> : icon ? <Icon name={icon} color={t.onGel} size={20} /> : null}
       <T look="lead" color={t.onGel} numberOfLines={2} style={{ textAlign: 'center', flexShrink: 1 }}>{title}</T>
     </Press>
@@ -40,8 +40,8 @@ export function Gel({ title, onPress, icon, disabled, busy, style, label }: Btn)
 export function Clear({ title, onPress, icon, disabled, busy, style, label, danger }: Btn & { danger?: boolean }) {
   const t = useTheme(), k = danger ? null : t.keys, c = danger ? t.danger : (k?.ink ?? t.ink);
   return (
-    <Press onPress={onPress} disabled={disabled || busy} label={label ?? title} style={[ui.button, { overflow: 'hidden', opacity: disabled ? 0.55 : 1, borderRadius: k?.radius ?? 26, boxShadow: k ? `inset 0 0 0 2px ${k.line}` : t.dark ? 'inset 0 0 0 1px #6f7e90, inset 0 1px 0 #ffffff73' : 'inset 0 0 0 1px #ffffffd0, 0 4px 10px -5px #04264d80' }, style]}>
-      <LinearGradient colors={k ? [mix(k.back, '#ffffff', t.dark ? 0.12 : 0.5), k.back] : t.dark ? ['#4a5462', '#1a202a'] : ['#ffffffd0', '#ffffff70']} style={StyleSheet.absoluteFill} />
+    <Press onPress={onPress} disabled={disabled || busy} label={label ?? title} style={[ui.button, { overflow: 'hidden', opacity: disabled ? 0.55 : 1, borderRadius: k?.radius ?? (t.gloss ? 26 : t.gelRadius), boxShadow: k ? `inset 0 0 0 2px ${k.line}` : !t.gloss ? undefined : t.dark ? 'inset 0 0 0 1px #6f7e90, inset 0 1px 0 #ffffff73' : 'inset 0 0 0 1px #ffffffd0, 0 4px 10px -5px #04264d80' }, !k && !t.gloss && { borderWidth: 1.5, borderColor: alpha(t.ink, 0.5) }, style]}>
+      <LinearGradient colors={k ? [mix(k.back, '#ffffff', t.dark ? 0.12 : 0.5), k.back] : !t.gloss ? [t.back, t.back] : t.dark ? ['#4a5462', '#1a202a'] : ['#ffffffd0', '#ffffff70']} style={StyleSheet.absoluteFill} />
       {busy ? <ActivityIndicator color={c} /> : icon ? <Icon name={icon} color={c} size={20} /> : null}
       <T look="bold" color={c} numberOfLines={2} style={{ textAlign: 'center', flexShrink: 1 }}>{title}</T>
     </Press>
@@ -50,7 +50,7 @@ export function Clear({ title, onPress, icon, disabled, busy, style, label, dang
 /** Круглая кнопка со значком. label читает программа для незрячих. */
 export function IconButton({ name, label, onPress, on, size = 48, disabled }: { name: IconName; label: string; onPress?: () => void; on?: boolean; size?: number; disabled?: boolean }) {
   const t = useTheme(), k = t.keys;
-  return <Press onPress={onPress} label={label} disabled={disabled} aria-selected={on} style={{ width: size, height: size, borderRadius: k ? Math.min(size / 2, k.radius) : size / 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', opacity: disabled ? 0.5 : 1, boxShadow: `0 5px 12px -5px #04264d99${k ? `, inset 0 0 0 2px ${k.line}` : ''}` }}><LinearGradient colors={k ? [k.back, k.back, k.back] : t.panel} locations={STOPS} style={StyleSheet.absoluteFill} /><Icon name={name} fill={on} color={k?.ink} /></Press>;
+  return <Press onPress={onPress} label={label} disabled={disabled} aria-selected={on} style={{ width: size, height: size, borderRadius: k ? Math.min(size / 2, k.radius) : size / 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', opacity: disabled ? 0.5 : 1, borderWidth: k ? 2 : 1.5, borderColor: k ? k.line : alpha(t.ink, 0.3) }}><LinearGradient colors={k ? [k.back, k.back, k.back] : t.panel} locations={STOPS} style={StyleSheet.absoluteFill} /><Icon name={name} fill={on} color={k?.ink} /></Press>;
 }
 /** Чёрная плашка заголовка поверх подложки. */
 export function Chip({ children, big }: { children: string; big?: boolean }) {

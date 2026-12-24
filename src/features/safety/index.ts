@@ -2,11 +2,10 @@ import { fillSlot } from '@/core/slots';
 import { PersonMenu, ThingMenu } from './Block';
 import { Keeper } from './Hold';
 import './local';
-import { FreshNews, MySection } from './queue';
+import { FreshNews } from './queue';
 
 fillSlot('thing.menu', 'safety', ThingMenu, { order: 90 });
 fillSlot('world.menu', 'safety', PersonMenu, { order: 90 });
-fillSlot('me.sections', 'safety', MySection, { order: 10, when: (p) => p.part === 'top' });
 fillSlot('tab.mark', 'safety', FreshNews, { when: (p) => p.tab === 'me' });
 fillSlot('app.overlay', 'safety', Keeper, { order: 99 });
 

@@ -22,7 +22,8 @@ export function useSteps() {
   return useMemo(() => STEPS.filter((s) => !s.when || s.when({ me, member, mod, demo: LOCAL })), [me, member, mod]);
 }
 // Там, где человек занят вводом или решает важное, проводник молчит.
-const HUSH = /^\/(enter|bring|wait|report|block|places|settings\/leave|invite\/.*)$/;
+// На главном всё и так сказано словами.
+const HUSH = /^\/(|quiet|enter|bring|wait|report|block|places|settings\/leave|invite\/.*)$/;
 const useT = words({
   uk: { go: 'Далі', ok: 'Зрозуміло', finish: 'Готово', shut: 'Не показувати', off: 'Усі підказки лежать у «Я», «Що тут можна»', of: (a: number, b: number) => `${a} з ${b}` },
   ru: { go: 'Дальше', ok: 'Понятно', finish: 'Готово', shut: 'Не показывать', off: 'Все подсказки лежат в «Я», «Что здесь можно»', of: (a: number, b: number) => `${a} из ${b}` },
