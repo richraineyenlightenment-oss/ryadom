@@ -1,11 +1,11 @@
-// Чтение кругов: имя, люди, дизайн из следов, посиделки.
+// Чтение кругов: имя, люди, дизайн по очереди, посиделки.
 import { useEffect, useMemo, useState } from 'react';
 import { useRow, useRows } from '@/core/data/query';
 import { useMe } from '@/core/data/who';
 import type { Row } from '@/core/db/types';
 import { PLAIN, toWorld, type World } from '@/core/design/worlds';
 import { pickLang, useLang, words } from '@/core/i18n';
-import { blend, type Blend } from './blend';
+import { blend, turnOfDay, type Blend } from './blend';
 
 export type Circle = Row<'circles'>; export type Person = Row<'profiles'>;
 
@@ -39,11 +39,10 @@ export function useShelf(circle: string | undefined) {
   const things = useRows('things', { where: { id: { in: [...ids].sort() }, state: 'live' } }, { enabled: ids.length > 0 }).data ?? NONE;
   return useMemo(() => ids.map((id) => things.find((x) => x.id === id)).filter((x): x is Row<'things'> => !!x), [ids.join(), things]);
 }
-/** Дизайн круга и кто что в него отдал. */
+/** Дизайн круга сегодня и кто что в него отдал. */
 export function useBlend(circle: string | undefined): Blend {
-  const members = useMembers(circle), shelf = useShelf(circle), { worlds } = useCrew(members);
-  const marks = useRows('marks', { where: { owner_id: { in: [...members].sort() } } }, { enabled: members.length > 0 }).data ?? NONE;
-  return useMemo(() => blend({ members, worlds, marks, shelf: shelf.map((x) => x.author_id) }), [members, worlds, marks, shelf]);
+  const members = useMembers(circle), { worlds } = useCrew(members), turn = turnOfDay();
+  return useMemo(() => blend(members, worlds, turn), [members, worlds, turn]);
 }
 /** Для мессенджера: чей это разговор. null, если разговор личный. */
 export function useCircleOfTalk(talk: string | undefined): { id: string; name: string; world: World } | null {
