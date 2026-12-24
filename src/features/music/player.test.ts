@@ -36,6 +36,15 @@ it('версия меняется на той же секунде и не сби
   p.play([track('a'), track('b')]); await tick(); status({ currentTime: 12 }); p.swap(track('a2')); await tick(); status({ currentTime: 0 });
   expect(last('seek')).toBe('seek 12'); expect(s().list.map((x) => x.key)).toEqual(['a2', 'b']);
 });
+it('версия сразу после включения: «не играю» во время разгона это не пауза', async () => {
+  p.play([track('a')]); await tick(); status({ playing: false, currentTime: 0 }); expect(s().playing).toBe(true);
+  p.swap(track('a2')); await tick(); expect(last('replace')).toBe('replace https://x/a2'); expect(h.calls.at(-1)).toBe('play');
+  status(); p.seek(0); status({ playing: false, currentTime: 0 }); expect(s().playing).toBe(true);
+});
+it('паузу снаружи (звонок, наушники, замок) видно, и включить можно снова', async () => {
+  p.play([track('a')]); await tick(); status(); status({ playing: false, currentTime: 5 }); expect(s().playing).toBe(false);
+  status({ currentTime: 6 }); expect(s().playing).toBe(true);
+});
 it('истёкшая ссылка: один тихий повтор с того же места, потом слова', async () => {
   p.play([track('a')]); await tick(); status({ currentTime: 7 }); h.calls.length = 0; status({ error: '403' }); await tick();
   expect(h.calls).toContain('replace https://x/a'); expect(h.said).toEqual([]); status(); expect(last('seek')).toBe('seek 7');

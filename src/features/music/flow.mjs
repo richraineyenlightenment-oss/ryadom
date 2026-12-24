@@ -30,6 +30,7 @@ try {
   await page.goto(`${base}/thing/${id('t', 11)}`);
   await btn(/^Играть\. Гул/).first().click(); let a = await until('играет', (s) => s.n === 1 && s.t > 0.3); ok('трек включается из вещи'); await shot('1-thing');
   await page.getByRole('radio', { name: 'Лифт стоит' }).click(); const b = await until('версия', (s) => s.n === 1 && s.t > 0.3); assert.ok(b.t >= a.t - 0.3, 'версия продолжает с той же секунды'); ok('версия меняется на той же секунде');
+  for (const v of ['Лифт поехал', 'Лифт стоит', 'Лифт поехал', 'Лифт стоит']) await page.getByRole('radio', { name: v }).click(); await until('быстрые касания', (s) => s.n === 1 && s.t > 0.5); ok('быстрые касания версий не глушат звук');
   await page.getByRole('radio', { name: 'Лифт поехал' }).click(); await until('версия назад', (s) => s.n === 1 && s.t > 0.5);
   await btn(/^Слушать с 0:23$/).click(); await until('пометка', (s) => s.n === 1 && s.t >= 23); ok('пометка включает свою секунду');
   await btn(/^Пометить 0:2/).click(); await page.getByLabel(/^Что здесь, на 0:2/).fill('Тут бы тише'); await btn('Поставить').click(); await page.getByText('Тут бы тише').waitFor(); ok('пометка ставится'); await shot('2-notes');
