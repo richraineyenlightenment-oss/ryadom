@@ -34,8 +34,8 @@ try {
   await page.getByRole('radio', { name: 'Лифт поехал' }).click(); await until('версия назад', (s) => s.n === 1 && s.t > 0.5);
   await btn(/^Слушать с 0:23$/).click(); await until('пометка', (s) => s.n === 1 && s.t >= 23); ok('отклик включает свою секунду');
   await btn(/^Слушать с 0:14$/).click(); await until('отрезок', (s) => s.n === 1 && s.t >= 14 && s.t < 16); await until('конец отрезка', (s) => s.n === 0); ok('отрезок сам кончается'); await btn(/^Слушать с 0:23$/).click(); await until('дальше', (s) => s.n === 1 && s.t >= 23);
-  await btn('Откликнуться').click(); await page.getByRole('radio', { name: 'Сильное место' }).click(); await page.getByRole('radio', { name: 'В треке' }).click(); await btn(/^Начать с 0:2/).click(); await page.waitForTimeout(1500); await btn(/^Закончить на 0:2/).click();
-  await page.getByLabel('Что ты здесь видишь или слышишь?').fill('Тут бы тише'); await btn('Отправить').click(); await btn('Откликнуться').waitFor(); await page.getByText('Тут бы тише').waitFor(); ok('отклик на отрезок ставится'); await shot('2-notes');
+  await btn('Откликнуться').click(); await page.getByRole('radio', { name: 'В треке' }).click(); await btn(/^Начать с 0:2/).click(); await page.waitForTimeout(1500); await btn(/^Закончить на 0:2/).click();
+  await page.getByLabel('Что ты чувствуешь, видишь или слышишь?').fill('Тут бы тише'); await btn('Отправить').click(); await btn('Откликнуться').waitFor(); await page.getByText('Тут бы тише').waitFor(); ok('отклик на отрезок ставится'); await shot('2-notes');
   await page.getByRole('button', { name: 'C. Карта' }).filter({ visible: true }).last().click(); await page.getByTestId('map').getByRole('button', { name: /^Люди\./ }).click(); const c = await now(); await page.waitForTimeout(700); const d = await now(); assert.equal(d.n, 1); assert.ok(d.t > c.t); ok('переходы не обрывают звук'); await shot('3-tabs');
   await btn(/^Открыть плеер/).click(); await page.getByText('Дальше будет').count(); await shot('4-listen');
   // Пометка была с 23-й секунды из 32: на медленной машине звук мог уже доиграть.

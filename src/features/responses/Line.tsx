@@ -9,7 +9,7 @@ import { useTheme } from '@/core/design/theme';
 import { ago } from '@/core/i18n';
 import { Buddy, Clear, Field, Gel, IconButton, Line, Press, Rule, T, useWorld, type Thing, type ThingFile } from '@/core/ui';
 import { Place } from './Place';
-import { readSpot, type Tone } from './place';
+import { readSpot } from './place';
 import { useT } from './words';
 
 /** Один отклик. n: номер точки на картинке. */
@@ -22,7 +22,7 @@ export function EchoLine({ reply: r, thing, files, n }: { reply: Row<'replies'>;
       <Press label={name} disabled={!who} onPress={() => router.push(`/world/${who!.handle}`)}><Buddy color={world.edge} size={44} /></Press>
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <View style={{ flex: 1 }}><T look="bold" size={15}>{name}</T><T look="small">{[r.tone ? t[r.tone as Tone] : '', n ? t.point(n) : '', ago(r.created_at)].filter(Boolean).join(', ')}</T></View>
+          <View style={{ flex: 1 }}><T look="bold" size={15}>{name}</T><T look="small">{[n ? t.point(n) : '', ago(r.created_at)].filter(Boolean).join(', ')}</T></View>
           <IconButton name="more" label={`${t.more}: ${name}`} size={46} on={menu} onPress={() => setMenu(!menu)} />
         </View>
         <Place thing={thing} files={files} spot={readSpot(r.anchor)} />

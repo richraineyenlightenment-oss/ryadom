@@ -25,22 +25,21 @@ describe('автор решает', () => {
     const id = await t.thing(anya); expect(await t.as(lev, "update things set ear = 'share' where id = $1 returning id", [id])).toEqual([]);
     await expect(t.as(anya, "update things set ear = 'loud' where id = $1", [id])).rejects.toThrow(/check/); await expect(t.as(anya, "update things set hope = 'praise' where id = $1", [id])).rejects.toThrow(/check/);
   });
-  it('просит только сильное: слабое не отправить', async () => {
-    const id = await t.thing(anya, { hope: 'hit' }); await expect(say(lev, id, { tone: 'weak' })).rejects.toThrow('echo_only_hit'); await say(lev, id, { tone: 'hit' });
+  it('старое пожелание «только сильное» больше никого не останавливает', async () => {
+    const id = await t.thing(anya, { hope: 'hit' }); await say(lev, id, { tone: 'weak' });
   });
   it('стих помещается', async () => { await t.thing(anya, { body: 'я'.repeat(6000) }); await expect(t.thing(anya, { body: 'я'.repeat(6001) })).rejects.toThrow(/things_body_check/); });
 });
 
-describe('слабое место', () => {
+describe('«только автору»', () => {
   it('видят двое, остальным открывает автор', async () => {
     const id = await t.thing(anya), r = await say(lev, id, { tone: 'weak' });
     expect([await sees(anya, r), await sees(lev, r), await sees(ira, r)]).toEqual([true, true, false]);
     await heed(anya, r, true); expect(await sees(ira, r)).toBe(true); await heed(anya, r, false); expect(await sees(ira, r)).toBe(false); await heed(anya, r, false, 'Согласна'); expect(await sees(ira, r)).toBe(true);
   });
-  it('без места нельзя, если есть на что показать', async () => {
+  it('место не обязательно', async () => {
     const poem = await t.thing(anya, { body: 'Снег идёт' }), pic = await t.thing(anya); await file(pic, 'image');
-    for (const id of [poem, pic]) await expect(say(lev, id, { tone: 'weak' })).rejects.toThrow('need_place');
-    await say(lev, poem, { tone: 'hit' }); await say(lev, poem, { tone: 'weak', anchor: { from: 0, q: 'Снег' } });
+    for (const id of [poem, pic]) await say(lev, id, { tone: 'weak' });
   });
 });
 

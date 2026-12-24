@@ -18,7 +18,7 @@ export function Responses({ thing, files }: Slots['thing.sections']) {
   const t = useT(), c = useTheme(), me = useMe(), my = useProfile(), { list, waiting, points } = useReplies(thing), open = useDraft((s) => s.thing === thing.id), mine = me === thing.author_id, shut = thing.ear === 'share';
   if (!me) return <Glass><T look="title">{t.title}</T><T look="soft">{shut ? t.share : t.enter}</T></Glass>;
   // Свой старый отклик у закрывшегося автора человек видит и может убрать.
-  const wish = shut ? (mine ? t.shareMine : t.share) : [thing.ear === 'answer' ? t.answer : thing.ear === 'read' ? t.read : '', thing.hope === 'hit' ? t.wantHit : thing.hope === 'weak' ? t.wantWeak : ''].filter(Boolean).join('. ');
+  const wish = shut ? (mine ? t.shareMine : t.share) : thing.ear === 'answer' ? t.answer : thing.ear === 'read' ? t.read : '';
   return (
     <Glass style={{ gap: 14 }}>
       <View><T look="title">{t.title}</T>{wish ? <T look="soft">{wish}</T> : null}</View>

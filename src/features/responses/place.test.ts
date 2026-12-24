@@ -15,8 +15,8 @@ it('непонятное место не роняет экран', () => {
   expect(readSpot({ file: 'f', t: 12 })).toEqual({ file: 'f', t: 12 });
 });
 it('правила те же, что на сервере', () => {
-  const files = [{ id: 'i', kind: 'image', seconds: null }, { id: 's', kind: 'audio', seconds: 30 }], thing = { ear: null, hope: 'any', body: 'Снег' }, weak = { tone: 'weak', anchor: null };
+  const files = [{ id: 'i', kind: 'image', seconds: null }, { id: 's', kind: 'audio', seconds: 30 }], thing = { ear: null, body: 'Снег' };
   for (const a of [{ file: 'i', x: 0, y: 1, r: 0.2 }, { file: 's', t: 3, to: 9 }, { from: 0, q: 'Снег' }]) expect(goodSpot(a, 'Снег', files), JSON.stringify(a)).toBe(true);
   for (const a of [{ file: 'i', t: 3 }, { file: 's', x: 0, y: 0 }, { file: 'i', x: 2, y: 0 }, { file: 's', t: 9, to: 3 }, { file: 's', t: 1, why: 'x' }, { from: 0, q: 'Дождь' }, {}]) expect(goodSpot(a, 'Снег', files), JSON.stringify(a)).toBe(false);
-  expect(refusal(weak, thing, [])).toBe('need_place'); expect(refusal(weak, { ...thing, body: '' }, [])).toBeNull(); expect(refusal(weak, { ...thing, hope: 'hit' }, [])).toBe('echo_only_hit'); expect(refusal({ tone: null, anchor: null }, { ...thing, ear: 'share' }, [])).toBe('echo_closed');
+  expect(refusal({ anchor: null }, thing, [])).toBeNull(); expect(refusal({ anchor: { file: 'i', t: 3 } }, thing, files)).toBe('bad_place'); expect(refusal({ anchor: null }, { ...thing, ear: 'share' }, [])).toBe('echo_closed');
 });
