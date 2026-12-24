@@ -1,3 +1,4 @@
+export * from './dock';
 export * from './icons';
 export * from './insets';
 export * from './kit';

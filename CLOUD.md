@@ -2,6 +2,18 @@
 
 **Уже есть (24.12.2026).** Supabase, бесплатный, Ирландия: `https://imeuzontyvkgehqjabjq.supabase.co`, открытый ключ `sb_publishable_0r7d5GKP6UCWJ16_Oa_uIw_1bc0_Okb`. Применена миграция core. Следующие применяются по порядку имён и записываются в `supabase_migrations.schema_migrations`. Expo: организация `project-cr`, проект `project-c`. Не сделано: письмо с кодом (шаг 2) и сборка для телефона.
 
+## Догнать базу
+
+Когда в main появились новые миграции: спросить в SQL Editor, что уже применено, и собрать остальное.
+
+```sql
+select version from supabase_migrations.schema_migrations order by 1;
+```
+
+`npm run cloud:sql -- 20261224000100` (перечислить через пробел все применённые номера). Вставить `dist/cloud.sql` целиком в SQL Editor, Run. Каждая миграция идёт своей транзакцией, на ошибке всё останавливается, а применённое раньше остаётся. Последней строкой придёт проверка: `without_rls` и `hidden_from_server` должны быть пустыми. Затем `select jobname, schedule from cron.job;` (ждём `digest` и `tidy`) и Security Advisor без ошибок.
+
+## Новый проект
+
 Ниже полный путь для нового проекта. Нужен пустой проект Supabase и один человек с доступом к нему.
 
 1. **База.** `npm run cloud:sql`, открыть Supabase → SQL Editor, вставить `dist/cloud.sql` целиком, Run. Или с установленным Supabase CLI: `npx supabase link --project-ref <код проекта>` и `npx supabase db push`.

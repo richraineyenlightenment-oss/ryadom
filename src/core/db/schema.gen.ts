@@ -166,6 +166,17 @@ export interface Tables {
     thing_id: string;
     created_at: string;
   };
+  songs: {
+    id: string;
+    owner_id: string;
+    service: string;
+    url: string;
+    title: string;
+    artist: string;
+    cover: string;
+    why: string;
+    created_at: string;
+  };
   suspensions: {
     id: string;
     was: MemberStatus;
@@ -294,6 +305,7 @@ export interface Optional {
   replies: 'id' | 'author_id' | 'body' | 'anchor' | 'drawing' | 'helped' | 'created_at';
   reports: 'id' | 'about_id' | 'reporter_id' | 'words' | 'urgency' | 'snapshot' | 'hidden' | 'state' | 'decision_id' | 'created_at';
   saves: 'owner_id' | 'created_at';
+  songs: 'id' | 'owner_id' | 'artist' | 'cover' | 'why' | 'created_at';
   suspensions: 'was' | 'until' | 'decision_id' | 'created_at';
   talk_members: 'accepted' | 'read_at' | 'joined_at';
   talks: 'id' | 'kind' | 'state' | 'thing_id' | 'created_by' | 'created_at' | 'last_at';
@@ -399,6 +411,11 @@ export const SCHEMA: { [T in keyof Tables]: { key: (keyof Tables[T] & string)[];
     key: ['owner_id', 'thing_id'],
     columns: ['owner_id', 'thing_id', 'created_at'],
     defaults: { owner_id: 'me', created_at: 'now' },
+  },
+  songs: {
+    key: ['id'],
+    columns: ['id', 'owner_id', 'service', 'url', 'title', 'artist', 'cover', 'why', 'created_at'],
+    defaults: { id: 'uuid', owner_id: 'me', artist: { value: "" }, cover: { value: "" }, why: { value: "" }, created_at: 'now' },
   },
   suspensions: {
     key: ['id'],

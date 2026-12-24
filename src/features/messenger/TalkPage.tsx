@@ -136,7 +136,7 @@ function NewTalk({ thing }: { thing: string }) {
   return (
     <Screen back title={other?.name ?? ''} scroll={false} footer={<Composer files={false} value={draft} onChange={(v) => me && setDraft(me, `new-${thing}`, v)} onSend={(d) => start(d.body ?? '', null)} />}>
       <Pin id={thing} onLook={setLook} />
-      <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: 8 }}><Wrap><Buddy key={world.edge} color={world.edge} size={52} /><T style={{ flex: 1 }}>{tr.newHint}</T></Wrap></View>
+      <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: 8 }}><Wrap><View><Buddy color={world.edge} size={52} /></View><T style={{ flex: 1 }}>{tr.newHint}</T></Wrap></View>
       {look ? <Marker targets={look} rows={[]} nameOf={() => ''} onClose={() => setLook(null)} onSay={(place, text) => start(text, place)} /> : null}
     </Screen>
   );

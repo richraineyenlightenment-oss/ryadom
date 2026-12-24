@@ -8,6 +8,7 @@ import { useFile } from '../data/files';
 import { useTheme } from '../design/theme';
 import { SIZE, SPACE } from '../design/tokens';
 import { words } from '../i18n';
+import { useDock } from './dock';
 import { useInsets } from './insets';
 import { Chip, Gel, Glass, IconButton } from './kit';
 import { T } from './text';
@@ -23,7 +24,7 @@ export function Poster({ name = 'calm', path }: { name?: string | null; path?: s
 
 interface Props { title?: string; poster?: string | null; posterPath?: string | null; back?: boolean; right?: ReactNode; children?: ReactNode; /** false: экран сам управляет прокруткой. */ scroll?: boolean; footer?: ReactNode; /** Экран внутри вкладок: снизу место под панель. */ tab?: boolean }
 export function Screen({ title, poster, posterPath, back, right, children, scroll = true, footer, tab }: Props) {
-  const t = useTheme(), ins = useInsets(), tr = useT(), bottom = (tab ? SIZE.tabs + 24 : 16) + ins.bottom;
+  const t = useTheme(), ins = useInsets(), tr = useT(), bottom = (tab ? SIZE.tabs + 24 : 16) + ins.bottom + useDock((s) => s.height);
   const head = back || title || right ? (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 }}>
       {back ? <IconButton name="back" label={tr.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /> : null}
