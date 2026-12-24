@@ -140,6 +140,17 @@ localHide('messages', (row, { rows, me }) => …);             // замена �
 - `isSoundNote(ответ)`: ответ с секундой, его показывает музыка.
 - Над нижним краем лежит мини-плеер, место под него оставляет `Screen` (`useDock`). Проверка: `node src/features/music/flow.mjs`.
 
+## Связи между людьми
+
+Папка `src/features/ties`, миграция `20261225010100_ties.sql`, правила проверяет `supabase/tests/ties.test.ts`, путь `node src/features/ties/flow.mjs`.
+- `ties`: `friend`, `inspires` (подписка), `learn`, `teach`, `together`. Свои отметки видит только хозяин. Пишет только `set_tie(person, kind, yes, told)`. Другой узнаёт о просьбе в друзья, о «ты вдохновляешь», если `told`, и о совпадении: `together` с `together`, `learn` с `teach`.
+- Дружба это две встречные строки. Отказ тихий. Согласие и любое совпадение открывают личный разговор.
+- `crews` и `crew_members`: команда до готовой вещи, до 12 человек, у каждого своё «что делаю» (`part`). Комната это `talks.kind = 'circle'`, поэтому `kind = 'circle'` ещё не значит «круг»: `useCrewOfTalk`.
+- Из `@/features/ties`: `<InspireButton person />`, `useTie(id)`, `useTies()`, `useCrews()`, `useMates(crew)`; для подставного сервера `followed(tools)`, `friends(tools)`, `onTeam(rows, вещь, кто)`.
+- В SQL, внутри своих функций `security definer`: `private.feed_followed(me)`, `private.friends()`, `private.on_team(вещь, кто)`, `private.in_crew(команда)`.
+- Таблиц связей нет в `supabase_realtime` нарочно: удаление строки там видно всем вместе с ключом. Вживую приходит повод из `notices`.
+- Неподтверждённых соавторов в `thing_authors` видят только автор вещи и сам приглашённый.
+
 ## Режимы
 
 | | Подставной | Настоящий |

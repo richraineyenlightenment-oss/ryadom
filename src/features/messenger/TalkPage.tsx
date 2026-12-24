@@ -83,7 +83,7 @@ function Room({ talk, about }: { talk: TalkRow; about?: string }) {
       </Sheet> : null}
       {more ? <Sheet label={tr.more} onClose={() => setMore(false)}>
         {other ? <Row icon="people" title={tr.world} onPress={() => { setMore(false); router.push(`/world/${other.handle}`); }} /> : null}
-        {circle ? <Row icon="people" title={circle.name} onPress={() => { setMore(false); router.push(`/circle/${circle.id}`); }} /> : null}
+        {circle ? <Row icon="people" title={circle.name} onPress={() => { setMore(false); router.push(circle.to as never); }} /> : null}
         <Row icon="lock" title={tr.who} onPress={() => { setMore(false); setWho(true); }} />
         {!round && open ? <Row icon="close" title={tr.shutTalk} onPress={() => { setMore(false); answer.run(false); }} /> : null}
         {!round && talk.other_id ? <Row icon="flag" danger title={tr.block} onPress={() => { setMore(false); router.push(`/block?id=${talk.other_id}` as never); }} /> : null}
