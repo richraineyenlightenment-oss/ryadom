@@ -16,3 +16,4 @@ shots/
 flow-fail.png
 dist-share/
 fail.png
+expo-env.d.ts
