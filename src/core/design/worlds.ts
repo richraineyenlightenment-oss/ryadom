@@ -13,8 +13,8 @@ export const TEXTURES = ['none', 'dots', 'gloss', 'lines', 'blinds', 'stitch', '
 export type Texture = (typeof TEXTURES)[number];
 export const MOVES = ['float', 'sway', 'drift', 'breathe', 'still'] as const;
 export type Move = (typeof MOVES)[number];
-/** Что мир выпускает на чужой экран. bare: гость без дизайна, stamp: новичок с одним следом. Рисует их направление «Миры». */
-export const EFFECTS = ['bare', 'stamp', 'glitch', 'trip', 'lamp', 'forest'] as const;
+/** Что мир выпускает на чужой экран. bare: ничего. Сила у всех одна и от числа вещей не зависит, эффект меняет только характер. Рисует их направление «Миры». */
+export const EFFECTS = ['bare', 'stamp', 'glitch', 'trip', 'lamp', 'forest', 'clay', 'cut', 'wheel', 'print'] as const;
 export type Effect = (typeof EFFECTS)[number];
 /** Контуры знаков, поле 40×40. */
 export const MOTIFS = {

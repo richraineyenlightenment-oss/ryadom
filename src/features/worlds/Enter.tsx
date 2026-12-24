@@ -1,27 +1,43 @@
+// Вход. Главный путь один: своя вещь. Почта нужна только тому, у кого вход уже есть.
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { APP, LOCAL } from '@/core/config';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { LOCAL } from '@/core/config';
 import { auth } from '@/core/data/auth';
 import { useAct } from '@/core/data/query';
+import { useTheme } from '@/core/design/theme';
 import { words } from '@/core/i18n';
-import { Clear, Field, Gel, Glass, Screen, T } from '@/core/ui';
+import { Clear, Gel, Glass, Press, T, useInsets, useWidth } from '@/core/ui';
+import { useDraft } from './draft';
+import { Mail } from './Mail';
+import { Mark } from './Mark';
+import { Sea } from './Sea';
 
 const useT = words({
-  uk: { text: 'Місце для тих, хто робить сам. Дивитися може кожен.', mail: 'Пошта', code: 'Код із листа', send: 'Надіслати код', enter: 'Увійти', demo: 'Увійти як Матвій (показ)', hint: 'Режим показу: підходить код 000000' },
-  ru: { text: 'Место для тех, кто делает сам. Смотреть может любой.', mail: 'Почта', code: 'Код из письма', send: 'Прислать код', enter: 'Войти', demo: 'Войти как Матвей (показ)', hint: 'Режим показа: подходит код 000000' },
+  uk: { text: 'Показуй своє.\nЗнаходь своїх.', bring: 'Увійти зі своєю річчю', go: 'Продовжити свою річ', have: 'Уже є вхід', look: 'Роздивитися', demo: 'Увійти як Матвій (показ)', back: 'Назад' },
+  ru: { text: 'Показывай своё.\nНаходи своих.', bring: 'Войти со своей вещью', go: 'Продолжить свою вещь', have: 'Уже есть вход', look: 'Осмотреться', demo: 'Войти как Матвей (показ)', back: 'Назад' },
 });
-/** Заготовка входа: код на почту. Вход через вещь и рисунок экрана за направлением «Миры». */
 export function Enter() {
-  const t = useT(), [mail, setMail] = useState(''), [code, setCode] = useState(''), [sent, setSent] = useState(false);
-  const send = useAct(async () => { await auth.sendCode(mail.trim()); setSent(true); }), enter = useAct(() => auth.enterCode(mail.trim(), code.trim())), demo = useAct(() => auth.demo('matvey'));
+  const t = useT(), { calm } = useTheme(), ins = useInsets(), width = useWidth(), { height } = useWindowDimensions(), [mail, setMail] = useState(false), kind = useDraft((s) => s.d.kind), demo = useAct(() => auth.demo('matvey')), low = height < 680;
   return (
-    <Screen title={APP.name}>
-      <Glass style={{ gap: 14, marginTop: 200 }}>
-        <T look="lead">{t.text}</T>
-        <Field label={t.mail} value={mail} onChangeText={setMail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" editable={!sent} />
-        {sent ? <Field label={t.code} value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" hint={LOCAL ? t.hint : undefined} /> : null}
-        {sent ? <Gel title={t.enter} busy={enter.busy} disabled={code.trim().length < 6} onPress={() => enter.run()} /> : <Gel title={t.send} busy={send.busy} disabled={!/.+@.+\..+/.test(mail)} onPress={() => send.run()} />}
-        {LOCAL ? <Clear title={t.demo} onPress={() => demo.run()} /> : null}
-      </Glass>
-    </Screen>
+    <View style={{ flex: 1 }}>
+      <Sea calm={calm} />
+      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between', paddingTop: ins.top + 14, paddingBottom: ins.bottom + 20, paddingHorizontal: 16, gap: 18 }}>
+        <View style={{ flexGrow: 1, justifyContent: 'center', gap: 12 }}>
+          <Mark width={width - 24} height={low || mail ? 200 : 246} calm={calm} />
+          {mail ? null : <T color="#14171a" style={{ textAlign: 'center', fontSize: 19, lineHeight: 26 }}>{t.text}</T>}
+        </View>
+        {mail ? (
+          <Animated.View entering={calm ? undefined : FadeInDown.springify().damping(17)}><Glass style={{ gap: 14 }}><Mail /><Clear title={t.back} onPress={() => setMail(false)} /></Glass></Animated.View>
+        ) : (
+          <View style={{ gap: 9 }}>
+            <Gel title={kind ? t.go : t.bring} onPress={() => router.push('/bring')} />
+            <View style={{ flexDirection: 'row', gap: 9 }}><View style={{ flex: 1 }}><Clear title={t.have} onPress={() => setMail(true)} /></View><View style={{ flex: 1 }}><Clear title={t.look} onPress={() => router.push('/look')} /></View></View>
+            {LOCAL ? <Press label={t.demo} onPress={() => demo.run()} style={{ minHeight: 46, alignItems: 'center', justifyContent: 'center' }}><T look="bold" size={15} color="#14171a" style={{ textDecorationLine: 'underline' }}>{t.demo}</T></Press> : null}
+          </View>
+        )}
+      </ScrollView>
+    </View>
   );
 }

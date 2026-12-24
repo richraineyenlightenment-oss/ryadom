@@ -5,3 +5,4 @@ const urls = new Map<string, string>();
 export const bytes = async (uri: string) => (await fetch(uri)).arrayBuffer();
 export async function localPut(name: string, data: Uint8Array<ArrayBuffer>, type?: string | null) { const b = new Blob([data], { type: type ?? '' }); await run('readwrite', (s) => s.put(b, name)); return name; }
 export async function localGet(name: string) { const had = urls.get(name); if (had) return had; const b = await run<Blob | undefined>('readonly', (s) => s.get(name)); if (!b) throw new Error('no_file'); const u = URL.createObjectURL(b); urls.set(name, u); return u; }
+export async function localDrop(name: string) { const u = urls.get(name); if (u) URL.revokeObjectURL(u); urls.delete(name); await run('readwrite', (s) => s.delete(name)); }

@@ -59,7 +59,7 @@ function Item({ n, fresh, appealed }: { n: Notice; fresh: boolean; appealed: boo
       case 'talk': return { title: t.talk(name), text: thing?.title, to: data.talk ? `/talk/${data.talk}` : null };
       case 'grown': return { title: t.grown(name), text: thing?.title, to: there };
       case 'welcome': return { title: t.welcome, text: data.words, to: '/make' };
-      case 'tell_more': return { title: t.tell_more, text: data.words, to: '/me' };
+      case 'tell_more': return { title: t.tell_more, text: data.words, to: '/wait' };
       case 'held': return { title: t.held(what), text: t.heldText };
       case 'kept': return { title: t.kept(what), text: data.words || t.keptText };
       case 'warned': return { title: t.warned(what), text: `${data.words}\n${rule}. ${t.human}` };

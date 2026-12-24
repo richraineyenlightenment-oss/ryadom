@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { db } from '@/core/data/client';
@@ -8,7 +8,7 @@ import { useAct, useProfile, useRow, useRows } from '@/core/data/query';
 import type { NewRow, Row } from '@/core/db/types';
 import { useTheme } from '@/core/design/theme';
 import { words } from '@/core/i18n';
-import { Choice, Clear, Empty, Field, Gel, Glass, IconButton, Loading, Press, Screen, T, Toggle, say, type ThingFile } from '@/core/ui';
+import { Choice, Clear, Field, Gel, Glass, IconButton, Loading, Press, Screen, T, Toggle, say, type ThingFile } from '@/core/ui';
 import { pickSound, soundFile, type PickedSound } from '@/features/music';
 import { LabelPicker, saveLabels, type Label } from '@/features/safety';
 import { pickPhotos, uploadPhoto, type Photo } from './photo';
@@ -16,13 +16,13 @@ import { useTopics } from './use';
 
 const useT = words({
   uk: {
-    title: 'Покласти', edit: 'Поправити', gate: 'Спочатку одна своя річ', gateText: 'Вхід відкриває перша річ. Недороблена теж підходить.', enter: 'Принести річ', kind: 'Що це', work: 'Річ', sound: 'Звук', idea: 'Ідея', meet: 'Зустріч',
+    title: 'Покласти', edit: 'Поправити', kind: 'Що це', work: 'Річ', sound: 'Звук', idea: 'Ідея', meet: 'Зустріч',
     photos: 'Додати фото', audio: 'Обрати звук', own: 'Це моє, разом із семплами', ownText: 'Чужу музику сюди не кладемо', step: 'Підпис до фото', stepHint: 'Наприклад: ескіз, примірка, зараз', drop: 'Прибрати', look: 'Як показати', print: 'Відбиток', leaf: 'Аркуш', raw: 'Цілком',
     name: 'Назва', craft: 'Одним словом', craftHint: 'Біт, шиття, фото', body: 'Кілька слів', bodyIdea: 'Ідея', bodyMeet: 'Де, коли і що робимо', topics: 'Про що це', topicsHint: 'За темами річ знаходять свої', want: 'Чого хочеш', show: 'Просто показати', ask: 'Почути думку', together: 'Зробити разом', give: 'Віддати', question: 'Про що спитати', questionHint: 'На точне питання відповідають частіше',
     more: 'Розповісти, як зроблено', how: 'Як зʼявилась', tools: 'Чим зроблено', toolsHint: 'Що зробив сам, а що інструмент. ШІ теж називаємо', publish: 'Випустити', save: 'Зберегти', draft: 'Лишити в чернетках', needTitle: 'Дай речі назву', needBody: 'Додай фото або кілька слів', needAudio: 'Обери звук', needOwn: 'Познач, що звук твій', out: 'Річ вийшла', kept: 'Лежить у чернетках', saved: 'Збережено', from: (n: string) => `Росте з ідеї «${n}»`, del: 'Прибрати річ', delSure: 'Точно прибрати назавжди',
   },
   ru: {
-    title: 'Положить', edit: 'Поправить', gate: 'Сначала одна своя вещь', gateText: 'Вход открывает первая вещь. Недоделанная тоже подходит.', enter: 'Принести вещь', kind: 'Что это', work: 'Вещь', sound: 'Звук', idea: 'Идея', meet: 'Встреча',
+    title: 'Положить', edit: 'Поправить', kind: 'Что это', work: 'Вещь', sound: 'Звук', idea: 'Идея', meet: 'Встреча',
     photos: 'Добавить фото', audio: 'Выбрать звук', own: 'Это моё, вместе с семплами', ownText: 'Чужую музыку сюда не кладём', step: 'Подпись к фото', stepHint: 'Например: эскиз, примерка, сейчас', drop: 'Убрать', look: 'Как показать', print: 'Отпечаток', leaf: 'Лист', raw: 'Целиком',
     name: 'Название', craft: 'Одним словом', craftHint: 'Бит, шитьё, фото', body: 'Пара слов', bodyIdea: 'Идея', bodyMeet: 'Где, когда и что делаем', topics: 'Про что это', topicsHint: 'По темам вещь находят свои', want: 'Чего хочешь', show: 'Просто показать', ask: 'Услышать мнение', together: 'Сделать вместе', give: 'Отдать', question: 'О чём спросить', questionHint: 'На точный вопрос отвечают чаще',
     more: 'Рассказать, как сделано', how: 'Как появилась', tools: 'Чем сделано', toolsHint: 'Что сделано руками, а что инструментом. ИИ тоже называем', publish: 'Выпустить', save: 'Сохранить', draft: 'Оставить в черновиках', needTitle: 'Дай вещи название', needBody: 'Добавь фото или пару слов', needAudio: 'Выбери звук', needOwn: 'Отметь, что звук твой', out: 'Вещь вышла', kept: 'Лежит в черновиках', saved: 'Сохранено', from: (n: string) => `Растёт из идеи «${n}»`, del: 'Убрать вещь', delSure: 'Точно убрать навсегда',
@@ -35,7 +35,7 @@ const MAX = 8;
 export function Make() {
   const { id, kind } = useLocalSearchParams<{ id?: string; kind?: Row<'things'>['kind'] }>(), t = useT(), my = useProfile(), q = useRow('things', { id: id || undefined, author_id: my?.id }), rows = useRows('thing_files', { where: { thing_id: id || undefined }, order: [['sort', 'asc']] }), topics = useRows('thing_topics', { where: { thing_id: id || undefined } }), labels = useRows('thing_labels', { where: { thing_id: id || undefined } });
   if (!my || (id && (q.isPending || rows.isPending || topics.isPending || labels.isPending))) return <Screen back title={t.title}><Loading /></Screen>;
-  if (my.status !== 'member') return <Screen back title={t.title}><Empty title={t.gate} text={t.gateText} action={t.enter} onPress={() => router.push('/enter')} /></Screen>;
+  if (my.status !== 'member') return <Redirect href="/bring" />;
   return <Form key={id ?? 'new'} old={q.data ?? null} files={rows.data ?? []} on={(topics.data ?? []).map((x) => x.topic_id)} warn={(labels.data ?? []).map((x) => x.label as Label)} kind={kind} />;
 }
 

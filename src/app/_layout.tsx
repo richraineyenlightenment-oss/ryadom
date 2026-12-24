@@ -38,14 +38,16 @@ function Shell() {
       <View style={{ flex: 1, width: '100%', maxWidth: 500, overflow: 'hidden' }}>
         <Stack screenOptions={{ headerShown: false, animation: calm ? 'none' : 'default', contentStyle: { backgroundColor: t.back } }}>
           {/* Без аккаунта можно смотреть вещи, миры и правила. Остальное после входа. */}
-          <Stack.Protected guard={!!id}>
+          <Stack.Protected guard={!!id} redirectTo="/enter">
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="make" options={{ presentation: 'modal' }} />
             <Stack.Screen name="talk/[id]" /><Stack.Screen name="circle/[id]" /><Stack.Screen name="settings/index" /><Stack.Screen name="settings/world" /><Stack.Screen name="review" /><Stack.Screen name="day" /><Stack.Screen name="kin/[topic]" />
             <Stack.Screen name="report" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="block" options={{ presentation: 'modal' }} /><Stack.Screen name="news" /><Stack.Screen name="settings/notify" /><Stack.Screen name="settings/privacy" /><Stack.Screen name="settings/blocked" /><Stack.Screen name="settings/take" /><Stack.Screen name="settings/leave" />
+            <Stack.Screen name="block" options={{ presentation: 'modal' }} /><Stack.Screen name="news" /><Stack.Screen name="settings/notify" /><Stack.Screen name="settings/privacy" /><Stack.Screen name="settings/blocked" /><Stack.Screen name="settings/take" /><Stack.Screen name="settings/leave" /><Stack.Screen name="wait" />
           </Stack.Protected>
-          <Stack.Protected guard={!id}><Stack.Screen name="enter" /></Stack.Protected>
+          <Stack.Protected guard={!id} redirectTo="/"><Stack.Screen name="enter" /></Stack.Protected>
+          {/* Вещь на вход приносят до аккаунта и после него, поэтому экран открыт всегда. */}
+          <Stack.Screen name="bring" /><Stack.Screen name="look" />
           <Stack.Screen name="invite/[code]" /><Stack.Screen name="thing/[id]" /><Stack.Screen name="world/[handle]" /><Stack.Screen name="page/[id]" />
           <Stack.Screen name="rules" /><Stack.Screen name="privacy" /><Stack.Screen name="terms" /><Stack.Screen name="child-safety" /><Stack.Screen name="delete" />
         </Stack>
