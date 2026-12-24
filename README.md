@@ -15,6 +15,8 @@ npm ci
 npm run web
 ```
 
+Если код лежит в `coherence`, вместо первых двух строк: `git clone https://github.com/matviiiiiiiiiiiiiii/coherence.git`, `cd coherence`, `git switch mykyta/app`, `cd app`.
+
 Браузер откроет `http://localhost:8081`. Сузь окно до размера телефона и нажми **«Войти как тестер»**. Люди и вещи внутри придуманы, всё введённое остаётся в твоём браузере. Чтобы увидеть приложение глазами новичка, войди по почте с любым адресом и кодом `000000`.
 
 На телефоне: `npm start` и Expo Go (на живом телефоне ещё не проверяли). Готовый файл для Android собирает GitHub: Actions → «Android» → Run workflow.
