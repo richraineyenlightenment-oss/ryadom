@@ -69,6 +69,7 @@
     "look": "node scripts/look.mjs",
     "personal": "node scripts/personal.mjs",
     "flow": "node scripts/flow.mjs",
+    "flow:safety": "node scripts/flow-safety.mjs",
     "cloud:sql": "node scripts/cloud-sql.mjs",
     "build:share": "node scripts/share.mjs"
   },

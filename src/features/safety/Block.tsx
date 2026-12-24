@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 import { db } from '@/core/data/client';
 import { useAct, useRow, useRpc } from '@/core/data/query';
 import { useMe } from '@/core/data/who';
@@ -24,7 +25,7 @@ export function Blocked() {
   return (
     <Screen title={t.list} back>
       {q.isError ? <Failed onPress={() => q.refetch()} /> : q.isPending ? <Loading /> : !q.data.length ? <Empty title={t.empty} text={t.emptyText} /> : (
-        <Glass style={{ gap: 10 }}>{q.data.map((b) => <Line key={b.id} title={b.name} right={<Clear title={t.free} label={`${t.free}: ${b.name}`} disabled={free.busy} onPress={() => free.run(b.id)} />} />)}</Glass>
+        <Glass style={{ gap: 10 }}>{q.data.map((b) => <View key={b.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><T look="lead" style={{ flex: 1 }}>{b.name}</T><Clear title={t.free} label={`${t.free}: ${b.name}`} disabled={free.busy} onPress={() => free.run(b.id)} /></View>)}</Glass>
       )}
     </Screen>
   );

@@ -27,7 +27,7 @@ const out = (look: LocalLook, person: string) => person !== look.me && look.rows
 const isHeld = (look: LocalLook, kind: Kind, id: string) => look.rows('held').some((h) => h.kind === kind && h.target_id === id);
 const closedToGuests = (look: LocalLook, person: string) => !look.me && ((look.rows('accounts').find((a) => a.id === person)?.settings as { privacy?: { guests?: boolean } } | undefined)?.privacy?.guests === false);
 localHide('profiles', (p, look) => blocked(look, p.id) || (out(look, p.id) && !isMod(look)) || closedToGuests(look, p.id));
-localHide('things', (t, look) => blocked(look, t.author_id) || (out(look, t.author_id) && !isMod(look)) || closedToGuests(look, t.author_id));
+localHide('things', (t, look) => (t.state !== 'live' && t.author_id !== look.me && !isMod(look)) || blocked(look, t.author_id) || (out(look, t.author_id) && !isMod(look)) || closedToGuests(look, t.author_id));
 localHide('replies', (r, look) => r.author_id !== look.me && (blocked(look, r.author_id) || isHeld(look, 'reply', r.id)));
 localHide('messages', (m, look) => m.author_id !== look.me && isHeld(look, 'message', m.id));
 localHide('wave_people', (w, look) => w.profile_id !== look.me && !isMod(look) && look.rows('held').some((h) => h.kind === 'beside' && h.target_id === w.profile_id && h.was === w.wave_id));

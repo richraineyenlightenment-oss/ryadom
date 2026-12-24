@@ -20,14 +20,14 @@ export const noticeText = (kind: string, say: Say) => { extra.set(kind, say); };
 const useT = words({
   uk: {
     title: 'Що нового', empty: 'Поки тихо', emptyText: 'Тут зʼявляться відповіді, сліди та листи від нас.', someone: 'Хтось', yours: 'твоя річ', new: 'нове',
-    reply: (n: string, x: string) => `${n} відповідає: «${x}»`, mark: (n: string) => `${n} бере твій слід`, talk: (n: string) => `${n} хоче поговорити`, welcome: 'Тебе впустили', tell_more: 'Розкажи трохи більше',
+    reply: (n: string, x: string) => `${n} відповідає: «${x}»`, mark: (n: string) => `${n} бере твій слід`, talk: (n: string) => `${n} хоче поговорити`, grown: (n: string) => `${n}: з твоєї речі виросла нова`, welcome: 'Тебе впустили', tell_more: 'Розкажи трохи більше',
     held: (x: string) => `Приховали, поки дивимось: ${x}`, heldText: 'Надійшла термінова скарга. Людина подивиться протягом 24 годин і напише.', kept: (x: string) => `Перевірили й повернули: ${x}`, keptText: 'Усе гаразд, річ знову видно.', warned: (x: string) => `Попередження: ${x}`, removed: (x: string) => `Прибрали: ${x}`, paused: (d: string) => `Пауза до ${d}`, closed: 'Акаунт закрито',
     rule: 'Правило', human: 'Рішення ухвалила людина.', appeal: 'Оскаржити', why: 'Чому ти не згоден чи не згодна', send: 'Надіслати', sent: 'Надіслано. Перегляне інша людина, відповімо за 7 днів.', appealYes: 'Ти маєш рацію, рішення скасовано', appealNo: 'Переглянули ще раз, рішення лишається',
     done: 'Дякуємо, подивилися', doneRemoved: 'Це прибрали.', doneActed: 'Ми вжили заходів.', doneKept: 'Порушення не знайшли, тож лишили як є.', urgent: 'Термінова скарга', circle_meet: (x: string) => `Нова зустріч: ${x}`, circle_full: 'Коло набрало 50 людей', row: 'Що нового', review: 'Черга', reviewText: (n: number) => (n ? `Чекає: ${n}` : 'Нікого немає'),
   },
   ru: {
     title: 'Что нового', empty: 'Пока тихо', emptyText: 'Здесь появятся ответы, следы и письма от нас.', someone: 'Кто-то', yours: 'твоя вещь', new: 'новое',
-    reply: (n: string, x: string) => `${n} отвечает: «${x}»`, mark: (n: string) => `${n} берёт твой след`, talk: (n: string) => `${n} хочет поговорить`, welcome: 'Тебя впустили', tell_more: 'Расскажи чуть больше',
+    reply: (n: string, x: string) => `${n} отвечает: «${x}»`, mark: (n: string) => `${n} берёт твой след`, talk: (n: string) => `${n} хочет поговорить`, grown: (n: string) => `${n}: из твоей вещи выросла новая`, welcome: 'Тебя впустили', tell_more: 'Расскажи чуть больше',
     held: (x: string) => `Скрыли, пока смотрим: ${x}`, heldText: 'Пришла срочная жалоба. Человек посмотрит в течение 24 часов и напишет.', kept: (x: string) => `Проверили и вернули: ${x}`, keptText: 'Всё в порядке, вещь снова видно.', warned: (x: string) => `Предупреждение: ${x}`, removed: (x: string) => `Убрали: ${x}`, paused: (d: string) => `Пауза до ${d}`, closed: 'Аккаунт закрыт',
     rule: 'Правило', human: 'Решение принял человек.', appeal: 'Обжаловать', why: 'Почему ты не согласен или не согласна', send: 'Отправить', sent: 'Отправлено. Посмотрит другой человек, ответим за 7 дней.', appealYes: 'Ты прав(а), решение отменено', appealNo: 'Посмотрели ещё раз, решение остаётся',
     done: 'Спасибо, посмотрели', doneRemoved: 'Это убрали.', doneActed: 'Мы приняли меры.', doneKept: 'Нарушения не нашли, поэтому оставили как есть.', urgent: 'Срочная жалоба', circle_meet: (x: string) => `Новая встреча: ${x}`, circle_full: 'Круг набрал 50 человек', row: 'Что нового', review: 'Очередь', reviewText: (n: number) => (n ? `Ждёт: ${n}` : 'Никого нет'),
@@ -57,6 +57,7 @@ function Item({ n, fresh, appealed }: { n: Notice; fresh: boolean; appealed: boo
       case 'reply': return { title: t.reply(name, thing?.title ?? ''), text: reply?.body, to: there };
       case 'mark': return { title: t.mark(name), to: from ? `/world/${from.handle}` : null };
       case 'talk': return { title: t.talk(name), text: thing?.title, to: data.talk ? `/talk/${data.talk}` : null };
+      case 'grown': return { title: t.grown(name), text: thing?.title, to: there };
       case 'welcome': return { title: t.welcome, text: data.words, to: '/make' };
       case 'tell_more': return { title: t.tell_more, text: data.words, to: '/me' };
       case 'held': return { title: t.held(what), text: t.heldText };
