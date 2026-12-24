@@ -4,7 +4,7 @@ import { useRow } from '@/core/data/query';
 import { useInfect } from '@/core/design/theme';
 import { Buddy, Clear, Empty, Glass, IconButton, Line, Press, Screen, T, useThingFiles, useWidth, useWorld } from '@/core/ui';
 import { TrackArt } from './Mini';
-import { Notes } from './notes';
+import { Responses } from '@/features/responses';
 import { clock, jumpTo, seek, setRepeat, skip, toggle, usePlayer, useTrack, type Track } from './player';
 import { OpenIn } from './song';
 import { PlayButton, ThingWave } from './sound';
@@ -34,7 +34,7 @@ export function Listen() {
         </View>
         {track.song ? <><OpenIn url={track.song.url} /><T look="small">{tr.excerpt}</T></> : thing ? <Clear title={tr.toThing} onPress={() => router.push(`/thing/${thing.id}`)} /> : null}
       </Glass>
-      {thing ? <Notes thing={thing} files={files} /> : null}
+      {thing?.state === 'live' ? <Responses key={thing.id} thing={thing} files={files} /> : null}
       {next.length ? <Glass style={{ gap: 4 }}><T look="title">{tr.queue}</T>{next.map((x, i) => <Line key={x.key} title={x.title} text={[x.by, x.seconds ? clock(x.seconds) : ''].filter(Boolean).join(', ')} left={<TrackArt track={x} size={44} />} onPress={() => jumpTo(at + 1 + i)} />)}</Glass> : null}
     </Screen>
   );

@@ -4,6 +4,7 @@ import './feed';
 import './guide';
 import './messenger';
 import './music';
+import './responses';
 import './safety';
 import './ties';
 import './worlds';

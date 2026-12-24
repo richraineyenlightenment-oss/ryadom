@@ -14,7 +14,7 @@ it('архив открывается обычной программой, ки�
   writeFileSync(join(dir, 'a.zip'), Buffer.concat(parts));
   execFileSync('python3', ['-I', '-c', 'import zipfile,sys; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; z.extractall(sys.argv[2])', join(dir, 'a.zip'), dir]);
   const data = JSON.parse(readFileSync(join(dir, 'data.json'), 'utf8')), jacket = data.things.find((x: { title: string }) => x.title === 'Пиджак');
-  expect(jacket.files).toHaveLength(4); expect(data.messages.length).toBeGreaterThan(0); expect(data.replies).toEqual([]);
+  expect(jacket.files).toHaveLength(4); expect(data.messages.length).toBeGreaterThan(0); expect(data.replies.map((r: { author_id: string }) => r.author_id)).toEqual([PEOPLE.mykyta]);
   expect(missed).toHaveLength(1); expect(missed[0]).toContain('Соседи'); expect(data.missed).toEqual(missed);
   const page = readFileSync(join(dir, 'index.html'), 'utf8'), src = decodeURIComponent(/src="(works[^"]+)"/.exec(page)![1]); expect(readFileSync(join(dir, src), 'utf8')).toContain('файл');
 });

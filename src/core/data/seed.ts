@@ -41,7 +41,7 @@ const what: [K, T][] = [
   ['detail', { by: 'mykyta', on: ['seam'], pic: ['photos/jacket2', 'leaf'], t: { title: 'Полоска', craft: 'ткань', body: 'Меловая линия ещё не смыта' } }],
   ['moth', { by: 'mykyta', on: ['alive'], pic: ['photos/moth', 'print'], t: { title: 'Соседи', craft: 'фото', body: 'Двое на одном цветке, и никто не подвинулся', poster: 'moth' } }],
   ['dog', { by: 'mykyta', on: ['alive'], pic: ['photos/dog', 'print'], t: { title: 'Прогулка', craft: 'фото', body: 'Не в фокусе, зато бежит' } }],
-  ['dusk', { by: 'mykyta', on: ['quiet', 'alive'], pic: ['photos/dusk', 'print'], t: { title: 'Закат', craft: 'фото', body: 'Солнце ушло за ёлки' } }],
+  ['dusk', { by: 'mykyta', on: ['quiet', 'alive'], pic: ['photos/dusk', 'print'], t: { title: 'Закат', craft: 'фото', body: 'Солнце ушло за ёлки', ear: 'share' } }],
   ['door', { by: 'anya', on: ['quiet', 'hum'], t: { title: 'Не дошёл до двери', kind: 'idea', want: 'give', craft: 'идея', body: 'Кино на 12 секунд, в котором никто так и не дошёл до двери', how: 'Сама не сниму. Забирай, если твоё', poster: 'idea' } }],
   ['film', { by: 'anya', on: ['quiet', 'seam'], pic: ['things/film', 'raw'], size: [445, 876], t: { title: 'Три кадра', craft: 'раскадровка', body: 'Дверь подходит сама' } }],
   ['window', { by: 'lev', on: ['quiet'], pic: ['things/window', 'raw'], size: [768, 840], t: { title: 'Четыре часа', craft: 'свет', body: 'Свет, который держится девять минут' } }],

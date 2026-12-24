@@ -41,7 +41,7 @@ async function choose(tools: LocalTools, reach: number): Promise<{ id: string; w
     db.list('thing_authors', { where: { profile_id: my } }), db.list('topics'), db.list('thing_topics'), db.rpc('known_people', {}), hidden(tools), members(tools), myTopics(tools)]);
   const lessTopic = new Set(less.flatMap((l) => l.topic_id ?? [])), lessWho = new Set(less.flatMap((l) => l.person_id ?? [])), mine = new Set([...mineAll].filter((x) => !lessTopic.has(x)));
   const skip = new Set([...shown.map((s) => s.thing_id), ...saves.map((s) => s.thing_id), ...replies.filter((r) => r.author_id === my).map((r) => r.thing_id), ...joint.map((j) => j.thing_id)]);
-  const wrote = new Set(replies.filter((r) => r.author_id === my).map((r) => author.get(r.thing_id))), kept = new Set(saves.map((s) => author.get(s.thing_id))), marked = new Set(marks.map((m) => m.from_id)), answered = new Set(replies.map((r) => r.thing_id));
+  const wrote = new Set(replies.filter((r) => r.author_id === my).map((r) => author.get(r.thing_id))), kept = new Set(saves.map((s) => author.get(s.thing_id))), marked = new Set(marks.map((m) => m.from_id)), answered = new Set(tools.rows('replies').map((r) => r.thing_id));
   const order = new Map([...topics].sort((a, b) => a.sort - b.sort || (a.id < b.id ? -1 : 1)).map((t, i) => [t.id, i])), topicsOf = new Map<string, string[]>();
   for (const x of on) topicsOf.set(x.thing_id, [...(topicsOf.get(x.thing_id) ?? []), x.topic_id]);
   const works = (id: string) => all.filter((t) => t.author_id === id).length;

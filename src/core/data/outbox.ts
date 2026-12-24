@@ -5,6 +5,9 @@ import { SCHEMA } from '../db/schema.gen';
 export interface Waiting<T extends Table = Table> { table: T; row: Row<T>; tries: number; /** Сервер отказал. Повтор только руками. */ error?: string }
 interface Box { load(): Promise<string | null>; save(text: string): Promise<void> }
 
+/** Значение по умолчанию поставит сама база. На такие столбцы, как helped, у человека и нет права вставки: сервер отказал бы. */
+const isDefault = (table: Table, col: string, v: unknown) => { const d = (SCHEMA[table].defaults as Record<string, unknown>)[col]; return !!d && typeof d === 'object' && JSON.stringify((d as { value: unknown }).value) === JSON.stringify(v); };
+
 export function createOutbox(o: { db: Pick<Db, 'insert'>; box: Box; uuid: () => string; me: () => string | null; now?: () => string }) {
   let list: Waiting[] = [], ready: Promise<void> | null = null, running: Promise<void> | null = null;
   const listeners = new Set<() => void>();
@@ -20,7 +23,7 @@ export function createOutbox(o: { db: Pick<Db, 'insert'>; box: Box; uuid: () => 
       try {
         // Сервер сам ставит время и состояние, отправляем только то, что ввёл человек.
         const { created_at: _, ...row } = w.row as Record<string, unknown>;
-        await o.db.insert(w.table, Object.fromEntries(Object.entries(row).filter(([, v]) => v !== null)) as NewRow<Table>);
+        await o.db.insert(w.table, Object.fromEntries(Object.entries(row).filter(([k, v]) => v !== null && !isDefault(w.table, k, v))) as NewRow<Table>);
       } catch (e) {
         const code = (e as DbError).code ?? 'other';
         if (code === 'offline') { w.tries++; await changed(); return; }

@@ -94,7 +94,7 @@ function Form({ old, files, on, warn, kind: first }: { old: Row<'things'> | null
         {shots.length < MAX ? <Clear title={t.photos} icon="image" busy={add.busy} onPress={() => add.run()} /> : null}
         {shots.length && show !== 'cut' ? <View style={{ gap: 6 }}><T look="bold" size={15}>{t.look}</T><Choice label={t.look} value={show} options={(['print', 'leaf', 'raw'] as const).map((id) => ({ id, name: t[id] }))} onChange={setLook} /></View> : null}
         <Field label={t.name} value={v.title} maxLength={80} onChangeText={(title) => set({ title })} />
-        <Field label={v.kind === 'idea' ? t.bodyIdea : v.kind === 'meet' ? t.bodyMeet : t.body} value={v.body} maxLength={600} multiline onChangeText={(body) => set({ body })} />
+        <Field label={v.kind === 'idea' ? t.bodyIdea : v.kind === 'meet' ? t.bodyMeet : t.body} value={v.body} maxLength={6000} multiline onChangeText={(body) => set({ body })} />
         <Field label={t.craft} placeholder={t.craftHint} value={v.craft} maxLength={40} onChangeText={(craft) => set({ craft })} />
       </Glass>
       <Glass style={{ gap: 10 }}><T look="title">{t.topics}</T><T look="soft">{t.topicsHint}</T><Tags value={tags} options={topics.list} onChange={setTags} /></Glass>
