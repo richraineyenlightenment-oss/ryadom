@@ -69,3 +69,14 @@ export function TapeThing({ size = 38 }) {
     </Svg>
   );
 }
+/** Мыльный пузырь: идея. */
+export function BubbleThing({ size = 38 }) {
+  const g = useId().replace(/\W/g, '');
+  return (
+    <Svg width={size} height={size} viewBox="0 0 40 40">
+      <Defs><LinearGradient id={g} x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#ff9de0" /><Stop offset=".35" stopColor="#4aa8ff" /><Stop offset=".75" stopColor="#2b7fe0" /><Stop offset="1" stopColor="#a6ffcf" /></LinearGradient><RadialGradient id={`${g}r`} cx="50%" cy="50%" r="50%"><Stop offset=".7" stopColor="#fff" stopOpacity={0} /><Stop offset="1" stopColor="#fff" stopOpacity={0.75} /></RadialGradient></Defs>
+      <Circle cx="20" cy="20" r="17" fill={`url(#${g})`} fillOpacity={0.85} /><Circle cx="20" cy="20" r="17" fill={`url(#${g}r)`} stroke="#ffffffb0" /><Ellipse cx="14" cy="11" rx="6" ry="3" fill="#ffffffc0" transform="rotate(-34 14 11)" />
+      <Path d="M20 12.500c-4 0-6.500 2.800-6.500 6.200 0 3.600 3.300 4.300 3.300 7h6.400c0-2.700 3.300-3.400 3.300-7 0-3.400-2.500-6.200-6.500-6.200zM17.300 28.500h5.400" stroke="#fff" strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}

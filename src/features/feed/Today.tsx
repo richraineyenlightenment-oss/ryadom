@@ -9,7 +9,8 @@ import { useMe } from '@/core/data/who';
 import { useTheme } from '@/core/design/theme';
 import { SIZE } from '@/core/design/tokens';
 import { words } from '@/core/i18n';
-import { Chip, Empty, Failed, Glass, IconButton, Loading, Poster, T, useDock, useInsets } from '@/core/ui';
+import { Slot } from '@/core/slots';
+import { Clear, Cut, Empty, Failed, Glass, IconButton, Loading, Poster, T, useDock, useInsets } from '@/core/ui';
 import { Leak, useLeak } from '@/features/worlds/fx/Leak';
 import { Deck, type Box, type Item } from './Deck';
 import { Tile } from './Tile';
@@ -17,8 +18,8 @@ import { useToday } from './use';
 
 export { Tile } from './Tile';
 const useT = words({
-  uk: { title: 'Сьогодні', tune: 'Як підібрано день', end: 'На сьогодні все', endText: 'Завтра прийдуть інші речі. Оновлювати не потрібно.', none: 'Нових речей поки немає', noneText: 'Ти бачиш усе, що люди встигли покласти. Можна додати своє.', put: 'Покласти річ' },
-  ru: { title: 'Сегодня', tune: 'Как подобран день', end: 'На сегодня всё', endText: 'Завтра придут другие вещи. Обновлять не нужно.', none: 'Новых вещей пока нет', noneText: 'Ты видишь всё, что люди успели положить. Можно добавить своё.', put: 'Положить вещь' },
+  uk: { title: 'Сьогодні', news: 'Що нового', tune: 'Як підібрано день', end: 'На сьогодні все', endText: 'Завтра прийдуть інші речі. Оновлювати не потрібно.', none: 'Нових речей поки немає', noneText: 'Ти бачиш усе, що люди встигли покласти. Можна додати своє.', put: 'Покласти річ' },
+  ru: { title: 'Сегодня', news: 'Что нового', tune: 'Как подобран день', end: 'На сегодня всё', endText: 'Завтра придут другие вещи. Обновлять не нужно.', none: 'Новых вещей пока нет', noneText: 'Ты видишь всё, что люди успели положить. Можно добавить своё.', put: 'Положить вещь' },
 });
 const GROW = [[1.2, 1, 1.1, 0.95], [1, 1.15, 0.95, 1.15]];
 
@@ -59,14 +60,14 @@ export function Today() {
       <Poster name="calm" />
       <GestureDetector gesture={pinch} touchAction="pan-y">
         <ScrollView ref={scroll} aria-hidden={!!deck} importantForAccessibility={deck ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={!!deck} onScroll={(e) => { at.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={32} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: ins.top + 14, paddingHorizontal: 12, gap: 12, paddingBottom: SIZE.tabs + ins.bottom + dock + 24 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60 }}><View style={{ flex: 1 }}><Chip big>{t.title}</Chip></View>{me ? <IconButton name="gear" label={t.tune} onPress={() => router.push('/day')} /> : null}</View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60 }}><View style={{ flex: 1 }}><Cut big>{t.title}</Cut></View>{me ? <View><IconButton name="bell" label={t.news} onPress={() => router.push('/news')} /><View pointerEvents="none" style={{ position: 'absolute', right: 2, top: 2 }}><Slot name="tab.mark" props={{ tab: 'me' }} /></View></View> : null}</View>
           {lost ? <Failed onPress={again} /> : wait || !size.h ? <Loading /> : !items.length ? <Empty title={t.none} text={t.noneText} action={t.put} onPress={() => router.push('/make')} /> : (
             <>
               <View style={{ flexDirection: 'row', gap: 8 }}>{[0, 1].map((n) => {
                 const own = items.map((x, i) => ({ ...x, i })).filter((x) => x.i % 2 === n), sum = own.reduce((s, _, k) => s + GROW[n][k % 4], 0);
                 return <View key={n} style={{ flex: 1, gap: 8 }}>{own.map((x, k) => <Animated.View key={x.thing.id} entering={c.calm ? undefined : FadeInDown.delay(x.i * 55).springify().damping(16)}><View ref={(v) => { tiles.current[x.i] = v; }} collapsable={false}><Tile thing={x.thing} height={Math.round((column * GROW[n][k % 4]) / sum)} onPress={() => void dive(x.i)} />{leak === x.i ? <Leak author={x.thing.author_id} n={x.i} /> : null}</View></Animated.View>)}</View>;
               })}</View>
-              <Glass><T look="title">{t.end}</T><T look="soft">{t.endText}</T></Glass>
+              <Glass style={{ gap: 10 }}><T look="title">{t.end}</T><T look="soft">{t.endText}</T>{me ? <Clear title={t.tune} onPress={() => router.push('/day')} /> : null}</Glass>
             </>
           )}
         </ScrollView>

@@ -8,7 +8,7 @@ import { useAct, useProfile, useRow, useRows } from '@/core/data/query';
 import type { NewRow, Row } from '@/core/db/types';
 import { useTheme } from '@/core/design/theme';
 import { words } from '@/core/i18n';
-import { Choice, Clear, Field, Gel, Glass, IconButton, Loading, Press, Screen, T, Toggle, say, type ThingFile } from '@/core/ui';
+import { BubbleThing, Buddy, Choice, Clear, FeedThing, Field, Gel, Glass, Icon, IconButton, Loading, Press, Screen, T, TapeThing, Toggle, say, type ThingFile } from '@/core/ui';
 import { pickSound, soundFile, type PickedSound } from '@/features/music';
 import { LabelPicker, saveLabels, type Label } from '@/features/safety';
 import { pickPhotos, uploadPhoto, type Photo } from './photo';
@@ -16,16 +16,16 @@ import { useTopics } from './use';
 
 const useT = words({
   uk: {
-    title: 'Покласти', edit: 'Поправити', kind: 'Що це', work: 'Річ', sound: 'Звук', idea: 'Ідея', meet: 'Зустріч',
+    what: 'Що кладеш?', workText: 'Фото, малюнок, шитво, текст', soundText: 'Біт, голос, шум двору', ideaText: 'Поділитися або віддати тому, хто зробить', meetText: 'Покликати зробити щось разом', extra: 'Ще: питання, позначка, як зроблено', other: 'Інше', title: 'Покласти', edit: 'Поправити', kind: 'Що це', work: 'Річ', sound: 'Звук', idea: 'Ідея', meet: 'Зустріч',
     photos: 'Додати фото', audio: 'Обрати звук', own: 'Це моє, разом із семплами', ownText: 'Чужу музику сюди не кладемо', step: 'Підпис до фото', stepHint: 'Наприклад: ескіз, примірка, зараз', drop: 'Прибрати', look: 'Як показати', print: 'Відбиток', leaf: 'Аркуш', raw: 'Цілком',
     name: 'Назва', craft: 'Одним словом', craftHint: 'Біт, шиття, фото', body: 'Кілька слів', bodyIdea: 'Ідея', bodyMeet: 'Де, коли і що робимо', topics: 'Про що це', topicsHint: 'За темами річ знаходять свої', want: 'Чого хочеш', show: 'Просто показати', ask: 'Почути думку', together: 'Зробити разом', give: 'Віддати', question: 'Про що спитати', questionHint: 'На точне питання відповідають частіше',
-    more: 'Розповісти, як зроблено', how: 'Як зʼявилась', tools: 'Чим зроблено', toolsHint: 'Що зробив сам, а що інструмент. ШІ теж називаємо', publish: 'Випустити', save: 'Зберегти', draft: 'Лишити в чернетках', needTitle: 'Дай речі назву', needBody: 'Додай фото або кілька слів', needAudio: 'Обери звук', needOwn: 'Познач, що звук твій', out: 'Річ вийшла', kept: 'Лежить у чернетках', saved: 'Збережено', from: (n: string) => `Росте з ідеї «${n}»`, del: 'Прибрати річ', delSure: 'Точно прибрати назавжди',
+    how: 'Як зʼявилась', tools: 'Чим зроблено', toolsHint: 'Що зробив сам, а що інструмент. ШІ теж називаємо', publish: 'Випустити', save: 'Зберегти', draft: 'Лишити в чернетках', needTitle: 'Дай речі назву', needBody: 'Додай фото або кілька слів', needAudio: 'Обери звук', needOwn: 'Познач, що звук твій', out: 'Річ вийшла', kept: 'Лежить у чернетках', saved: 'Збережено', from: (n: string) => `Росте з ідеї «${n}»`, del: 'Прибрати річ', delSure: 'Точно прибрати назавжди',
   },
   ru: {
-    title: 'Положить', edit: 'Поправить', kind: 'Что это', work: 'Вещь', sound: 'Звук', idea: 'Идея', meet: 'Встреча',
+    what: 'Что кладёшь?', workText: 'Фото, рисунок, шитьё, текст', soundText: 'Бит, голос, шум двора', ideaText: 'Поделиться или отдать тому, кто сделает', meetText: 'Позвать сделать что-то вместе', extra: 'Ещё: вопрос, пометка, как сделано', other: 'Другое', title: 'Положить', edit: 'Поправить', kind: 'Что это', work: 'Вещь', sound: 'Звук', idea: 'Идея', meet: 'Встреча',
     photos: 'Добавить фото', audio: 'Выбрать звук', own: 'Это моё, вместе с семплами', ownText: 'Чужую музыку сюда не кладём', step: 'Подпись к фото', stepHint: 'Например: эскиз, примерка, сейчас', drop: 'Убрать', look: 'Как показать', print: 'Отпечаток', leaf: 'Лист', raw: 'Целиком',
     name: 'Название', craft: 'Одним словом', craftHint: 'Бит, шитьё, фото', body: 'Пара слов', bodyIdea: 'Идея', bodyMeet: 'Где, когда и что делаем', topics: 'Про что это', topicsHint: 'По темам вещь находят свои', want: 'Чего хочешь', show: 'Просто показать', ask: 'Услышать мнение', together: 'Сделать вместе', give: 'Отдать', question: 'О чём спросить', questionHint: 'На точный вопрос отвечают чаще',
-    more: 'Рассказать, как сделано', how: 'Как появилась', tools: 'Чем сделано', toolsHint: 'Что сделано руками, а что инструментом. ИИ тоже называем', publish: 'Выпустить', save: 'Сохранить', draft: 'Оставить в черновиках', needTitle: 'Дай вещи название', needBody: 'Добавь фото или пару слов', needAudio: 'Выбери звук', needOwn: 'Отметь, что звук твой', out: 'Вещь вышла', kept: 'Лежит в черновиках', saved: 'Сохранено', from: (n: string) => `Растёт из идеи «${n}»`, del: 'Убрать вещь', delSure: 'Точно убрать навсегда',
+    how: 'Как появилась', tools: 'Чем сделано', toolsHint: 'Что сделано руками, а что инструментом. ИИ тоже называем', publish: 'Выпустить', save: 'Сохранить', draft: 'Оставить в черновиках', needTitle: 'Дай вещи название', needBody: 'Добавь фото или пару слов', needAudio: 'Выбери звук', needOwn: 'Отметь, что звук твой', out: 'Вещь вышла', kept: 'Лежит в черновиках', saved: 'Сохранено', from: (n: string) => `Растёт из идеи «${n}»`, del: 'Убрать вещь', delSure: 'Точно убрать навсегда',
   },
 });
 type Show = 'print' | 'leaf' | 'raw' | 'cut';
@@ -36,14 +36,15 @@ export function Make() {
   const { id, kind } = useLocalSearchParams<{ id?: string; kind?: Row<'things'>['kind'] }>(), t = useT(), my = useProfile(), q = useRow('things', { id: id || undefined, author_id: my?.id }), rows = useRows('thing_files', { where: { thing_id: id || undefined }, order: [['sort', 'asc']] }), topics = useRows('thing_topics', { where: { thing_id: id || undefined } }), labels = useRows('thing_labels', { where: { thing_id: id || undefined } });
   if (!my || (id && (q.isPending || rows.isPending || topics.isPending || labels.isPending))) return <Screen back title={t.title}><Loading /></Screen>;
   if (my.status !== 'member') return <Redirect href="/bring" />;
-  return <Form key={id ?? 'new'} old={q.data ?? null} files={rows.data ?? []} on={(topics.data ?? []).map((x) => x.topic_id)} warn={(labels.data ?? []).map((x) => x.label as Label)} kind={kind} />;
+  if (!id && !kind) return <Kinds />;
+  return <Form key={id ?? kind} old={q.data ?? null} files={rows.data ?? []} on={(topics.data ?? []).map((x) => x.topic_id)} warn={(labels.data ?? []).map((x) => x.label as Label)} kind={kind} />;
 }
 
 function Form({ old, files, on, warn, kind: first }: { old: Row<'things'> | null; files: ThingFile[]; on: string[]; warn: Label[]; kind?: Row<'things'>['kind'] }) {
   const t = useT(), topics = useTopics(), from = useRow('things', { id: old?.from_thing_id ?? undefined }).data, live = old?.state === 'live';
-  const [v, setV] = useState({ kind: old?.kind ?? first ?? 'work', want: old?.want ?? 'show', title: old?.title ?? '', craft: old?.craft ?? '', body: old?.body ?? '', question: old?.question ?? '', how: old?.how ?? '', tools: old?.tools ?? '' }), set = (p: Partial<typeof v>) => setV((x) => ({ ...x, ...p }));
+  const [v, setV] = useState({ kind: old?.kind ?? first ?? 'work', want: old?.want ?? (first === 'meet' ? 'together' : 'show'), title: old?.title ?? '', craft: old?.craft ?? '', body: old?.body ?? '', question: old?.question ?? '', how: old?.how ?? '', tools: old?.tools ?? '' }), set = (p: Partial<typeof v>) => setV((x) => ({ ...x, ...p }));
   const [tags, setTags] = useState(on), [labels, setLabels] = useState(warn), [shots, setShots] = useState<Shot[]>(files.filter((f) => f.kind === 'image').map((row) => ({ key: row.id, label: row.label, row }))), [tracks, setTracks] = useState(files.filter((f) => f.kind === 'audio')), [fresh, setFresh] = useState<PickedSound | null>(null), audio = tracks.length > 0 || !!fresh;
-  const [look, setLook] = useState<Show | null>((files.find((f) => f.kind === 'image')?.meta as { look?: Show } | undefined)?.look ?? null), [own, setOwn] = useState(audio), [more, setMore] = useState(!!(old?.how || old?.tools)), [sure, setSure] = useState(false), saved = useRef(old?.id ?? null), done = useRef(new Set<string>());
+  const [look, setLook] = useState<Show | null>((files.find((f) => f.kind === 'image')?.meta as { look?: Show } | undefined)?.look ?? null), [own, setOwn] = useState(audio), [more, setMore] = useState(!!(old?.how || old?.tools || old?.question || warn.length || (old && old.want !== 'show'))), [sure, setSure] = useState(false), saved = useRef(old?.id ?? null), done = useRef(new Set<string>());
   const ratio = shots[0]?.photo ? shots[0].photo.width / shots[0].photo.height : shots[0]?.row?.width && shots[0].row.height ? shots[0].row.width / shots[0].row.height : 1, show: Show = look ?? (ratio > 0.8 && ratio < 1.25 ? 'print' : 'raw');
   const lack = !v.title.trim() ? t.needTitle : v.kind === 'sound' && !audio ? t.needAudio : v.kind === 'sound' && !own ? t.needOwn : !shots.length && !audio && !v.body.trim() ? t.needBody : null;
 
@@ -80,7 +81,7 @@ function Form({ old, files, on, warn, kind: first }: { old: Row<'things'> | null
     }>
       {from ? <Glass><T look="bold">{t.from(from.title)}</T></Glass> : null}
       <Glass style={{ gap: 14 }}>
-        <Choice label={t.kind} value={v.kind} options={(['work', 'sound', 'idea', 'meet'] as const).map((id) => ({ id, name: t[id] }))} onChange={(kind) => set({ kind, ...(kind === 'meet' ? { want: 'together' } : {}) })} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><KindArt kind={v.kind} size={44} /><T look="title" style={{ flex: 1 }}>{t[v.kind as Kind]}</T>{old ? null : <Clear title={t.other} onPress={() => router.replace('/make')} />}</View>
         {v.kind === 'sound' ? <>
           {[...tracks.map((x) => ({ key: x.id, name: x.label || t.sound, drop: () => setTracks((all) => all.filter((y) => y.id !== x.id)) })), ...(fresh ? [{ key: 'fresh', name: fresh.file.name ?? t.sound, drop: () => setFresh(null) }] : [])].map((x) => <View key={x.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><T look="bold" numberOfLines={1} style={{ flex: 1 }}>{x.name}</T><IconButton name="trash" label={t.drop} onPress={x.drop} /></View>)}
           {fresh ? null : <Clear title={t.audio} icon="file" busy={sound.busy} onPress={() => sound.run()} />}{audio ? <Toggle title={t.own} text={t.ownText} value={own} onChange={setOwn} /> : null}
@@ -93,13 +94,25 @@ function Form({ old, files, on, warn, kind: first }: { old: Row<'things'> | null
         <Field label={t.craft} placeholder={t.craftHint} value={v.craft} maxLength={40} onChangeText={(craft) => set({ craft })} />
       </Glass>
       <Glass style={{ gap: 10 }}><T look="title">{t.topics}</T><T look="soft">{t.topicsHint}</T><Tags value={tags} options={topics.list} onChange={setTags} /></Glass>
-      <Glass style={{ gap: 12 }}><T look="title">{t.want}</T><Choice label={t.want} value={v.want} options={[...wants]} onChange={(want) => set({ want })} />{v.want === 'look' || v.want === 'together' ? <Field label={t.question} hint={t.questionHint} value={v.question} maxLength={200} onChangeText={(question) => set({ question })} /> : null}</Glass>
-      <Glass><LabelPicker value={labels} onChange={setLabels} /></Glass>
-      {more ? <Glass style={{ gap: 12 }}><Field label={t.how} value={v.how} maxLength={2000} multiline onChangeText={(how) => set({ how })} /><Field label={t.tools} hint={t.toolsHint} value={v.tools} maxLength={400} multiline onChangeText={(tools) => set({ tools })} /></Glass> : <Clear title={t.more} onPress={() => setMore(true)} />}
+      {more || v.kind === 'idea' ? <Glass style={{ gap: 12 }}><T look="title">{t.want}</T><Choice label={t.want} value={v.want} options={[...wants]} onChange={(want) => set({ want })} />{v.want === 'look' || v.want === 'together' ? <Field label={t.question} hint={t.questionHint} value={v.question} maxLength={200} onChangeText={(question) => set({ question })} /> : null}</Glass> : null}
+      {more ? <Glass><LabelPicker value={labels} onChange={setLabels} /></Glass> : null}
+      {more ? <Glass style={{ gap: 12 }}><Field label={t.how} value={v.how} maxLength={2000} multiline onChangeText={(how) => set({ how })} /><Field label={t.tools} hint={t.toolsHint} value={v.tools} maxLength={400} multiline onChangeText={(tools) => set({ tools })} /></Glass> : <Clear title={t.extra} onPress={() => setMore(true)} />}
       {old ? <Clear danger icon="trash" title={sure ? t.delSure : t.del} busy={del.busy} onPress={() => (sure ? del.run() : setSure(true))} /> : null}
     </Screen>
   );
 }
+type Kind = 'work' | 'sound' | 'idea' | 'meet';
+/** Первый шаг: один простой вопрос. Поля появляются только после ответа. */
+function Kinds() {
+  const t = useT(), c = useTheme();
+  return (
+    <Screen back title={t.title}>
+      <T look="title" color={c.ink}>{t.what}</T>
+      {(['work', 'sound', 'idea', 'meet'] as const).map((k) => <Press key={k} label={`${t[k]}. ${t[`${k}Text`]}`} onPress={() => router.replace(`/make?kind=${k}`)}><Glass style={{ flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 104 }}><KindArt kind={k} size={68} /><View style={{ flex: 1 }}><T look="title">{t[k]}</T><T look="soft">{t[`${k}Text`]}</T></View><Icon name="next" color={c.soft} /></Glass></Press>)}
+    </Screen>
+  );
+}
+function KindArt({ kind, size }: { kind: string; size: number }) { return kind === 'sound' ? <TapeThing size={size} /> : kind === 'idea' ? <BubbleThing size={size} /> : kind === 'meet' ? <View style={{ width: size, height: size }}><View style={{ position: 'absolute', right: 0, top: 0 }}><Buddy color="#9a62ff" size={size * 0.68} /></View><View style={{ position: 'absolute', left: 0, bottom: 0 }}><Buddy color="#1f8dff" size={size * 0.8} /></View></View> : <FeedThing size={size} />; }
 /** Несколько тем сразу. */
 function Tags({ value, options, onChange }: { value: string[]; options: { id: string; name: string }[]; onChange: (v: string[]) => void }) {
   const c = useTheme();
