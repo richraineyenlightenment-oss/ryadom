@@ -37,7 +37,7 @@ export function fits(row: Any, where: Any = {}): boolean {
   });
 }
 
-export function createLocalDb(opts: { seed: () => Data; me: () => string | null; store?: Store; lag?: number }): Db & { reset(): Promise<void> } {
+export function createLocalDb(opts: { seed: () => Data; me: () => string | null; store?: Store; lag?: number }): Db & { reset(): Promise<void>; /** Дописать сразу, не дожидаясь паузы. */ flush(): void } {
   let data: Any = {}, ready: Promise<void> | null = null, saving: ReturnType<typeof setTimeout> | null = null, last = 0;
   const watchers = new Set<{ table: Table; where: Any; on: (c: any) => void }>(), listeners = new Set<(t: Table) => void>();
   const me = () => { const id = opts.me(); if (!id) throw new DbError('signed_out'); return id; };
@@ -49,7 +49,8 @@ export function createLocalDb(opts: { seed: () => Data; me: () => string | null;
     if (kept) try { data = { ...seed, ...JSON.parse(kept) }; } catch { /* испорченная память: начинаем с начальных данных */ }
   })());
   const wait = async () => { await open(); if (opts.lag) await new Promise((r) => setTimeout(r, opts.lag)); };
-  const persist = () => { if (!opts.store || saving) return; saving = setTimeout(() => { saving = null; opts.store!.save(JSON.stringify(data)).catch(() => {}); }, 200); };
+  const flush = () => { if (!saving) return; clearTimeout(saving); saving = null; opts.store!.save(JSON.stringify(data)).catch(() => {}); };
+  const persist = () => { if (!opts.store || saving) return; saving = setTimeout(flush, 200); };
   const tell = (table: Table, type: Change['type'], row: Any) => {
     persist(); listeners.forEach((on) => on(table));
     watchers.forEach((w) => { if (w.table === table && fits(row, w.where) && seen(table, row)) w.on({ table, type, row: { ...row } }); });
@@ -69,7 +70,7 @@ export function createLocalDb(opts: { seed: () => Data; me: () => string | null;
   };
   const same = (table: Table, a: Any, b: Any) => (SCHEMA[table].key as string[]).every((k) => a[k] === b[k]);
 
-  const db: Db & { reset(): Promise<void> } = {
+  const db: Db & { reset(): Promise<void>; /** Дописать сразу, не дожидаясь паузы. */ flush(): void } = {
     mode: 'local',
     async list<T extends Table>(table: T, q: Query<T> = {}) {
       await wait(); const at = look(), found = rows(table).filter((r) => fits(r, q.where) && seen(table, r, at)).map((r) => ({ ...r }));
@@ -101,6 +102,7 @@ export function createLocalDb(opts: { seed: () => Data; me: () => string | null;
     async rpc(name, args) { await wait(); const run = rpcs.get(name); if (!run) throw new DbError('no_rpc', `Нет localRpc('${name}')`); return run(args, tools); },
     watch(table, where, on) { const w = { table, where, on }; watchers.add(w); return () => { watchers.delete(w); }; },
     onChange(on) { listeners.add(on); return () => { listeners.delete(on); }; },
+    flush,
     async reset() { data = JSON.parse(JSON.stringify(opts.seed())); persist(); (Object.keys(SCHEMA) as Table[]).forEach((t) => listeners.forEach((on) => on(t))); },
   };
   const tools: LocalTools = { db, me, now, rows: rows as LocalLook['rows'] };
