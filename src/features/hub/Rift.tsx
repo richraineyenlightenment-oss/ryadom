@@ -1,14 +1,14 @@
-// Кнопки главного и разлом. Кнопка белая и тихая, на ней только тонкая трещина. Нажал: трещина бежит через экран, расходится, и внутри лежат разделы этого направления.
+// Кнопки главного и разлом. Кнопка белая и тихая, на ней только тонкая трещина. Нажал: трещина бежит через экран, расходится, и внутри лежат разделы этого направления. Всё сделано из одного теста: кнопка мнётся под пальцем, края разлома тянутся, разделы вылепливаются из комков, а раздел перетекает в свой экран.
 import { router, useIsFocused, type Href } from 'expo-router';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { BackHandler, Pressable, StyleSheet, View, useWindowDimensions, type HostInstance } from 'react-native';
-import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 import { InSkin, useTheme } from '@/core/design/theme';
 import { useLang, words } from '@/core/i18n';
 import { hrefOf, type Place, type Way, type WayId } from '@/core/places';
 import { Slot } from '@/core/slots';
-import { Icon, Press, T, openWindow, useDock, useInsets, useWidth, type Box } from '@/core/ui';
+import { Icon, Press, T, along, ball, flowThrough, knead, line, lump, slab, useDock, useInsets, useWidth, type Box } from '@/core/ui';
 import { Sea, bloom, type Bloom } from '@/features/worlds/Sea';
 import { Word } from '@/features/worlds/Word';
 import { FILLS } from '@/features/worlds/letters';
@@ -22,16 +22,21 @@ const Line = Animated.createAnimatedComponent(Path);
 const HINT: Record<WayId, string> = { see: 'M100 14L88 30 91 41 76 52 79 66 66 74', listen: 'M83 0L79 21 86 33 75 49 78 62 69 78', make: 'M100 80L87 66 89 55 77 47 78 33 67 25', together: 'M80 100L84 80 76 69 81 53 71 41 73 26' };
 
 export function RiftKey({ way, lit, onPress }: { way: Way; /** Слово сверху сейчас называет это направление. */ lit: boolean; onPress: (box: Box) => void }) {
-  const c = useTheme(), lang = useLang((s) => s.lang), low = useWindowDimensions().height < 700, box = useRef<HostInstance>(null), [near, setNear] = useState(false), o = useSharedValue(0), aim = near ? 1 : lit ? 0.7 : 0;
+  const c = useTheme(), lang = useLang((s) => s.lang), high = useWindowDimensions().height < 700 ? 56 : 68, box = useRef<HostInstance>(null), [near, setNear] = useState(false), o = useSharedValue(0), aim = near ? 1 : lit ? 0.7 : 0;
   useEffect(() => { o.value = c.calm ? aim : withTiming(aim, { duration: 260, easing: Easing.out(Easing.quad) }); }, [aim, c.calm, o]);
-  const line = useAnimatedProps(() => ({ strokeDashoffset: 110 * (0.5 - 0.5 * o.value) })), jolt = useAnimatedStyle(() => ({ transform: [{ scale: 1 - 0.02 * o.value }] }));
+  const crackle = useAnimatedProps(() => ({ strokeDashoffset: 110 * (0.5 - 0.5 * o.value) }));
+  // Кнопка из теста: в покое ровная, под пальцем продавливается там, где нажали, а края расходятся и потом возвращаются.
+  const [size, setSize] = useState({ w: 170, h: high }), dent = useSharedValue(0), at = useSharedValue([80, 30]), rest = useMemo(() => slab(1, 1, size.w - 2, size.h - 2, 12), [size]), seed = useMemo(() => Math.random() * 6, []);
+  const press = (down: boolean, x = 0, y = 0) => { setNear(down); if (c.calm) return; if (down) at.value = [x, y]; dent.value = down ? withTiming(1, { duration: 130 }) : withSpring(0, { damping: 6, stiffness: 190 }); };
+  const body = useAnimatedProps(() => { const q = dent.value, [tx, ty] = at.value, out: number[] = []; for (let i = 0; i < rest.length; i += 2) { const dx = rest[i] - tx, dy = rest[i + 1] - ty, near2 = Math.exp(-(dx * dx) / 5200), side = dy > 0 ? 1 : -1; out.push(rest[i] + (dx > 0 ? 1 : -1) * 3 * q * (1 - near2) + 1.5 * q * lump(i / 2, 40, seed), rest[i + 1] - side * 9 * q * near2 + side * 3 * q * (1 - near2) + 2.5 * q * lump(i / 2, 40, seed + 2)); } return { d: line(out, 0.12 + 0.38 * Math.min(1, Math.abs(q))) }; });
   return (
-    <View ref={box} collapsable={false} style={{ flex: 1, height: low ? 56 : 68 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${way[lang]}. ${way.line[lang]}`} onPress={() => box.current?.measureInWindow((x, y, w, h) => onPress({ x, y, w, h }))} onHoverIn={() => setNear(true)} onHoverOut={() => setNear(false)} onPressIn={() => setNear(true)} onPressOut={() => setNear(false)} onFocus={() => setNear(true)} onBlur={() => setNear(false)} style={{ flex: 1 }}>
-        <Animated.View style={[{ flex: 1, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 12, overflow: 'hidden', backgroundColor: '#ffffff', borderWidth: c.id === 'white' ? 1.5 : 0, borderColor: '#000000' }, jolt]}>
-          <View pointerEvents="none" style={StyleSheet.absoluteFill}><Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none"><Line d={HINT[way.id]} fill="none" stroke="#000000" strokeWidth={1.6} strokeLinejoin="bevel" strokeDasharray={[110, 110]} animatedProps={line} vectorEffect="non-scaling-stroke" /></Svg></View>
-          <T look="bold" color="#000000" style={{ fontSize: 18, lineHeight: 24 }}>{way[lang]}</T>
-        </Animated.View>
+    <View ref={box} collapsable={false} style={{ flex: 1, height: high }} onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; setSize({ w, h }); }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${way[lang]}. ${way.line[lang]}`} onPress={() => box.current?.measureInWindow((x, y, w, h) => onPress({ x, y, w, h }))} onHoverIn={() => setNear(true)} onHoverOut={() => setNear(false)} onPressIn={(e) => press(true, e.nativeEvent.locationX, e.nativeEvent.locationY)} onPressOut={() => press(false)} onFocus={() => setNear(true)} onBlur={() => setNear(false)} style={{ flex: 1 }}>
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'visible' }]}>
+          <Svg width={size.w} height={size.h} style={{ overflow: 'visible' }}><Line animatedProps={body} fill="#ffffff" stroke="#000000" strokeWidth={c.id === 'white' ? 1.5 : 0} /></Svg>
+          <View style={StyleSheet.absoluteFill}><Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none"><Line d={HINT[way.id]} fill="none" stroke="#000000" strokeWidth={1.6} strokeLinejoin="bevel" strokeDasharray={[110, 110]} animatedProps={crackle} vectorEffect="non-scaling-stroke" /></Svg></View>
+        </View>
+        <View pointerEvents="none" style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 16 }}><T look="bold" color="#000000" style={{ fontSize: 18, lineHeight: 24 }}>{way[lang]}</T></View>
       </Pressable>
     </View>
   );
@@ -42,16 +47,16 @@ export function Rift({ way, box, onClose }: { way: Way; box: Box; onClose: () =>
   const t = useT(), c = useTheme(), ins = useInsets(), dock = useDock((s) => s.height), W = useWidth(), { width, height: H } = useWindowDimensions(), focus = useIsFocused(), n = way.places.length, id = useId().replace(/\W/g, '');
   const top = ins.top + 6, end = H - ins.bottom - dock - 4, [first] = useState(() => !useSeen.getState().seen.includes(way.id)), [k] = useState(() => crack(W, top, end, { x: box.x + box.w / 2 - Math.max(0, (width - W) / 2), y: box.y + box.h / 2 }));
   // Первый раз: трещина бежит, экран вздрагивает, края расходятся. Потом то же самое почти сразу.
-  const tear = first ? 420 : 120, part = first ? 620 : 240, wait = tear + part * 0.45, run = useSharedValue(c.calm ? 1 : 0), open = useSharedValue(c.calm ? 1 : 0), shake = useSharedValue(0), shut = useRef(false);
+  const tear = first ? 420 : 150, part = first ? 900 : 480, wait = tear + part * 0.42, run = useSharedValue(c.calm ? 1 : 0), open = useSharedValue(c.calm ? 1 : 0), shake = useSharedValue(0), shut = useRef(false), [gone, setGone] = useState(false);
   useEffect(() => {
     useSeen.getState().see(way.id); if (c.calm) return;
-    run.value = withTiming(1, { duration: tear, easing: Easing.in(Easing.quad) }); open.value = withDelay(tear, withTiming(1, { duration: part, easing: Easing.bezier(0.2, 1.25, 0.4, 1) }));
+    run.value = withTiming(1, { duration: tear, easing: Easing.in(Easing.quad) }); open.value = withDelay(tear, withTiming(1, { duration: part, easing: Easing.bezier(0.3, 0.1, 0.25, 1) }));
     if (first) shake.value = withDelay(tear - 60, withSequence(...[5, -4, 3, -2, 0].map((v) => withTiming(v, { duration: 46 }))));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const close = () => { if (shut.current) return; shut.current = true; if (c.calm) return onClose(); open.value = withTiming(0, { duration: 200, easing: Easing.in(Easing.quad) }); setTimeout(onClose, 210); };
+  const close = () => { if (shut.current) return; shut.current = true; if (c.calm) return onClose(); open.value = withTiming(0, { duration: 340, easing: Easing.inOut(Easing.quad) }); setGone(true); setTimeout(onClose, 350); };
   const leave = useRef(onClose); useEffect(() => { leave.current = onClose; }); useEffect(() => { if (!focus) leave.current(); }, [focus]);
   const back = useRef(close); useEffect(() => { back.current = close; }); useEffect(() => { const s = BackHandler.addEventListener('hardwareBackPress', () => { back.current(); return true; }); return () => s.remove(); }, []);
-  const body = useAnimatedProps(() => ({ d: outline(k, run.value, open.value) })), print = useAnimatedProps(() => ({ d: outline(k, run.value, open.value) })), rim = useAnimatedProps(() => ({ d: outline(k, run.value, open.value, 5 * Math.min(1, open.value * 2)) }));
+  const form = useDerivedValue(() => outline(k, run.value, open.value)), body = useAnimatedProps(() => ({ d: form.value })), print = useAnimatedProps(() => ({ d: form.value })), rim = useAnimatedProps(() => ({ d: outline(k, run.value, open.value, 5 * Math.min(1, open.value * 2)) }));
   const move = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] })), dim = useAnimatedStyle(() => ({ opacity: 0.55 * open.value })), key = useAnimatedStyle(() => ({ opacity: open.value }));
   const from = top + (end - top) * 0.075, room = end - 74 - from, gap = 12, high = Math.min(132, (room - gap * (n - 1)) / n), start = from + (room - high * n - gap * (n - 1)) / 2;
   // Те же вещи, что вылетают из слова: ложатся у края, рядом с разделами.
@@ -68,7 +73,7 @@ export function Rift({ way, box, onClose }: { way: Way; box: Box; onClose: () =>
       </Pressable>
       <Chips k={k} open={open} calm={c.calm} />
       <Sea calm={c.calm} finds={finds} room={150} />
-      {way.places.map((p, i) => <Piece key={p.id} p={p} i={i} n={n} w={Math.min(W - 92, 360)} h={high} y={start + i * (high + gap)} W={W} delay={wait + i * (first ? 95 : 35)} at={{ x: box.x + box.w / 2 - Math.max(0, (width - W) / 2) - W / 2, y: box.y }} soon={t.soon} />)}
+      {way.places.map((p, i) => <Piece key={p.id} p={p} i={i} n={n} w={Math.min(W - 92, 360)} h={high} y={start + i * (high + gap)} W={W} delay={wait + i * (first ? 95 : 35)} at={{ x: box.x + box.w / 2 - Math.max(0, (width - W) / 2) - W / 2, y: box.y }} soon={t.soon} gone={gone} to={k.inside.back} />)}
       <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: 0, right: 0, top: end - 66, alignItems: 'center' }, key]}>
         <Press label={t.close} onPress={close} style={{ height: 48, paddingHorizontal: 18, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#000000' }}><Icon name="close" size={20} color="#ffffff" /><T look="bold" color="#ffffff">{t.close}</T></Press>
       </Animated.View>
@@ -76,15 +81,24 @@ export function Rift({ way, box, onClose }: { way: Way; box: Box; onClose: () =>
   );
 }
 /** Раздел: осколок той самой белой кнопки. Летит от неё на своё место. */
-function Piece({ p, i, n, w, h, y, W, delay, at, soon }: { p: Place; i: number; n: number; w: number; h: number; y: number; W: number; delay: number; at: { x: number; y: number }; soon: string }) {
-  const { calm } = useTheme(), lang = useLang((s) => s.lang), box = useRef<HostInstance>(null), [name, line] = p[lang], v = useSharedValue(calm ? 1 : 0), side = Math.max(0, (useWindowDimensions().width - W) / 2), [tilt] = useState(() => (calm ? 0 : (i % 2 ? 1 : -1) * (0.6 + Math.random() * 1.6))), d = useMemo(() => shard(w, h), [w, h]), x = i % 2 ? W - w - 18 : 18, big = Math.min(40, h * 0.36);
-  useEffect(() => { if (!calm) v.value = withDelay(delay, withSpring(1, { damping: 14, stiffness: 150 })); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const style = useAnimatedStyle(() => ({ opacity: Math.min(1, v.value * 3), transform: [{ translateX: (at.x - x + (W - w) / 2) * (1 - v.value) }, { translateY: (at.y - y) * (1 - v.value) }, { rotate: `${tilt + (i % 2 ? -26 : 26) * (1 - v.value)}deg` }, { scale: 0.3 + 0.7 * v.value }] }));
-  const face = <><Svg width={w} height={h} style={StyleSheet.absoluteFill}><Path d={d} fill="#ffffff" stroke="#000000" strokeWidth={p.go ? 1.5 : 2} strokeDasharray={p.go ? undefined : [6, 6]} /></Svg><View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 18, gap: 2 }}><Word text={name} w={w - 36} h={big} fills={CLEAR} /><T numberOfLines={2} color="#000000" style={{ fontSize: 14, lineHeight: 18 }}>{p.go ? line : `${soon}. ${line}`}</T></View></>;
-  const go = () => box.current?.measureInWindow((bx, by) => openWindow({ x: bx - side, y: by, w, h }, <InSkin skin="white">{face}</InSkin>, () => router.navigate(hrefOf(p) as Href)));
+function Piece({ p, i, n, w, h, y, W, delay, at, soon, gone, to }: { p: Place; i: number; n: number; w: number; h: number; y: number; W: number; delay: number; at: { x: number; y: number }; soon: string; /** Разлом закрывают: обратно в комок. */ gone: boolean; /** Цвет разлома: им раздел закроет экран по дороге. */ to: string }) {
+  const { calm } = useTheme(), lang = useLang((s) => s.lang), box = useRef<HostInstance>(null), [name, about] = p[lang], v = useSharedValue(calm ? 1 : 0), side = Math.max(0, (useWindowDimensions().width - W) / 2), [tilt] = useState(() => (calm ? 0 : (i % 2 ? 1 : -1) * (0.6 + Math.random() * 1.6))), [seed] = useState(() => Math.random() * 6), x = i % 2 ? W - w - 18 : 18, big = Math.min(40, h * 0.36), dent = useSharedValue(0);
+  const full = useMemo(() => along(shard(w, h), 40), [w, h]), dough = useMemo(() => ball(w / 2, h / 2, h * 0.34, h * 0.3, seed), [w, h, seed]);
+  useEffect(() => { if (!calm) v.value = withDelay(delay, withTiming(1, { duration: 620, easing: Easing.bezier(0.3, 0, 0.2, 1) })); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (gone && !calm) v.value = withTiming(0, { duration: 260 }); }, [gone, calm, v]);
+  // Комок летит от кнопки, тянется по дороге и на месте расплывается в осколок. Слова проступают, когда форма уже есть.
+  const fly = useAnimatedStyle(() => { const q = Math.min(1, v.value * 1.5), e = 1 - (1 - q) ** 3; return { opacity: Math.min(1, v.value * 8), transform: [{ translateX: (at.x - x + (W - w) / 2) * (1 - e) }, { translateY: (at.y - y) * (1 - e) }, { rotate: `${tilt * v.value}deg` }, { scaleX: 1 - 0.02 * dent.value }, { scaleY: 0.5 + 0.5 * q + 0.5 * Math.sin(Math.PI * q) - 0.05 * dent.value }] }; });
+  const form = useAnimatedProps(() => ({ d: line(knead(dough, full, Math.max(0, (v.value - 0.22) / 0.78), seed, 0.6, 16), 0.5 - 0.44 * Math.max(0, (v.value - 0.8) / 0.2)) })), text = useAnimatedStyle(() => ({ opacity: Math.max(0, (v.value - 0.78) / 0.22) }));
+  const press = (down: boolean) => { if (!calm) dent.value = down ? withTiming(1, { duration: 110 }) : withSpring(0, { damping: 6, stiffness: 190 }); };
+  const label = <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 18, gap: 2 }}><Word text={name} w={w - 36} h={big} fills={CLEAR} /><T numberOfLines={2} color="#000000" style={{ fontSize: 14, lineHeight: 18 }}>{p.go ? about : `${soon}. ${about}`}</T></View>;
+  const go = () => box.current?.measureInWindow((bx, by) => flowThrough({ x: bx - side, y: by, w, h }, '#ffffff', to, () => router.navigate(hrefOf(p) as Href), { from: full.map((z, k) => z + (k % 2 ? by : bx - side)), art: <InSkin skin="white">{label}</InSkin> }));
   return (
-    <Animated.View style={[{ position: 'absolute', left: x, top: y, width: w, height: h, zIndex: n - i }, style]}>
-      <InSkin skin="white"><View ref={box} collapsable={false} style={{ flex: 1 }}><Press label={`${name}. ${p.go ? '' : `${soon}. `}${line}`} onPress={go} style={{ width: w, height: h }}>{face}{p.id === 'talks' ? <View pointerEvents="none" style={{ position: 'absolute', right: 14, top: 12 }}><Slot name="tab.mark" props={{ tab: 'people' }} /></View> : null}</Press></View></InSkin>
+    <Animated.View style={[{ position: 'absolute', left: x, top: y, width: w, height: h, zIndex: n - i }, fly]}>
+      <InSkin skin="white"><View ref={box} collapsable={false} style={{ flex: 1 }}><Pressable accessibilityRole="button" accessibilityLabel={`${name}. ${p.go ? '' : `${soon}. `}${about}`} onPress={go} onPressIn={() => press(true)} onPressOut={() => press(false)} style={{ width: w, height: h }}>
+        <Svg width={w} height={h} style={[StyleSheet.absoluteFill, { overflow: 'visible' }]}><Line animatedProps={form} fill="#ffffff" stroke="#000000" strokeWidth={p.go ? 1.5 : 2} strokeDasharray={p.go ? undefined : [6, 6]} /></Svg>
+        <Animated.View style={[{ flex: 1 }, text]}>{label}</Animated.View>
+        {p.id === 'talks' ? <View pointerEvents="none" style={{ position: 'absolute', right: 14, top: 12 }}><Slot name="tab.mark" props={{ tab: 'people' }} /></View> : null}
+      </Pressable></View></InSkin>
     </Animated.View>
   );
 }
@@ -95,5 +109,5 @@ function Chips({ k, open, calm }: { k: Crack; open: SharedValue<number>; calm: b
 }
 function Chip({ x, y, dx, dy, turn, s, open, color }: { x: number; y: number; dx: number; dy: number; turn: number; s: number; open: SharedValue<number>; color: string }) {
   const style = useAnimatedStyle(() => { const q = open.value; return { opacity: q <= 0.02 || q >= 1 ? 0 : Math.min(1, (1 - q) * 4), transform: [{ translateX: dx * q }, { translateY: dy * q * q }, { rotate: `${turn * q}deg` }] }; });
-  return <Animated.View style={[{ position: 'absolute', left: x, top: y }, style]}><Svg width={s} height={s} viewBox="0 0 10 10"><Path d="M1 0L10 4 3 10Z" fill={color} /></Svg></Animated.View>;
+  return <Animated.View style={[{ position: 'absolute', left: x, top: y }, style]}><Svg width={s} height={s} viewBox="0 0 10 10"><Path d="M5 0Q10 1 9 5 8 10 4 9 0 8 0.500 4 1 0 5 0Z" fill={color} /></Svg></Animated.View>;
 }

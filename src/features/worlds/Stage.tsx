@@ -8,7 +8,8 @@ import type { Row } from '@/core/db/types';
 import { useTheme } from '@/core/design/theme';
 import { CLIP } from '@/core/design/tokens';
 import { T, useDock, useGate, useInsets, useWidth } from '@/core/ui';
-import { Lone, Pop, Runner, Sign, shuffle, useSignFonts, type Run } from './Mark';
+import { Living } from './Living';
+import { Lone, Runner, shuffle, useSignFonts, type Run } from './Mark';
 import { Sea, bloom, type Bloom, type Kind } from './Sea';
 import { landing } from './arrive';
 import { FILLS, lay, wearAny, type Fill, type Look } from './letters';
@@ -82,7 +83,7 @@ export function Stage({ scenes, rule, onScene, corners, children, under = 0, own
       <Pressable accessibilityRole="header" accessibilityLabel={many ? 'project C' : scene.word} onPress={() => { if (onWord) onWord(); else hit.value = withSpring(1, { damping: 9, stiffness: 260 }); }} style={{ position: 'absolute', left: 20, top: mid - HIGH / 2, width: W - 40, height: HIGH }}>
         <View pointerEvents="none" style={{ position: 'absolute', inset: 0 }}>
           {chars.map((ch, i) => {
-            const letter = <Pop look={worn[i]} calm={calm}><Sign char={many && alone && !i ? 'C' : ch} look={worn[i]} size={line.size} /></Pop>;
+            const letter = <Living char={many && alone && !i ? 'C' : ch} look={worn[i]} size={line.size} calm={calm} />;
             return <Bend key={many && !i ? 'c' : `${many ? n : 0}-${i}`} i={i} n={chars.length} x={line.at[i]} mid={(W - 40) / 2} rule={rule} clock={clock} hit={hit} loud={loud} breath={breath}>{many && !i ? <Lone x={line.at[0]} y={HIGH / 2} mid={(W - 40) / 2} alone={alone}>{letter}</Lone> : from && many && !born.length ? null : <Runner key={born[i] ?? 0} i={many ? i : 0} x={line.at[i]} y={HIGH / 2} from={many ? line.at[0] : line.at[i]} run={runs[i] ?? null} born={born[i] ?? 0}>{letter}</Runner>}</Bend>;
           })}
         </View>
