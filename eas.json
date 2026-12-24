@@ -3,7 +3,8 @@
   "build": {
     "development": { "developmentClient": true, "distribution": "internal", "environment": "development" },
     "preview": { "distribution": "internal", "environment": "preview", "android": { "buildType": "apk" } },
-    "production": { "autoIncrement": true, "environment": "production" }
+    "cloud": { "extends": "preview", "env": { "EXPO_PUBLIC_SUPABASE_URL": "https://imeuzontyvkgehqjabjq.supabase.co", "EXPO_PUBLIC_SUPABASE_KEY": "sb_publishable_0r7d5GKP6UCWJ16_Oa_uIw_1bc0_Okb" } },
+    "production": { "autoIncrement": true, "environment": "production", "env": { "EXPO_PUBLIC_SUPABASE_URL": "https://imeuzontyvkgehqjabjq.supabase.co", "EXPO_PUBLIC_SUPABASE_KEY": "sb_publishable_0r7d5GKP6UCWJ16_Oa_uIw_1bc0_Okb" } }
   },
   "submit": { "production": {} }
 }
