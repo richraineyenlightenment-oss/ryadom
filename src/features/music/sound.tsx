@@ -32,13 +32,15 @@ export function ThingWave({ thing, file, height, dots }: { thing: Thing; file: T
   );
 }
 
-export function SoundBody({ thing, files, large }: Slots['thing.body']) {
+export function SoundBody({ thing, files, large, room = 480 }: Slots['thing.body']) {
   const tr = useT(), width = useWidth(), { list, file } = useVersion(thing.id, files), state = useIsOn({ thing: thing.id }), go = useAct(() => playThing(thing.id)), author = useAuthor(thing.author_id), hint = usePlayer((s) => s.loading) && state === 'on';
   if (!file) return null;
   const art = (w: number, max: number, button: number) => (
     <View style={{ paddingBottom: button / 2, alignItems: 'center' }}><ThingArt thing={thing} files={files} width={w} max={max} /><View style={{ position: 'absolute', bottom: 0, opacity: hint ? 0.75 : 1 }}><PlayButton state={state} size={button} label={thing.title} busy={go.busy} onPress={() => go.run()} /></View></View>
   );
-  if (!large) return <View style={{ width: width * 0.78, gap: 10, alignItems: 'center' }}>{art(width * 0.72, 340, 68)}<Glass style={{ width: '100%', paddingVertical: 10 }}><ThingWave thing={thing} file={file} height={30} /></Glass></View>;
+  // Мало места: сначала меньше предмет, потом без дорожки. Кнопка остаётся всегда.
+  const wave = room >= 190, button = room < 130 ? 52 : 68;
+  if (!large) return <View style={{ width: width * 0.78, gap: 10, alignItems: 'center' }}>{art(width * 0.72, Math.max(40, Math.min(340, room - button / 2 - (wave ? 84 : 4))), button)}{wave ? <Glass style={{ width: '100%', paddingVertical: 10 }}><ThingWave thing={thing} file={file} height={30} /></Glass> : null}</View>;
   return (
     <View style={{ width: '100%', gap: 14, alignItems: 'center' }}>
       {art(width * 0.7, 330, 76)}

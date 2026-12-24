@@ -7,7 +7,7 @@ import Svg, { Path } from 'react-native-svg';
 import { useMood, useTheme } from '@/core/design/theme';
 import { SIZE } from '@/core/design/tokens';
 import { mix, type World } from '@/core/design/worlds';
-import { Motif, useInsets, useWidth } from '@/core/ui';
+import { Motif, useDock, useInsets, useWidth } from '@/core/ui';
 import { LeafArt } from './Back';
 import { Come, useTurn } from './motion';
 import { Piece } from './Piece';
@@ -16,16 +16,16 @@ import { cutOf, glaze, leafColor, petals, rand, rows } from './shapes';
 
 const TABS = ['/', '/near', '/talks', '/me'];
 export function Front() {
-  const world = useMood((s) => s.world), { loud, calm } = useTheme(), W = useWidth(), H = useWindowDimensions().height, ins = useInsets(), path = usePathname(), scenes = useScenes(world?.by);
+  const world = useMood((s) => s.world), { loud, calm } = useTheme(), W = useWidth(), H = useWindowDimensions().height, ins = useInsets(), path = usePathname(), scenes = useScenes(world?.by), text = useDock((s) => s.text);
   if (!world || !loud || world.fx === 'bare') return null;
   const low = H - (TABS.includes(path) ? SIZE.tabs + ins.bottom : 0), p = { w: world, k: loud, W, H, low, calm, seed: world.by ?? world.name, top: ins.top, /** В ленте вокруг вещи есть воздух, на остальных экранах у самого края уже начинается текст. */ show: path === '/' ? 54 : 24 };
-  return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden key={`${world.by}${world.fx}`} style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}><Edges {...p} /><Cast {...p} scenes={scenes} /></View>;
+  return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden key={`${world.by}${world.fx}`} style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}><Edges {...p} /><Cast {...p} scenes={scenes} text={path === '/' ? text : null} /></View>;
 }
 interface Fx { w: World; k: number; W: number; H: number; low: number; top: number; show: number; calm: boolean; seed: string }
 
 /** Три места у краёв. Куски сменяют друг друга по очереди. */
-function Cast({ w, k, W, H, low, show, calm, seed, scenes }: Fx & { scenes: Scene[] }) {
-  const turn = useTurn(3600, calm), size = Math.round(74 + 30 * k), seats = [[W - show, H * 0.24], [show - size, H * 0.4], show > 40 ? [W - show * 0.8, H * 0.44] : [W - show, low - H * 0.26]];
+function Cast({ w, k, W, H, low, top, show, calm, seed, scenes, text }: Fx & { scenes: Scene[]; /** Ниже этого в ленте текст. */ text: number | null }) {
+  const turn = useTurn(3600, calm), size = Math.round(74 + 30 * k), seats = [[W - show, H * 0.24], [show - size, H * 0.4], show > 40 ? [W - show * 0.8, H * 0.44] : [W - show, low - H * 0.26]].map(([x, y], n) => [x, text === null ? y : n ? Math.min(y, text - size * 0.9) : Math.max(top + 62, Math.min(y, text - size * 1.75))]);
   return <>{seats.map(([x, y], n) => { const i = n + 3 * Math.floor((turn + 2 - n) / 3), cut = cutAt(scenes, i, seed), r = rand(`${seed}s${i}`), a = r() * 30 - 15; return <Come key={i} way="slap" delay={i < 3 ? 900 + n * 380 : 0} turn={a} calm={calm} style={{ left: x, top: y }}><View testID="scene">{cut ? <Piece cut={cut} w={size} path={cutOf(w.fx, size, i, r)} world={w} /> : <Motif world={w} size={size * 0.8} color={w.a} />}</View></Come>; })}</>;
 }
 

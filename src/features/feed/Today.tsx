@@ -9,7 +9,7 @@ import { useMe } from '@/core/data/who';
 import { useTheme } from '@/core/design/theme';
 import { SIZE } from '@/core/design/tokens';
 import { words } from '@/core/i18n';
-import { Chip, Empty, Failed, Glass, IconButton, Loading, Poster, T, useInsets } from '@/core/ui';
+import { Chip, Empty, Failed, Glass, IconButton, Loading, Poster, T, useDock, useInsets } from '@/core/ui';
 import { Leak, useLeak } from '@/features/worlds/fx/Leak';
 import { Deck, type Box, type Item } from './Deck';
 import { Tile } from './Tile';
@@ -38,7 +38,7 @@ function useItems() {
 
 /** Сетка и лента: одно место на двух расстояниях. Издалека видно всё, вблизи одну вещь. */
 export function Today() {
-  const t = useT(), c = useTheme(), ins = useInsets(), me = useMe(), { items, wait, lost, again } = useItems(), [size, setSize] = useState({ w: 0, h: 0 }), [deck, setDeck] = useState<{ start: number; box: Box } | null>(null);
+  const t = useT(), c = useTheme(), ins = useInsets(), dock = useDock((s) => s.height), me = useMe(), { items, wait, lost, again } = useItems(), [size, setSize] = useState({ w: 0, h: 0 }), [deck, setDeck] = useState<{ start: number; box: Box } | null>(null);
   const root = useRef<Node>(null), tiles = useRef<(Node | null)[]>([]), scroll = useRef<ComponentRef<typeof ScrollView>>(null), at = useRef(0);
   const place = (v: Node | null) => new Promise<Box | null>((ok) => { if (!v) ok(null); else v.measureInWindow((x, y, w, h) => ok({ x, y, w, h })); });
   const measure = useCallback(async (i: number): Promise<Box | null> => { const [a, b] = await Promise.all([place(root.current), place(tiles.current[i])]); return a && b ? { ...b, x: b.x - a.x, y: b.y - a.y } : null; }, []);
@@ -58,7 +58,7 @@ export function Today() {
     <View ref={root} collapsable={false} onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; setSize({ w, h }); }} style={{ flex: 1, backgroundColor: c.back }}>
       <Poster name="calm" />
       <GestureDetector gesture={pinch}>
-        <ScrollView ref={scroll} aria-hidden={!!deck} importantForAccessibility={deck ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={!!deck} onScroll={(e) => { at.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={32} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: ins.top + 14, paddingHorizontal: 12, gap: 12, paddingBottom: SIZE.tabs + ins.bottom + 24 }}>
+        <ScrollView ref={scroll} aria-hidden={!!deck} importantForAccessibility={deck ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={!!deck} onScroll={(e) => { at.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={32} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: ins.top + 14, paddingHorizontal: 12, gap: 12, paddingBottom: SIZE.tabs + ins.bottom + dock + 24 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60 }}><View style={{ flex: 1 }}><Chip big>{t.title}</Chip></View>{me ? <IconButton name="gear" label={t.tune} onPress={() => router.push('/day')} /> : null}</View>
           {lost ? <Failed onPress={again} /> : wait || !size.h ? <Loading /> : !items.length ? <Empty title={t.none} text={t.noneText} action={t.put} onPress={() => router.push('/make')} /> : (
             <>

@@ -8,11 +8,11 @@ import { useTheme } from '@/core/design/theme';
 import { SIZE } from '@/core/design/tokens';
 import { words } from '@/core/i18n';
 import { Slot, slotFilled } from '@/core/slots';
-import { Clear, Gel, Glass, Icon, Poster, Press, T, ThingArt, useInsets, useThingFiles, type Thing } from '@/core/ui';
+import { Clear, Gel, Glass, Icon, Poster, Press, T, ThingArt, useInsets, useDock, useThingFiles, type Thing } from '@/core/ui';
 import { Veil } from '@/features/safety';
 import { Infect } from './Infect';
 import type { Pick } from './pick';
-import { Plate } from './Plate';
+import { Plate, type Tight } from './Plate';
 
 const useT = words({
   uk: { all: 'Усе разом', of: (a: number, b: number) => `${a} з ${b}`, end: 'На сьогодні все', endText: 'Завтра прийдуть інші речі.', near: 'Піти до своїх', put: 'Покласти своє', back: (n: string) => `Повернутися: ${n}`, feed: 'Сьогодні, по одній речі' },
@@ -26,7 +26,7 @@ const List = Animated.createAnimatedComponent(FlatList<Item | null>);
 const GO = { duration: 460, easing: Easing.bezier(0.22, 0.8, 0.24, 1) };
 
 export function Deck({ items, start, box, size, find, onClose }: Props) {
-  const t = useT(), c = useTheme(), ins = useInsets(), focused = useIsFocused(), [i, setI] = useState(start), [still, setStill] = useState<number | null>(null), [open, setOpen] = useState(false);
+  const t = useT(), c = useTheme(), ins = useInsets(), focused = useIsFocused(), dock = useDock((s) => s.height), [i, setI] = useState(start), [still, setStill] = useState<number | null>(null), [open, setOpen] = useState(false);
   const z = useSharedValue(c.calm ? 1 : 0), from = useSharedValue(box), y = useSharedValue(start * size.h), list = useRef<FlatList<Item | null>>(null), closing = useRef(false), now = useRef(start);
   const ready = useCallback(() => setOpen(true), []);
   useEffect(() => { if (c.calm) ready(); else z.value = withTiming(1, GO, (ok) => { if (ok) runOnJS(ready)(); }); }, [c.calm, ready, z]);
@@ -51,6 +51,7 @@ export function Deck({ items, start, box, size, find, onClose }: Props) {
   const head = useAnimatedStyle(() => ({ opacity: interpolate(z.value, [0.5, 1], [0, 1], Extrapolation.CLAMP), transform: [{ translateY: (1 - z.value) * -50 }] }));
   const pinch = Gesture.Pinch().onUpdate((e) => { if (e.scale < 0.86) runOnJS(close)(); });
   const jump = (n: number) => list.current?.scrollToOffset({ offset: n * size.h, animated: !c.calm });
+  const small = Math.min(size.w * 0.25, (size.h - ins.top - ins.bottom - SIZE.tabs - dock - 76 - 12 - 14 - 232 - 12) / 2); // вещи в конце дня, два ряда над карточкой
   const world = items[still ?? -1]?.thing.author_id;
 
   return (
@@ -61,9 +62,9 @@ export function Deck({ items, start, box, size, find, onClose }: Props) {
           <Animated.View style={[{ width: size.w, height: size.h, transformOrigin: 'top left' }, inner]}>
             <List ref={list as never} data={[...items, null]} keyExtractor={(x) => x?.thing.id ?? 'end'} accessibilityLabel={t.feed} pagingEnabled showsVerticalScrollIndicator={false} onScroll={scroll} scrollEventThrottle={16} initialScrollIndex={start} getItemLayout={(_, n) => ({ length: size.h, offset: size.h * n, index: n })} initialNumToRender={1} windowSize={3} maxToRenderPerBatch={2} decelerationRate="fast"
               renderItem={({ item, index }) => (item ? <Post item={item} index={index} y={y} size={size} active={open && index === i} /> : (
-                <View style={{ height: size.h, width: size.w, paddingHorizontal: 12, paddingTop: ins.top + 76, paddingBottom: SIZE.tabs + ins.bottom + 12, gap: 14 }}>
+                <View style={{ height: size.h, width: size.w, paddingHorizontal: 12, paddingTop: ins.top + 76, paddingBottom: SIZE.tabs + ins.bottom + dock + 12, gap: 14 }}>
                   <Poster name="near" />
-                  <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', justifyContent: 'center', gap: 12 }}>{items.map((x, n) => <Press key={x.thing.id} label={t.back(x.thing.title)} onPress={() => jump(n)} style={{ width: size.w * 0.2, height: Math.min(size.w * 0.25, size.h * 0.13), alignItems: 'center', justifyContent: 'center', transform: [{ rotate: `${(n % 3 - 1) * 5}deg` }] }}><Veil thing={x.thing} small><ThingArt thing={x.thing} width={size.w * 0.2} max={Math.min(size.w * 0.25, size.h * 0.13)} /></Veil></Press>)}</View>
+                  <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', justifyContent: 'center', gap: 12 }}>{(small < 36 ? [] : items).map((x, n) => <Press key={x.thing.id} label={t.back(x.thing.title)} onPress={() => jump(n)} style={{ width: size.w * 0.2, height: small, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: `${(n % 3 - 1) * 5}deg` }] }}><Veil thing={x.thing} small><ThingArt thing={x.thing} width={size.w * 0.2} max={small} /></Veil></Press>)}</View>
                   <Glass style={{ gap: 10 }}><T look="face">{t.end}</T><T>{t.endText}</T><Gel title={t.near} onPress={() => router.navigate('/near')} /><Clear title={t.put} onPress={() => router.push('/make')} /></Glass>
                 </View>
               ))} />
@@ -78,19 +79,24 @@ export function Deck({ items, start, box, size, find, onClose }: Props) {
   );
 }
 function Post({ item: { thing, pick }, index, y, size, active }: { item: Item; index: number; y: SharedValue<number>; size: { w: number; h: number }; active: boolean }) {
-  const c = useTheme(), ins = useInsets(), files = useThingFiles(thing.id), [room, setRoom] = useState(size.h * 0.4), seen = useSharedValue(1), calm = c.calm;
+  const c = useTheme(), ins = useInsets(), files = useThingFiles(thing.id), dock = useDock((s) => s.height), free = size.h - ins.top - ins.bottom - 70 - SIZE.tabs - dock - 20, sound = files.some((f) => f.kind === 'audio'), seen = useSharedValue(1), calm = c.calm;
   // Слои едут с разной скоростью: плакат медленнее, вещь быстрее.
   const far = useAnimatedStyle(() => ({ transform: [{ translateY: calm ? 0 : -(index - y.value / size.h) * size.h * 0.2 }] }));
   const near = useAnimatedStyle(() => { const d = calm ? 0 : Math.max(-1, Math.min(1, index - y.value / size.h)); return { transform: [{ translateY: d * 110 }, { rotate: `${d * -8}deg` }, { scale: (1 - Math.abs(d) * 0.16) * seen.value }] }; });
   useEffect(() => { if (active && !calm) { seen.value = 0.97; seen.value = withTiming(1, { duration: 520, easing: Easing.out(Easing.back(2)) }); } }, [active, calm, seen]);
-  const body = { thing, files, large: false };
+  // Тесно: вещь уменьшается до least, дальше карточка прячет лишнее по шагу. Обратно только при новой высоте, поэтому не дрожит.
+  const least = sound ? 196 : 150, [fit, setFit] = useState<{ free: number; tight: Tight; plate: number }>({ free, tight: 0, plate: 300 }), [open, setOpen] = useState(false), now = fit.free === free ? fit : { free, tight: 0 as Tight, plate: fit.plate };
+  const measured = (plate: number) => setFit((f) => { const tight = f.free === free ? f.tight : 0; return { free, plate, tight: !open && tight < 3 && free - plate < least ? ((tight + 1) as Tight) : tight }; });
+  useEffect(() => setOpen(false), [free, sound]);
+  const room = Math.max(0, free - now.plate), body = { thing, files, large: false, room }, text = ins.top + 70 + room - (sound && room >= 190 ? 70 : 0);
+  useEffect(() => { if (!active) return; useDock.setState({ text }); return () => useDock.setState({ text: null }); }, [active, text]);
   return (
-    <View style={{ height: size.h, width: size.w, overflow: 'hidden', paddingTop: ins.top + 70, paddingBottom: SIZE.tabs + ins.bottom + 10, paddingHorizontal: 12, gap: 10 }}>
+    <View style={{ height: size.h, width: size.w, overflow: 'hidden', paddingTop: ins.top + 70, paddingBottom: SIZE.tabs + ins.bottom + dock + 10, paddingHorizontal: 12, gap: 10 }}>
       <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: size.h }, far]}><Poster name={thing.poster} back={active} /></Animated.View>
-      <View onLayout={(e) => setRoom(e.nativeEvent.layout.height)} style={{ flex: 1, minHeight: 0 }}>
-        <Animated.View style={[{ flex: 1, alignItems: 'center', justifyContent: 'center' }, near]}><Veil thing={thing}>{slotFilled('thing.body', body) ? <Slot name="thing.body" props={body} only /> : <Press label={thing.title} onPress={() => router.push(`/thing/${thing.id}`)}><ThingArt thing={thing} files={files} width={size.w * 0.8} max={Math.max(90, room * 0.96)} /></Press>}</Veil></Animated.View>
+      <View style={{ flex: 1, minHeight: 0 }}>
+        <Animated.View style={[{ flex: 1, alignItems: 'center', justifyContent: 'center' }, near]}>{room < 56 ? null : <Veil thing={thing} room={room}>{slotFilled('thing.body', body) ? <Slot name="thing.body" props={body} only /> : <Press label={thing.title} onPress={() => router.push(`/thing/${thing.id}`)}><ThingArt thing={thing} files={files} width={size.w * 0.8} max={room * 0.96} /></Press>}</Veil>}</Animated.View>
       </View>
-      <Plate thing={thing} pick={pick} />
+      <View key={`${free}${sound}${now.tight}`} onLayout={(e) => measured(e.nativeEvent.layout.height)}><Plate thing={thing} pick={pick} tight={now.tight} open={open} onOpen={setOpen} /></View>
     </View>
   );
 }

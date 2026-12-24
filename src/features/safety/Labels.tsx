@@ -26,10 +26,10 @@ export async function saveLabels(thing: string, labels: Label[]) {
   for (const l of ALL) if (labels.includes(l) !== had.includes(l)) await (labels.includes(l) ? db.insert('thing_labels', { thing_id: thing, label: l }) : db.remove('thing_labels', { thing_id: thing, label: l }));
 }
 /** Закрывает картинку вещи с пометкой, пока человек не нажмёт «Показать». small: для плитки, без кнопки, нажатие открывает вещь. */
-export function Veil({ thing, children, small }: { thing: Row<'things'>; children: ReactNode; small?: boolean }) {
+export function Veil({ thing, children, small, room = 240 }: { thing: Row<'things'>; children: ReactNode; small?: boolean; /** Сколько точек по высоте есть. */ room?: number }) {
   const t = useT(), theme = useTheme(), me = useMe(), { privacy } = useSettings(), q = useRows('thing_labels', { where: { thing_id: thing.id } }), [open, setOpen] = useState(false);
   // Пока не знаем, есть ли пометка, картинку не показываем: на медленной связи она мелькнула бы открытой.
   if (open || privacy.labels || thing.author_id === me || q.data?.length === 0) return <>{children}</>;
   const names = q.data ? q.data.map((l) => t[l.label as Label]).join(', ') : q.isError ? t.unknown : null;
-  return <View style={{ alignSelf: 'stretch', minHeight: small ? 96 : 240, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 12, borderRadius: theme.radius, backgroundColor: theme.field }}>{names ? <Icon name="lock" size={small ? 22 : 30} /> : null}<T look="bold" style={{ textAlign: 'center' }}>{names}</T>{small || !names ? null : <Clear title={t.show} onPress={() => setOpen(true)} />}</View>;
+  return <View style={{ alignSelf: 'stretch', minHeight: small ? 96 : Math.min(240, room), alignItems: 'center', justifyContent: 'center', gap: 12, padding: 12, borderRadius: theme.radius, backgroundColor: theme.field }}>{names && (small || room >= 160) ? <Icon name="lock" size={small ? 22 : 30} /> : null}<T look="bold" style={{ textAlign: 'center' }}>{names}</T>{small || !names ? null : <Clear title={t.show} onPress={() => setOpen(true)} />}</View>;
 }

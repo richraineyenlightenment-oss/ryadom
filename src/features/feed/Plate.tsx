@@ -19,11 +19,11 @@ export function Author({ thing }: { thing: Thing }) {
   );
 }
 /** «Почему здесь». Нажатие открывает «меньше такого». */
-export function WhyLine({ pick, thing }: { pick: Pick; thing: Thing }) {
+export function WhyLine({ pick, thing, onOpen }: { pick: Pick; thing: Thing; onOpen?: (open: boolean) => void }) {
   const t = useFeedWords(), why = useWhy(), c = useTheme(), [open, setOpen] = useState(false), text = why(pick.why, pick.topic);
   return (
     <View style={{ gap: 10 }}>
-      <Press label={`${t.whyHere}: ${text}`} aria-expanded={open} onPress={() => setOpen(!open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 46 }}><View style={{ flex: 1 }}><T look="small">{t.whyHere}</T><T look="bold" size={15} numberOfLines={2}>{text}</T></View><View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}><Icon name="next" size={18} color={c.soft} /></View></Press>
+      <Press label={`${t.whyHere}: ${text}`} aria-expanded={open} onPress={() => { setOpen(!open); onOpen?.(!open); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 46 }}><View style={{ flex: 1 }}><T look="small">{t.whyHere}</T><T look="bold" size={15} numberOfLines={2}>{text}</T></View><View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}><Icon name="next" size={18} color={c.soft} /></View></Press>
       {open ? <LessPanel thing={thing} /> : null}
     </View>
   );
@@ -44,18 +44,20 @@ export function KinLine({ thing }: { thing: Thing }) {
 }
 export function Face({ id, size }: { id: string; size?: number }) { return <Buddy color={useWorld(id).edge} size={size} />; }
 
-export function Plate({ thing, pick }: { thing: Thing; pick?: Pick }) {
+/** Насколько тесно: 0 всё, 1 без «Тоже про», 2 ещё без «Почему здесь», 3 ещё и слова в одну строку. Спрятанное есть на экране вещи. */
+export type Tight = 0 | 1 | 2 | 3;
+export function Plate({ thing, pick, tight = 0, open = false, onOpen }: { thing: Thing; pick?: Pick; tight?: Tight; /** Открыто «меньше такого»: остальное уступает ему место. */ open?: boolean; onOpen?: (open: boolean) => void }) {
   const t = useFeedWords(), me = useMe(), keep = useKeep(thing.id), main = useMain(thing);
   return (
     <Glass style={{ gap: 8, paddingVertical: 12 }}>
-      <Author thing={thing} />
-      <Press label={thing.title} onPress={() => router.push(`/thing/${thing.id}`)}><T look="face" numberOfLines={2} accessibilityRole="header">{thing.title}</T>{thing.body ? <T numberOfLines={3}>{thing.body}</T> : null}</Press>
+      {open ? null : <><Author thing={thing} />
+      <Press label={thing.title} onPress={() => router.push(`/thing/${thing.id}`)}><T look="face" numberOfLines={tight > 2 ? 1 : 2} accessibilityRole="header">{thing.title}</T>{thing.body ? <T numberOfLines={tight > 2 ? 1 : 3}>{thing.body}</T> : null}</Press>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ flex: 1 }}>{me === thing.author_id ? <Clear title={main.title} icon={main.icon} onPress={main.run} /> : <Gel title={main.title} icon={main.icon} busy={main.busy} onPress={main.run} />}</View>
         {keep.can && me !== thing.author_id ? <IconButton name="save" label={t.save} size={52} on={keep.saved} onPress={() => { if (!keep.saved) say(t.saved); keep.run(); }} /> : null}
-      </View>
-      {pick ? <WhyLine pick={pick} thing={thing} /> : null}
-      <KinLine thing={thing} />
+      </View></>}
+      {pick && tight < 2 ? <WhyLine pick={pick} thing={thing} onOpen={onOpen} /> : null}
+      {tight < 1 && !open ? <KinLine thing={thing} /> : null}
     </Glass>
   );
 }

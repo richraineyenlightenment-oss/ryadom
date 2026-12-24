@@ -4,7 +4,7 @@ import type { Row } from './db/types';
 
 export interface Slots {
   /** Тело вещи вместо картинки. when решает, чья это вещь (музыка берёт kind = sound). */
-  'thing.body': { thing: Row<'things'>; files: Row<'thing_files'>[]; large: boolean };
+  'thing.body': { thing: Row<'things'>; files: Row<'thing_files'>[]; large: boolean; /** Сколько точек по высоте есть. Выше рисовать нельзя: ляжет на соседей. */ room?: number };
   /** Кнопки под вещью. */
   'thing.actions': { thing: Row<'things'> };
   /** Блоки под вещью: ответы, пометки. */
