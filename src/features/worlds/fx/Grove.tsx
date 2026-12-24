@@ -1,21 +1,19 @@
 // Лес в ленте: интерфейс зарастает. Сучья входят с разных сторон экрана, на них качаются вещи автора, по карточке ползёт плющ, на панели растут грибы.
 // Листья держатся полей и кромок, поэтому слова и кнопки свободны.
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { View, type ViewStyle } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
 import { body, usePoke } from '@/core/design/body';
 import { ThingArt } from '@/core/ui';
 import type { World } from '@/core/design/worlds';
-import type { Stage } from './Crash';
 import { Come, Loop } from './motion';
 import { Piece } from './Piece';
 import { cutAt, type Cut } from './scenes';
 import { LEAF, VEINS, bough, cutOf, ivy, leafColor, rand, type Leaf } from './shapes';
+import { Gust, type Rear, type Stage } from './stage';
 
 function Leaves({ list }: { list: Leaf[] }) { return <>{list.map((l, i) => <G key={i} transform={`translate(${l.x} ${l.y}) rotate(${l.turn}) scale(${l.size / 48})`}><Path d={LEAF} fill={l.color} transform="translate(0 -17)" /><Path d={VEINS} stroke="#10240c" strokeOpacity={0.45} strokeWidth={1.6} fill="none" transform="translate(0 -17)" /></G>)}</>; }
-/** Порыв ветра после касания. by: насколько сильно кусок отклоняется, в градусах. */
-function Gust({ by, origin, children, style }: { by: number; origin: string; children: ReactNode; style?: ViewStyle }) { const { wind } = body, move = useAnimatedStyle(() => ({ transform: [{ rotate: `${wind.value * by}deg` }] }), [by]); return <Animated.View style={[style, { transformOrigin: origin }, move]}>{children}</Animated.View>; }
 /** Вещь висит на верёвке. Целую вещь видно целиком, кусок вещи лежит в круглой рамке. */
 function Hang({ cut, x, y, long, size, i, calm, world }: { cut: Cut; x: number; y: number; long: number; size: number; i: number; calm: boolean; world: World }) {
   const whole = cut.zoom < 1.2 && cut.scene.thing;
@@ -80,7 +78,7 @@ export function Grove(p: Stage) {
   );
 }
 /** Сзади, на плакате: ещё пара сучьев в глубине. Из-под вещи ничего не растёт. */
-export function GroveBehind({ W, top, text, k, calm, seed, w }: Omit<Stage, 'H' | 'low' | 'scenes'>) {
+export function GroveBehind({ W, top, text, k, calm, seed, w }: Rear) {
   const up = top + 60, room = text - up;
   return <View style={{ opacity: 0.75 }}>{([{ left: false, y: up + room * 0.72, long: W * 0.44, thick: 10, tilt: 8 }, { left: true, y: up + room * 0.34, long: W * 0.38, thick: 9, tilt: -12 }] as const).slice(0, k > 0.5 ? 2 : 1).map((b, i) => <Bough key={i} b={{ ...b, t: 0, cord: 0, size: 0 }} i={i + 5} W={W} calm={calm} seed={`${seed}z`} cut={null} world={w} />)}</View>;
 }

@@ -1,18 +1,20 @@
 // Мир выходит поверх окна: куски вещей автора застревают по краям. Текста и кнопок не касаются, нажатия пропускают.
 // Мест всегда три и крошек поровну, у новичка и у того, кто сделал сотню вещей. Меняется только то, что в них видно.
 import { usePathname } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, type ComponentType } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeOut, useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { body } from '@/core/design/body';
 import { useMood, useTheme } from '@/core/design/theme';
 import { SIZE } from '@/core/design/tokens';
-import { mix, type World } from '@/core/design/worlds';
+import { mix, type Effect, type World } from '@/core/design/worlds';
 import { Motif, useDock, useInsets, useWidth } from '@/core/ui';
 import { LeafArt } from './Back';
 import { Crash } from './Crash';
 import { Grove } from './Grove';
+import type { Stage } from './stage';
+import { Doors, Hall, Kiln, Mirrors, Offset, Post, Scraps } from './Ways';
 import { Come, useTurn } from './motion';
 import { Piece } from './Piece';
 import { cutAt, useScenes, type Scene } from './scenes';
@@ -20,6 +22,7 @@ import { cutOf, glaze, leafColor, petals, rand, rows } from './shapes';
 
 /** Вещь, на которую и так смотришь, показывается последней. */
 const turned = (list: Scene[], now: string | null) => [...list.filter((x) => x.key !== now), ...list.filter((x) => x.key === now)];
+const WAYS: Partial<Record<Effect, ComponentType<Stage>>> = { glitch: Crash, forest: Grove, trip: Doors, lamp: Hall, clay: Kiln, cut: Scraps, wheel: Mirrors, print: Offset, stamp: Post };
 const TABS = ['/', '/near', '/talks', '/me'];
 export function Front() {
   const world = useMood((s) => s.world), { loud, calm, parts } = useTheme(), W = useWidth(), H = useWindowDimensions().height, ins = useInsets(), path = usePathname(), scenes = useScenes(world?.by), dock = useDock(), text = dock.text;
@@ -27,8 +30,8 @@ export function Front() {
   if (!world || !loud || world.fx === 'bare' || !parts.has('bits') || (dock.by && dock.by !== world.by)) return null;
   const low = H - (TABS.includes(path) ? SIZE.tabs + ins.bottom : 0), p = { w: world, k: loud, W, H, low, calm, seed: world.by ?? world.name, top: ins.top, bar: parts.has('bar'), /** В ленте вокруг вещи есть воздух, на остальных экранах у самого края уже начинается текст. */ show: path === '/' ? 54 : 24 };
   // Куски едут вместе со страницей и гаснут, как только её листают.
-  // В ленте у каждого мира свой способ заразить экран. Сбой и лес уже такие, остальные пока ставят куски у краёв.
-  const Way = path === '/' && text !== null ? { glitch: Crash, forest: Grove }[world.fx as string] : undefined;
+  // В ленте у каждого мира свой способ заразить экран. На остальных экранах просто куски у краёв.
+  const Way = text !== null ? WAYS[world.fx] : undefined;
   if (Way) return <Animated.View exiting={calm ? undefined : FadeOut.duration(200)} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden key={`${world.by}${dock.thing}`} style={[StyleSheet.absoluteFill, { overflow: 'hidden' }, ride]}><Way {...p} low={dock.card ? dock.card.bottom + 10 + dock.height : low} text={text!} card={dock.card} scenes={turned(scenes, dock.thing)} /></Animated.View>;
   return <Animated.View exiting={calm ? undefined : FadeOut.duration(200)} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden key={`${world.by}${world.fx}`} style={[StyleSheet.absoluteFill, { overflow: 'hidden' }, ride]}><Edges {...p} /><Cast {...p} scenes={scenes} text={path === '/' ? text : null} /></Animated.View>;
 }
