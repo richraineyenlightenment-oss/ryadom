@@ -64,5 +64,7 @@ export function clean(b: Uint8Array): Uint8Array {
   if (jpeg || webp || box) { for (let i = find(b, EXIF); i >= 0; i = find(b, EXIF, i + 6)) blankGps(b, i + 6); blankText(b); }
   if (webp) { const i = find(b, ascii('EXIF')); if (i >= 0) blankGps(b, i + 8); }
   if (box) blankVideo(b);
+  // TIFF и сырые снимки (DNG, NEF, CR2) начинаются прямо с таблицы.
+  if (tag(0, 'II*\0') || tag(0, 'MM\0*')) { blankGps(b, 0); blankText(b); }
   return b;
 }

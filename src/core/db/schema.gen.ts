@@ -122,6 +122,8 @@ export interface Tables {
     created_at: string;
     edited_at: string | null;
     gone_at: string | null;
+    anchor: Json | null;
+    quote_id: string | null;
   };
   moderators: {
     id: string;
@@ -317,7 +319,7 @@ export interface Optional {
   held: 'was' | 'created_at';
   marks: 'owner_id' | 'thing_id' | 'created_at';
   meet_people: 'profile_id' | 'created_at';
-  messages: 'id' | 'author_id' | 'kind' | 'body' | 'file' | 'ref_id' | 'created_at' | 'edited_at' | 'gone_at';
+  messages: 'id' | 'author_id' | 'kind' | 'body' | 'file' | 'ref_id' | 'created_at' | 'edited_at' | 'gone_at' | 'anchor' | 'quote_id';
   moderators: never;
   notices: 'id' | 'from_id' | 'thing_id' | 'data' | 'created_at' | 'seen_at';
   profile_topics: 'profile_id' | 'makes';
@@ -409,7 +411,7 @@ export const SCHEMA: { [T in keyof Tables]: { key: (keyof Tables[T] & string)[];
   },
   messages: {
     key: ['id'],
-    columns: ['id', 'talk_id', 'author_id', 'kind', 'body', 'file', 'ref_id', 'created_at', 'edited_at', 'gone_at'],
+    columns: ['id', 'talk_id', 'author_id', 'kind', 'body', 'file', 'ref_id', 'created_at', 'edited_at', 'gone_at', 'anchor', 'quote_id'],
     defaults: { id: 'uuid', author_id: 'me', kind: { value: "text" }, body: { value: "" }, created_at: 'now' },
   },
   moderators: {

@@ -29,3 +29,4 @@ it('PNG теряет подписи, но не картинку; чужой фо
   expect(clean(join(sig, chunk('IHDR', 'abc'), chunk('eXIf', 'place'), chunk('IDAT', 'pixels'), chunk('IEND', '')))).toEqual(join(sig, chunk('IHDR', 'abc'), chunk('IDAT', 'pixels'), chunk('IEND', '')));
   const wav = join(text('RIFF'), [1, 2, 3, 4], text('WAVEfmt +50.4501+030.5234')); expect(clean(wav.slice())).toEqual(wav); expect(clean(new Uint8Array(0))).toHaveLength(0);
 });
+it('сырой снимок: таблица с первого байта', () => { const raw = clean(join(tiff(true), [1, 2, 3])); expect([...raw.slice(38, 80)].every((x) => x === 0)).toBe(true); expect([...raw.slice(-3)]).toEqual([1, 2, 3]); });
