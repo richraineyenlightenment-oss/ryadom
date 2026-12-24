@@ -10,7 +10,7 @@ import { useAct } from '@/core/data/query';
 import { useTheme } from '@/core/design/theme';
 import { words } from '@/core/i18n';
 import { Clear, Gel, Glass, Press, T, useInsets, useWidth } from '@/core/ui';
-import { arrive } from './Brand';
+import { arrive } from './arrive';
 import { useDraft } from './draft';
 import { Mail } from './Mail';
 import type { Look } from './letters';
@@ -39,7 +39,7 @@ export function Enter() {
   const show = useCallback((list: { seat: number; delay: number }[]) => setFinds((was) => [...was.slice(-9), ...list.map(({ seat, delay }) => bloom(at.current[seat].x, at.current[seat].y, delay))]), []);
   // Человек вошёл: слова и кнопки гаснут, буквы разбегаются, а C остаётся и сама доезжает до своего места на главном.
   const away = useSharedValue(0), late = useSharedValue(0), hide = useAnimatedStyle(() => ({ opacity: 1 - away.value })), clear = useAnimatedStyle(() => ({ opacity: 1 - late.value }));
-  const left = async (c: { x: number; y: number; size: number; look: Look }) => { const [r, n] = await Promise.all([measure(root.current), measure(name.current)]); if (r && n) arrive({ ...c, x: n.x - r.x + c.x, y: n.y - r.y + c.y }); await demo.run(); };
+  const left = async (c: { look: Look }) => { arrive(c); await demo.run(); };
   return (
     <View ref={root} collapsable={false} style={{ flex: 1 }}>
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', inset: 0 }, clear]}><Sea calm={calm} finds={finds} room={room} /></Animated.View>

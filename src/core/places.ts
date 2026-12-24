@@ -1,7 +1,7 @@
-// Что где лежит. Единственный список: по нему рисуются главный экран, миры направлений, карта и нижняя панель.
+// Что где лежит. Единственный список: по нему рисуются главный экран, направления и карта. У каждой функции один дом, таблица в HOMES.md.
 import type { Lang } from './i18n';
 
-export type WayId = 'see' | 'listen' | 'make' | 'together' | 'center';
+export type WayId = 'see' | 'listen' | 'make' | 'together';
 export interface Place {
   id: string; /** Куда ведёт. Пусто: функция ещё строится, откроется честный рассказ о ней. */ go?: string;
   /** Имя и одна строка, что внутри. */ uk: [name: string, line: string]; ru: [name: string, line: string];
@@ -20,9 +20,8 @@ export const WAYS: Way[] = [
     { id: 'books', uk: ['Книги й голос', 'Оповідання, вірші, подкасти вголос'], ru: ['Книги и голос', 'Рассказы, стихи, подкасты вслух'] },
     { id: 'rooms', uk: ['Голосові кімнати', 'Поговорити вдвох або компанією'], ru: ['Голосовые комнаты', 'Поговорить вдвоём или компанией'] },
   ] },
-  { id: 'make', uk: 'Робити', ru: 'Делать', line: { uk: 'Твої роботи й те, з чого творять', ru: 'Твои работы и то, из чего творят' }, places: [
+  { id: 'make', uk: 'Робити', ru: 'Делать', line: { uk: 'Показати своє й те, з чого творять', ru: 'Показать своё и то, из чего творят' }, places: [
     { id: 'put', go: '/make', uk: ['Покласти', 'Показати нове: річ, звук, ідею чи зустріч'], ru: ['Положить', 'Показать новое: вещь, звук, идею или встречу'] },
-    { id: 'mine', go: '/me?part=mine', uk: ['Мої роботи', 'Готове й чернетки'], ru: ['Мои работы', 'Готовое и черновики'] },
     { id: 'boards', uk: ['Мудборди', 'Збирати настрій разом'], ru: ['Мудборды', 'Собирать настроение вместе'] },
     { id: 'looks', go: '/settings/world', uk: ['Дизайни', 'Свій вигляд, яким можна поділитися'], ru: ['Дизайны', 'Свой вид, которым можно поделиться'] },
     { id: 'market', uk: ['Маркет', 'Те, з чого творять: семпли, шрифти, пресети'], ru: ['Маркет', 'То, из чего творят: семплы, шрифты, пресеты'] },
@@ -34,20 +33,12 @@ export const WAYS: Way[] = [
     { id: 'crews', go: '/people?part=crew', uk: ['Команди', 'З ким робиш проєкт'], ru: ['Команды', 'С кем делаешь проект'] },
   ] },
 ];
-/** Центр это сам человек, на экранах он называется «Я». */
-export const CENTER: Place[] = [
-  { id: 'page', go: '/me', uk: ['Моя сторінка', 'Твоя полиця і твій світ'], ru: ['Моя страница', 'Твоя полка и твой мир'] },
-  { id: 'replies', go: '/news', uk: ['Відгуки', 'Що тобі відповіли'], ru: ['Отклики', 'Что тебе ответили'] },
-  { id: 'kept', go: '/me?part=kept', uk: ['Збережене', 'Те, що ти залишив собі'], ru: ['Сохранённое', 'То, что ты оставил себе'] },
-  { id: 'settings', go: '/settings', uk: ['Налаштування', 'Мова, тема, приватність'], ru: ['Настройки', 'Язык, тема, приватность'] },
-];
+/** Ты сам: своя страница. Она стоит слева от C, настройки справа. */
 export const CENTER_NAME: Record<Lang, string> = { uk: 'Я', ru: 'Я' };
-/** Центр устроен как направление, только вокруг тебя. */
-export const CENTER_WAY: Way = { id: 'center', ...CENTER_NAME, line: { uk: 'Твоя сторінка, відгуки, налаштування', ru: 'Твоя страница, отклики, настройки' }, places: CENTER };
-export const wayOf = (id: string | undefined) => (id === 'center' ? CENTER_WAY : WAYS.find((w) => w.id === id));
+export const wayOf = (id: string | undefined) => WAYS.find((w) => w.id === id);
 export const placeOf = (id: string | undefined) => WAYS.flatMap((w) => w.places.map((place) => ({ way: w, place }))).find((x) => x.place.id === id);
 export const hrefOf = (p: Place) => p.go ?? `/place/${p.id}`;
 /** Какому направлению принадлежит экран: нижняя панель показывает путь на шаг вверх. */
 export function wayAt(path: string): Way | undefined {
-  const first = `/${path.split('/')[1] ?? ''}`; return { '/feed': WAYS[0], '/music': WAYS[1], '/near': WAYS[3], '/talks': WAYS[3], '/people': WAYS[3], '/me': CENTER_WAY }[first];
+  const first = `/${path.split('/')[1] ?? ''}`; return { '/feed': WAYS[0], '/music': WAYS[1], '/near': WAYS[3], '/talks': WAYS[3], '/people': WAYS[3], '/place': WAYS.find((w) => w.places.some((x) => path === `/place/${x.id}`)) }[first];
 }

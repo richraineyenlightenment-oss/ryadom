@@ -1,6 +1,6 @@
 // Название на входе. C стоит, а слово после неё меняется: буквы разбегаются, каждая становится чьей-то вещью, и из C вырастает следующее слово.
 import { useFonts } from 'expo-font';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, Image, LinearGradient, Path, Pattern, Rect, Stop, Text as Letter } from 'react-native-svg';
@@ -9,15 +9,15 @@ import { useTheme } from '@/core/design/theme';
 import { FACES, TOP, WORDS, lay, wear, type Look } from './letters';
 
 export interface Seat { x: number; y: number }
-interface Run { dx: number; dy: number; bx: number; by: number; turn: number; late: number; time: number }
+export interface Run { dx: number; dy: number; bx: number; by: number; turn: number; late: number; time: number }
 interface Props { width: number; low: boolean; calm: boolean; /** Куда бежать, в точках от левого верхнего угла названия. */ seats: () => Promise<Seat[] | null>; /** Буква добежала: здесь проступает вещь. */ bloom: (at: { seat: number; delay: number }[]) => void; /** Человек вошёл: буквы разбегаются в последний раз, и остаётся C. left скажет, где она стоит. */ leaving?: boolean; left?: (at: { x: number; y: number; size: number; look: Look }) => void }
-const shuffle = <T,>(a: T[]) => a.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+export const shuffle = <T,>(a: T[]) => a.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
 
 export const dress = (n: number) => { const low = [...WORDS[n % WORDS.length]]; return { low, looks: low.map((c) => wear(c, false)) }; };
 
 /** Пока вырезанные буквы не загрузились, слово уже стоит: телефон рисует их запасным шрифтом. */
 export function useSignFonts() {
-  useFonts({ sign_glitch: require('../../../assets/fonts/sign/glitch.ttf'), sign_wet: require('../../../assets/fonts/sign/wet.ttf'), sign_pixel: require('../../../assets/fonts/sign/pixel.ttf'), sign_gothic: require('../../../assets/fonts/sign/gothic.ttf'), sign_monoton: require('../../../assets/fonts/sign/monoton.ttf'), sign_shade: require('../../../assets/fonts/sign/shade.ttf'), sign_type: require('../../../assets/fonts/sign/type.ttf'), sign_serif: require('../../../assets/fonts/sign/serif.ttf') });
+  useFonts({ sign_glitch: require('../../../assets/fonts/sign/glitch.ttf'), sign_wet: require('../../../assets/fonts/sign/wet.ttf'), sign_pixel: require('../../../assets/fonts/sign/pixel.ttf'), sign_gothic: require('../../../assets/fonts/sign/gothic.ttf'), sign_monoton: require('../../../assets/fonts/sign/monoton.ttf'), sign_shade: require('../../../assets/fonts/sign/shade.ttf'), sign_type: require('../../../assets/fonts/sign/type.ttf'), sign_serif: require('../../../assets/fonts/sign/serif.ttf'), sign_iso: require('../../../assets/fonts/sign/iso.ttf') });
 }
 
 export function Mark({ width, low, calm, seats, bloom, leaving, left }: Props) {
@@ -65,7 +65,8 @@ export function Mark({ width, low, calm, seats, bloom, leaving, left }: Props) {
   );
 }
 
-export const BOX = 176, SOFT = Easing.bezier(0.3, 1.35, 0.5, 1), PLACE = { position: 'absolute', left: -BOX / 2, top: -BOX / 2, width: BOX, height: BOX, alignItems: 'center', justifyContent: 'center' } as const;
+const FULL = 176;
+export const BOX = FULL, SOFT = Easing.bezier(0.3, 1.35, 0.5, 1), PLACE = { position: 'absolute', left: -BOX / 2, top: -BOX / 2, width: BOX, height: BOX, alignItems: 'center', justifyContent: 'center' } as const;
 function Stand({ x, y, look, calm, children }: { x: number; y: number; look: Look; calm: boolean; children: ReactNode }) { return <View style={[PLACE, { transform: [{ translateX: x }, { translateY: y }] }]}><Pop look={look} calm={calm}>{children}</Pop></View>; }
 /** Переодевание: буква переворачивается, приседает или качается. */
 export function Pop({ look, calm, children }: { look: Look; calm: boolean; children: ReactNode }) {
@@ -75,7 +76,7 @@ export function Pop({ look, calm, children }: { look: Look; calm: boolean; child
   return <Animated.View style={style}>{children}</Animated.View>;
 }
 /** Буква, которая убегает. Сначала приседает, потом летит по дуге и у самого места раскрывается вещью. Новая вырастает из C. */
-function Runner({ i, x, y, from, run, born, children }: { i: number; x: number; y: number; from: number; run: Run | null; born: number; children: ReactNode }) {
+export function Runner({ i, x, y, from, run, born, children }: { i: number; x: number; y: number; from: number; run: Run | null; born: number; children: ReactNode }) {
   const far = useSharedValue(0), grow = useSharedValue(born ? 0 : 1);
   useEffect(() => { if (run) far.value = withDelay(run.late, withTiming(1, { duration: run.time, easing: Easing.bezier(0.45, 0.05, 0.4, 1) })); }, [run, far]);
   useEffect(() => { if (!born) return; far.value = 0; grow.value = 0; grow.value = withDelay(120 + i * 60, withTiming(1, { duration: 560, easing: SOFT })); }, [born, i, far, grow]);
@@ -90,15 +91,15 @@ function Runner({ i, x, y, from, run, born, children }: { i: number; x: number; 
   return <Animated.View style={[PLACE, style]}>{children}</Animated.View>;
 }
 /** C остаётся: одна выходит на середину и подрастает. */
-function Lone({ x, y, mid, alone, children }: { x: number; y: number; mid: number; alone: boolean; children: ReactNode }) {
-  const t = useSharedValue(0); useEffect(() => { t.value = withDelay(alone ? 420 : 0, withTiming(alone ? 1 : 0, { duration: alone ? 900 : 620, easing: SOFT })); }, [alone, t]);
+export function Lone({ x, y, mid, alone, children }: { x: number; y: number; mid: number; alone: boolean; children: ReactNode }) {
+  const t = useSharedValue(alone ? 1 : 0); useEffect(() => { t.value = withDelay(alone ? 420 : 0, withTiming(alone ? 1 : 0, { duration: alone ? 900 : 620, easing: SOFT })); }, [alone, t]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: x + (mid - x) * t.value }, { translateY: y }, { scale: 1 + 0.75 * t.value }] }), [x, y, mid]);
   return <Animated.View style={[PLACE, style]}>{children}</Animated.View>;
 }
 
-export function Sign({ char, look, size }: { char: string; look: Look; size: number }) {
+export function Sign({ char, look, size, box: BOX = FULL }: { char: string; look: Look; size: number; /** Клетка буквы. Мелким буквам большая не нужна. */ box?: number }) {
   const { ink: INK, back, dark } = useTheme(), PLAIN: Partial<Record<Look['fill'], string>> = { ink: INK, line: back, raw: dark ? '#8f9dff' : '#0000ee', acid: '#ff2b9d' };
-  const [family, k] = FACES[look.face], f = look.fill, id = `sign-${f}`, mid = BOX / 2, /** На чёрном тёмный снимок без контура пропадает. */ photo = f === 'fungi' || f === 'moth' || f === 'jacket2' || f === 'dusk', base = mid + size * 0.34;
+  const [family, k] = FACES[look.face], f = look.fill, /** Свой у каждой буквы: иначе браузер берёт узор со спрятанного экрана, и буква пропадает. */ id = `sign-${useId().replace(/\W/g, '')}`, mid = BOX / 2, /** На чёрном тёмный снимок без контура пропадает. */ photo = f === 'fungi' || f === 'moth' || f === 'jacket2' || f === 'dusk', base = mid + size * 0.34;
   return (
     <Svg width={BOX} height={BOX}>
       {PLAIN[f] ? null : <Defs>

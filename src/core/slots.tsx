@@ -28,6 +28,8 @@ export interface Slots {
   'talks.top': Record<string, never>;
   /** Чужой мир за содержимым экрана. Рисуют «Миры». */
   'world.back': Record<string, never>;
+  /** Название экрана живыми буквами, как на входе. w: сколько места, h: кегль. */
+  'app.title': { text: string; w: number; h: number };
   /** Точка «есть новое» на вкладке. */
   'tab.mark': { tab: 'people' | 'me' };
   /** Поверх всего приложения: мини-плеер. */

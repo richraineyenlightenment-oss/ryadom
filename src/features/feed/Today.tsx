@@ -8,8 +8,8 @@ import { useRows } from '@/core/data/query';
 import { useMe } from '@/core/data/who';
 import { useTheme } from '@/core/design/theme';
 import { SIZE } from '@/core/design/tokens';
-import { words } from '@/core/i18n';
-import { Slot } from '@/core/slots';
+import { useLang, words } from '@/core/i18n';
+import { WAYS } from '@/core/places';
 import { Clear, Cut, cellsOf, Empty, Failed, Glass, IconButton, Loading, Poster, T, useDock, useInsets } from '@/core/ui';
 import { twist as turn } from '@/features/hub/turn';
 import { useHub } from '@/features/hub/state';
@@ -20,8 +20,8 @@ import { useToday } from './use';
 
 export { Tile } from './Tile';
 const useT = words({
-  uk: { title: 'Стрічка', turn: 'Поворот: зібрати інакше', news: 'Що нового', tune: 'Як підібрано день', end: 'На сьогодні все', endText: 'Завтра прийдуть інші речі. Оновлювати не потрібно.', none: 'Нових речей поки немає', noneText: 'Ти бачиш усе, що люди встигли покласти. Можна додати своє.', put: 'Покласти річ' },
-  ru: { title: 'Лента', turn: 'Поворот: собрать по-другому', news: 'Что нового', tune: 'Как подобран день', end: 'На сегодня всё', endText: 'Завтра придут другие вещи. Обновлять не нужно.', none: 'Новых вещей пока нет', noneText: 'Ты видишь всё, что люди успели положить. Можно добавить своё.', put: 'Положить вещь' },
+  uk: { title: 'Стрічка', back: 'Назад', turn: 'Поворот: зібрати інакше', tune: 'Як підібрано день', end: 'На сьогодні все', endText: 'Завтра прийдуть інші речі. Оновлювати не потрібно.', none: 'Нових речей поки немає', noneText: 'Ти бачиш усе, що люди встигли покласти. Можна додати своє.', put: 'Покласти річ' },
+  ru: { title: 'Лента', back: 'Назад', turn: 'Поворот: собрать по-другому', tune: 'Как подобран день', end: 'На сегодня всё', endText: 'Завтра придут другие вещи. Обновлять не нужно.', none: 'Новых вещей пока нет', noneText: 'Ты видишь всё, что люди успели положить. Можно добавить своё.', put: 'Положить вещь' },
 });
 type Node = ComponentRef<typeof View>;
 
@@ -39,7 +39,7 @@ function useItems() {
 
 /** Сетка и лента: одно место на двух расстояниях. Издалека видно всё, вблизи одну вещь. */
 export function Today() {
-  const t = useT(), c = useTheme(), ins = useInsets(), dock = useDock((s) => s.height), me = useMe(), { items, wait, lost, again } = useItems(), [size, setSize] = useState({ w: 0, h: 0 }), [deck, setDeck] = useState<{ start: number; box: Box } | null>(null);
+  const t = useT(), lang = useLang((s) => s.lang), c = useTheme(), ins = useInsets(), dock = useDock((s) => s.height), me = useMe(), { items, wait, lost, again } = useItems(), [size, setSize] = useState({ w: 0, h: 0 }), [deck, setDeck] = useState<{ start: number; box: Box } | null>(null);
   const root = useRef<Node>(null), tiles = useRef<(Node | null)[]>([]), scroll = useRef<ComponentRef<typeof ScrollView>>(null), at = useRef(0);
   const place = (v: Node | null) => new Promise<Box | null>((ok) => { if (!v) ok(null); else v.measureInWindow((x, y, w, h) => ok({ x, y, w, h })); });
   const measure = useCallback(async (i: number): Promise<Box | null> => { const [a, b] = await Promise.all([place(root.current), place(tiles.current[i])]); return a && b ? { ...b, x: b.x - a.x, y: b.y - a.y } : null; }, []);
@@ -62,7 +62,7 @@ export function Today() {
       <Poster name="calm" />
       <GestureDetector gesture={Gesture.Simultaneous(pinch, spin)} touchAction="pan-y">
         <ScrollView ref={scroll} style={{ marginBottom: ins.bottom + SIZE.under }} aria-hidden={!!deck} importantForAccessibility={deck ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={!!deck} onScroll={(e) => { at.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={32} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: ins.top + 14, paddingHorizontal: 16, gap: 26, paddingBottom: SIZE.tabs - SIZE.under + dock + 24 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60 }}><View style={{ flex: 1 }}><Cut big>{t.title}</Cut></View><IconButton name="turn" label={t.turn} onPress={() => turn(1)} /><View style={{ width: 8 }} />{me ? <View><IconButton name="bell" label={t.news} onPress={() => router.push('/news')} /><View pointerEvents="none" style={{ position: 'absolute', right: 2, top: 2 }}><Slot name="tab.mark" props={{ tab: 'me' }} /></View></View> : null}</View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60, gap: 10 }}><IconButton name="back" label={`${t.back}. ${WAYS[0][lang]}`} onPress={() => router.navigate('/to/see')} /><View style={{ flex: 1 }}><Cut big>{t.title}</Cut></View><IconButton name="turn" label={t.turn} onPress={() => turn(1)} /></View>
           {lost ? <Failed onPress={again} /> : wait || !size.h ? <Loading /> : !items.length ? <Empty title={t.none} text={t.noneText} action={t.put} onPress={() => router.push('/make')} /> : (
             <>
               {groups.map(({ word, own }, g) => { let k = 0; return <Animated.View key={word} entering={c.calm ? undefined : FadeInDown.delay(g * 90).springify().damping(16)} style={{ gap: 10 }}>{chop(word).map((line, r) => {

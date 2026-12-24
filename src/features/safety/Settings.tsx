@@ -10,24 +10,24 @@ import { LANGS, useLang, words, type Lang } from '@/core/i18n';
 import { Slot } from '@/core/slots';
 import { Choice, Clear, Glass, Line, Rule, Screen, T, Toggle } from '@/core/ui';
 import { allowed, askPush, forget, openPhoneSettings, type Allowed } from './push';
-import { useIsModerator, useSettings } from './settings';
+import { useIsModerator, useQueue, useSettings } from './settings';
 
 const useT = words({
   uk: {
     title: 'Налаштування', lang: 'Мова', skin: 'Тема', black: 'Чорна', white: 'Біла', auto: 'Як у телефоні', loud: 'Чужий дизайн у стрічці', loudText: 'Однаково для всіх авторів. Відкритий світ завжди звучить повністю', loud_off: 'Ні', loud_quiet: 'Тихо', loud_full: 'Повністю', calm: 'Менше руху', calmText: 'Без анімацій і хвиль', tips: 'Підказки', tipsText: 'Короткий шлях для початку і слова на нових місцях',
-    world: 'Твій світ', notify: 'Сповіщення', notifyText: 'Не частіше разу на день і лише тоді, коли є про що', privacy: 'Приватність', blocked: 'Заблоковані', rules: 'Правила', privacyDoc: 'Як ми зберігаємо твоє', terms: 'Умови', child: 'Безпека дітей', take: 'Забрати мої роботи', out: 'Вийти', remove: 'Видалити акаунт', review: 'Черга', write: 'Написати нам',
+    places: 'Що тут можна', placesText: 'Усі місця одним списком', notify: 'Сповіщення', notifyText: 'Не частіше разу на день і лише тоді, коли є про що', privacy: 'Приватність', blocked: 'Заблоковані', rules: 'Правила', privacyDoc: 'Як ми зберігаємо твоє', terms: 'Умови', child: 'Безпека дітей', take: 'Забрати мої роботи', out: 'Вийти', remove: 'Видалити акаунт', review: 'Черга', write: 'Написати нам',
     on: 'Нагадувати раз на день', when: 'Коли', reply: 'Відгуки на мої речі', echo: 'Автор відповів на мій відгук', mark: 'Хтось узяв мій слід', grown: 'З моєї речі виросла нова', talk: 'Хтось хоче поговорити', circle_meet: 'Нова зустріч у моєму колі', friend_ask: 'Хтось кличе в друзі', crew_ask: 'Мене кличуть у команду', match: 'Бажання збіглося', inspires: 'Хтось каже, що я надихаю', always: 'Рішення щодо твоїх речей і відповідь на вхід приходять завжди: це важливо.', phone: 'Сповіщення приходять на телефон, у браузері їх немає. Вибір збережеться.', denied: 'Телефон не дозволяє сповіщення.', open: 'Дозволити в телефоні', show: 'Режим показу: сервера немає, тож сповіщення не прийдуть. Вибір збережеться.',
     guests: 'Мій світ видно без акаунта', guestsText: 'Якщо вимкнути, твої речі побачать лише учасники', talks: 'Нові люди можуть написати', talksText: 'Якщо вимкнути, розмови починаєш тільки ти. Відкриті розмови лишаться', labels: 'Показувати одразу речі з позначкою', labelsText: 'Художня нагота, війна, важкі теми',
   },
   ru: {
     title: 'Настройки', lang: 'Язык', skin: 'Тема', black: 'Чёрная', white: 'Белая', auto: 'Как в телефоне', loud: 'Чужой дизайн в ленте', loudText: 'Одинаково для всех авторов. Открытый мир всегда звучит полностью', loud_off: 'Нет', loud_quiet: 'Тихо', loud_full: 'Полностью', calm: 'Меньше движения', calmText: 'Без анимаций и волн', tips: 'Подсказки', tipsText: 'Короткий путь для начала и слова на новых местах',
-    world: 'Твой мир', notify: 'Уведомления', notifyText: 'Не чаще раза в день и только когда есть о чём', privacy: 'Приватность', blocked: 'Заблокированные', rules: 'Правила', privacyDoc: 'Как мы храним твоё', terms: 'Условия', child: 'Безопасность детей', take: 'Забрать мои работы', out: 'Выйти', remove: 'Удалить аккаунт', review: 'Очередь', write: 'Написать нам',
+    places: 'Что здесь можно', placesText: 'Все места одним списком', notify: 'Уведомления', notifyText: 'Не чаще раза в день и только когда есть о чём', privacy: 'Приватность', blocked: 'Заблокированные', rules: 'Правила', privacyDoc: 'Как мы храним твоё', terms: 'Условия', child: 'Безопасность детей', take: 'Забрать мои работы', out: 'Выйти', remove: 'Удалить аккаунт', review: 'Очередь', write: 'Написать нам',
     on: 'Напоминать раз в день', when: 'Когда', reply: 'Отклики на мои вещи', echo: 'Автор ответил на мой отклик', mark: 'Кто-то взял мой след', grown: 'Из моей вещи выросла новая', talk: 'Кто-то хочет поговорить', circle_meet: 'Новая встреча в моём круге', friend_ask: 'Кто-то зовёт в друзья', crew_ask: 'Меня зовут в команду', match: 'Желание совпало', inspires: 'Кто-то говорит, что я вдохновляю', always: 'Решения о твоих вещах и ответ на вход приходят всегда: это важно.', phone: 'Уведомления приходят на телефон, в браузере их нет. Выбор сохранится.', denied: 'Телефон не разрешает уведомления.', open: 'Разрешить в телефоне', show: 'Режим показа: сервера нет, поэтому уведомления не придут. Выбор сохранится.',
     guests: 'Мой мир видно без аккаунта', guestsText: 'Если выключить, твои вещи увидят только участники', talks: 'Новые люди могут написать', talksText: 'Если выключить, разговоры начинаешь только ты. Открытые разговоры останутся', labels: 'Показывать сразу вещи с пометкой', labelsText: 'Художественная нагота, война, тяжёлые темы',
   },
 });
 export function Settings() {
-  const t = useT(), { lang, setLang } = useLang(), m = useMood(), mod = useIsModerator(), out = useAct(async () => { await forget().catch(() => {}); await auth.signOut(); });
+  const t = useT(), { lang, setLang } = useLang(), m = useMood(), mod = useIsModerator(), waiting = useQueue(mod).total, out = useAct(async () => { await forget().catch(() => {}); await auth.signOut(); });
   return (
     <Screen title={t.title} back>
       <Glass style={{ gap: 14 }}>
@@ -38,15 +38,14 @@ export function Settings() {
         <Rule /><Toggle title={t.tips} text={t.tipsText} value={m.tips} onChange={m.setTips} />
       </Glass>
       <Glass>
-        <Line title={t.world} onPress={() => router.push('/settings/world')} /><Rule />
         <Line title={t.notify} text={t.notifyText} onPress={() => router.push('/settings/notify')} /><Rule />
         <Line title={t.privacy} onPress={() => router.push('/settings/privacy')} /><Rule />
         <Line title={t.blocked} onPress={() => router.push('/settings/blocked')} />
         <Slot name="settings.rows" props={{}} />
-        {mod ? <><Rule /><Line title={t.review} onPress={() => router.push('/review')} /></> : null}
+        {mod ? <><Rule /><Line title={t.review} text={waiting ? String(waiting) : undefined} onPress={() => router.push('/review')} /></> : null}
       </Glass>
       <Glass>
-        <Line title={t.rules} onPress={() => router.push('/page/rules')} /><Rule /><Line title={t.privacyDoc} onPress={() => router.push('/page/privacy')} /><Rule /><Line title={t.terms} onPress={() => router.push('/page/terms')} /><Rule /><Line title={t.child} onPress={() => router.push('/page/child-safety')} />
+        <Line title={t.places} text={t.placesText} onPress={() => router.push('/places')} /><Rule /><Line title={t.rules} onPress={() => router.push('/page/rules')} /><Rule /><Line title={t.privacyDoc} onPress={() => router.push('/page/privacy')} /><Rule /><Line title={t.terms} onPress={() => router.push('/page/terms')} /><Rule /><Line title={t.child} onPress={() => router.push('/page/child-safety')} />
       </Glass>
       <Glass><Line title={t.take} onPress={() => router.push('/settings/take')} /><Rule /><Line title={t.out} onPress={() => out.run()} /><Rule /><Line title={t.remove} danger onPress={() => router.push('/settings/leave')} /></Glass>
       <T look="small" style={{ textAlign: 'center' }}>{[APP.name, APP.contact].filter(Boolean).join('\n')}</T>

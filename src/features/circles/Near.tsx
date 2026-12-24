@@ -5,23 +5,22 @@ import { useRows } from '@/core/data/query';
 import { useMe } from '@/core/data/who';
 import { words } from '@/core/i18n';
 import { Slot } from '@/core/slots';
-import { Clear, Failed, Glass, Icon, Loading, PeopleParts, Press, Rule, Screen, T, usePeopleTitle } from '@/core/ui';
+import { Clear, Failed, Glass, Icon, Loading, Press, Rule, Screen, T } from '@/core/ui';
 import { Beside } from './Beside';
 import { useCrew, useIsModerator, useMembers, useNaming, useNow, useSittings, type Circle } from './data';
 import { CircleForm, Crew, go } from './parts';
 
 const useT = words({
-  uk: { mine: 'Твої кола', more: 'Ще кола', all: 'Кола', about: 'Люди, які зійшлися на одному. Полиця робіт, одна розмова і зустрічі.', now: (n: number) => `Зараз поруч: ${n}`, open: 'Відкрити нове коло', making: 'Нове коло' },
-  ru: { mine: 'Твои круги', more: 'Ещё круги', all: 'Круги', about: 'Люди, которые сошлись на одном. Полка работ, один разговор и встречи.', now: (n: number) => `Сейчас рядом: ${n}`, open: 'Открыть новый круг', making: 'Новый круг' },
+  uk: { people: 'Люди', mine: 'Твої кола', more: 'Ще кола', all: 'Кола', about: 'Люди, які зійшлися на одному. Полиця робіт, одна розмова і зустрічі.', now: (n: number) => `Зараз поруч: ${n}`, open: 'Відкрити нове коло', making: 'Нове коло' },
+  ru: { people: 'Люди', mine: 'Твои круги', more: 'Ещё круги', all: 'Круги', about: 'Люди, которые сошлись на одном. Полка работ, один разговор и встречи.', now: (n: number) => `Сейчас рядом: ${n}`, open: 'Открыть новый круг', making: 'Новый круг' },
 });
 
 export function Near() {
-  const t = useT(), title = usePeopleTitle().title, { part } = useLocalSearchParams<{ part?: string }>(), me = useMe(), mod = useIsModerator(), [making, setMaking] = useState(false);
+  const t = useT(), { part } = useLocalSearchParams<{ part?: string }>(), me = useMe(), mod = useIsModerator(), [making, setMaking] = useState(false);
   const circles = useRows('circles', { order: [['created_at', 'asc'], ['id', 'asc']] }), mine = useRows('circle_members', { where: { profile_id: me ?? undefined } }, { live: true });
   const inside = new Set(mine.data?.map((m) => m.circle_id)), own = circles.data?.filter((c) => inside.has(c.id)) ?? [], rest = circles.data?.filter((c) => !inside.has(c.id)) ?? [];
   return (
-    <Screen title={title} tab>
-      <PeopleParts at={part === 'circles' ? 'circles' : 'near'} />
+    <Screen title={part === 'circles' ? t.all : t.people} tab>
       {part !== 'circles' ? <><Slot name="circles.top" props={{}} /><Beside circle={null} /></> : <>
         {circles.isError ? <Failed onPress={() => circles.refetch()} /> : !circles.data || (me && !mine.data) ? <Loading /> : <>
           {own.length ? <List title={t.mine} list={own} /> : null}
