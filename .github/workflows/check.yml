@@ -25,7 +25,7 @@ jobs:
       - run: npm run check
       - run: npm run build:web
       - run: npm i --no-save playwright && npx playwright install --with-deps chromium
-      - run: npm run look && npm run flow && npm run flow:safety && node scripts/flow-talks.mjs
+      - run: npm run look && npm run flow && node scripts/flow-main.mjs && npm run flow:safety && node scripts/flow-talks.mjs
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: screens, path: "shots/\nflow-fail.png", retention-days: 5 }

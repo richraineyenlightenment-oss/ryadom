@@ -40,7 +40,8 @@ export function useMain(thing: Thing, reply?: () => void): { title: string; icon
   const t = useFeedWords(), me = useMe(), my = useProfile(), mine = me === thing.author_id;
   const own = useRow('things', { author_id: me ?? undefined, from_thing_id: thing.id }, { enabled: thing.want === 'give' && !mine }).data;
   const need = () => { if (my?.status !== 'member') throw new DbError('not_member'); };
-  const talk = useAct(async () => { need(); router.push(`/talk/${await db.rpc('start_talk', { thing: thing.id })}`); });
+  /** Разговор появляется с первым сообщением, а не с нажатием. */
+  const talk = useAct(async () => { need(); router.push(`/talk/new?thing=${thing.id}`); });
   const take = useAct(async () => { need(); const x = own ?? (await db.insert('things', { title: thing.title, from_thing_id: thing.id })); router.push(x.state === 'draft' ? `/make?id=${x.id}` : `/thing/${x.id}`); });
   const gate = (run: () => void) => (me ? run : () => router.push('/enter')), busy = talk.busy || take.busy;
   if (mine) return { title: t.edit, icon: 'edit', busy, run: () => router.push(`/make?id=${thing.id}`) };
