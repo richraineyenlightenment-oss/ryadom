@@ -11,7 +11,7 @@ page.setDefaultTimeout(8000);
 page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && !/ERR_INTERNET_DISCONNECTED/.test(m.text()) && errors.push(m.text().slice(0, 300)));
 let bad = 0, n = 0;
 const step = async (name, run) => { n++; try { await run(); if (await page.getByText('Не ушло').count()) throw new Error('сообщение не ушло'); console.log(`✓ ${name}`); } catch (e) { bad++; console.log(`✗ ${name}\n   ${e.message.split('\n').slice(0, 3).join('\n   ')}`); } await page.screenshot({ path: join(out, `${String(n).padStart(2, '0')}.png`) }).catch(() => {}); };
-const go = async (path) => { await page.goto(base + path); await page.waitForTimeout(700); }, be = async (who) => { await go('/page/rules'); await page.waitForTimeout(300); await page.evaluate((me) => localStorage.setItem('c1:me', me), id('p', who)); };
+const go = async (path) => { await page.goto(base + path); await page.waitForTimeout(700); }, be = async (who) => { await page.waitForTimeout(400); await go('/page/rules'); await page.waitForTimeout(300); await page.evaluate((me) => localStorage.setItem('c1:me', me), id('p', who)); };
 const see = (text) => page.getByText(text, { exact: false }).last().waitFor(), field = () => page.getByRole('textbox', { name: 'Сообщение' }), btn = (name) => page.getByRole('button', { name, exact: true }).last(), talk = `/talk/${id('k', 1)}`;
 const gone = async (text) => { await page.waitForTimeout(400); if (await page.getByText(text).count()) throw new Error(`видно лишнее: ${text}`); };
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64');

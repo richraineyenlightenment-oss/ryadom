@@ -7,7 +7,7 @@ import { alpha } from '@/core/design/worlds';
 import { Choice, Glass, Icon, Press, T } from '@/core/ui';
 import { Line } from './Composer';
 import type { Target } from './data';
-import { Dot, Full, PlayButton, Wave, useSource } from './parts';
+import { Dot, Full, PlayButton, Wave, touchAt, useSource } from './parts';
 import { useSound } from './sound';
 import { clock, placeOf, samePlace, type Message, type Place } from './types';
 import { useT } from './words';
@@ -40,7 +40,7 @@ function Photo({ target, start, marks, nameOf, onSay, hint }: Side & { hint: str
   return (
     <>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-        <Pressable accessibilityLabel={`${target.title}. ${onSay ? hint : ''}`} accessibilityRole="image" onPress={(e) => tap(e.nativeEvent.locationX, e.nativeEvent.locationY)} style={{ width: w, height: h }}>
+        <Pressable accessibilityLabel={`${target.title}. ${onSay ? hint : ''}`} accessibilityRole="image" onPress={(e) => { const at = touchAt(e); tap(at.x, at.y); }} style={{ width: w, height: h }}>
           <View pointerEvents="none" style={{ width: w, height: h }}>
             <Image source={src} contentFit="contain" onLoad={(e) => { if (e.source.width && e.source.height) setRatio(e.source.width / e.source.height); }} style={{ width: w, height: h }} />
             {marks.map((m, i) => { const p = placeOf(m)!; return p.x === undefined ? null : <Dot key={m.id} x={p.x * w} y={p.y! * h} n={i + 1} on={m.id === open} size={m.id === open ? 30 : 24} />; })}

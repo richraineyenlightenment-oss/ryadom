@@ -15,6 +15,9 @@ import { useT } from './words';
 /** Цвет человечка: основной цвет мира, а если он сливается с фоном, второй. */
 export function useBuddyColor(w: World) { const t = useTheme(); return contrast(w.edge, t.field) < 1.8 && contrast(w.a, t.field) > contrast(w.edge, t.field) ? w.a : w.edge; }
 
+/** Где коснулись. В браузере у нажатия другие имена полей. */
+export function touchAt(e: { nativeEvent: object }) { const n = e.nativeEvent as { locationX?: number; locationY?: number; offsetX?: number; offsetY?: number }; return { x: n.locationX ?? n.offsetX ?? 0, y: n.locationY ?? n.offsetY ?? 0 }; }
+
 /** Лист снизу. Закрывается касанием мимо и кнопкой «Назад». */
 export function Sheet({ onClose, children, label }: { onClose: () => void; children: ReactNode; label: string }) {
   const t = useTheme(), ins = useInsets(), tr = useT();
@@ -71,7 +74,7 @@ export function Wave({ part, wave, ticks = [], onSeek, height = 44, label }: { p
   const step = (d: number) => onSeek?.(Math.min(1, Math.max(0, part + d)));
   return (
     <Pressable accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 100, now: Math.round(part * 100) }} accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]} onAccessibilityAction={(e) => step(e.nativeEvent.actionName === 'increment' ? 0.05 : -0.05)}
-      disabled={!onSeek} onLayout={(e) => setW(e.nativeEvent.layout.width)} onPress={(e) => { const x = (e.nativeEvent as { locationX?: number; offsetX?: number }).locationX ?? 0; if (w) onSeek?.(Math.min(1, Math.max(0, x / w))); }} style={{ height, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+      disabled={!onSeek} onLayout={(e) => setW(e.nativeEvent.layout.width)} onPress={(e) => { const { x } = touchAt(e); if (w) onSeek?.(Math.min(1, Math.max(0, x / w))); }} style={{ height, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
       {wave ? wave.map((v, i) => <View key={i} pointerEvents="none" style={{ flex: 1, height: `${Math.max(8, v)}%`, borderRadius: 2, backgroundColor: i / wave.length < part ? t.ink : soft }} />)
         : <View pointerEvents="none" style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: soft }}><View style={{ width: `${part * 100}%`, height: 6, borderRadius: 3, backgroundColor: t.ink }} /></View>}
       {ticks.map((p, i) => <View key={`t${i}`} pointerEvents="none" style={{ position: 'absolute', left: `${Math.min(1, p) * 100}%`, top: 0, bottom: 0, width: 3, marginLeft: -1.5, borderRadius: 2, backgroundColor: MARK }} />)}
