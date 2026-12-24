@@ -16,12 +16,12 @@ import { cutOf, glaze, leafColor, petals, rand, rows } from './shapes';
 
 const TABS = ['/', '/near', '/talks', '/me'];
 export function Front() {
-  const world = useMood((s) => s.world), { loud, calm } = useTheme(), W = useWidth(), H = useWindowDimensions().height, ins = useInsets(), path = usePathname(), scenes = useScenes(world?.by), text = useDock((s) => s.text);
-  if (!world || !loud || world.fx === 'bare') return null;
-  const low = H - (TABS.includes(path) ? SIZE.tabs + ins.bottom : 0), p = { w: world, k: loud, W, H, low, calm, seed: world.by ?? world.name, top: ins.top, /** В ленте вокруг вещи есть воздух, на остальных экранах у самого края уже начинается текст. */ show: path === '/' ? 54 : 24 };
+  const world = useMood((s) => s.world), { loud, calm, parts } = useTheme(), W = useWidth(), H = useWindowDimensions().height, ins = useInsets(), path = usePathname(), scenes = useScenes(world?.by), text = useDock((s) => s.text);
+  if (!world || !loud || world.fx === 'bare' || !parts.has('bits')) return null;
+  const low = H - (TABS.includes(path) ? SIZE.tabs + ins.bottom : 0), p = { w: world, k: loud, W, H, low, calm, seed: world.by ?? world.name, top: ins.top, bar: parts.has('bar'), /** В ленте вокруг вещи есть воздух, на остальных экранах у самого края уже начинается текст. */ show: path === '/' ? 54 : 24 };
   return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden key={`${world.by}${world.fx}`} style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}><Edges {...p} /><Cast {...p} scenes={scenes} text={path === '/' ? text : null} /></View>;
 }
-interface Fx { w: World; k: number; W: number; H: number; low: number; top: number; show: number; calm: boolean; seed: string }
+interface Fx { w: World; k: number; W: number; H: number; low: number; top: number; show: number; /** Нижнюю панель мир тоже красит. */ bar: boolean; calm: boolean; seed: string }
 
 /** Три места у краёв. Куски сменяют друг друга по очереди. */
 function Cast({ w, k, W, H, low, top, show, calm, seed, scenes, text }: Fx & { scenes: Scene[]; /** Ниже этого в ленте текст. */ text: number | null }) {
@@ -30,12 +30,12 @@ function Cast({ w, k, W, H, low, top, show, calm, seed, scenes, text }: Fx & { s
 }
 
 /** Что мир оставляет на самой кромке окна. */
-function Edges({ w, k, W, H, low, top, calm, seed }: Fx) {
+function Edges({ w, k, W, H, low, top, bar, calm, seed }: Fx) {
   // Верх экрана занят заголовком и кнопками, поэтому кусочки держатся боков и нижней кромки.
   const n = 2 + Math.round(k * 8);
   const bits = useMemo(() => { const r = rand(`${seed}e`); return Array.from({ length: n }, (_, i) => ({ side: i % 3, t: r(), size: 18 + r() * 18, a: r() * 360, color: leafColor(r), delay: 700 + i * 120, rows: w.fx === 'glitch' ? rows(Math.round(W * (0.1 + r() * 0.2)), 8 + Math.round(r() * 8), r) : null })); }, [seed, n, W, w.fx]);
   const melt = useMemo(() => (w.fx === 'clay' ? { sky: glaze(W, 5 + k * 9, rand(`${seed}g`)), bar: glaze(W, 6 + k * 9, rand(`${seed}h`)) } : null), [w.fx, W, k, seed]);
-  if (melt) { const glass = mix(w.b, '#ffffff', 0.12), Drip = ({ d }: { d: string }) => <Svg width={W} height={52}><Path d={d} fill={glass} /><Path d={d} fill="none" stroke="#ffffff" strokeOpacity={0.55} strokeWidth={2.4} strokeDasharray="26 60" transform="translate(3 -4)" /></Svg>; return <><Come way="pour" delay={250} calm={calm} style={{ left: 0, top: Math.max(0, top - 10) }}>{top > 10 ? <View style={{ position: 'absolute', left: 0, right: 0, bottom: 50, height: top, backgroundColor: glass }} /> : null}<Drip d={melt.sky} /></Come><Come way="pour" delay={900} calm={calm} style={{ left: 0, top: low - 5 }}><Drip d={melt.bar} /></Come></>; }
+  if (melt) { const glass = mix(w.b, '#ffffff', 0.12), Drip = ({ d }: { d: string }) => <Svg width={W} height={52}><Path d={d} fill={glass} /><Path d={d} fill="none" stroke="#ffffff" strokeOpacity={0.55} strokeWidth={2.4} strokeDasharray="26 60" transform="translate(3 -4)" /></Svg>; return <><Come way="pour" delay={250} calm={calm} style={{ left: 0, top: Math.max(0, top - 10) }}>{top > 10 ? <View style={{ position: 'absolute', left: 0, right: 0, bottom: 50, height: top, backgroundColor: glass }} /> : null}<Drip d={melt.sky} /></Come>{bar ? <Come way="pour" delay={900} calm={calm} style={{ left: 0, top: low - 5 }}><Drip d={melt.bar} /></Come> : null}</>; }
   if (w.fx === 'trip' || w.fx === 'wheel') { const S = 90 + 60 * k, d = petals(S / 2, 10, 0.6), e = petals(S / 3, 10, 0.55); return <>{([[22 - S, H * 0.14], [W - 22, H * 0.58], [22 - S, low - S * 0.8], [W - 22, H * 0.36]] as const).slice(0, 2 + Math.round(k * 2)).map(([x, y], i) => <Come key={i} way="grow" delay={500 + i * 260} turn={i * 24} calm={calm} style={{ left: x, top: y }}><Svg width={S} height={S} viewBox={`${-S / 2} ${-S / 2} ${S} ${S}`}><Path d={d} fill={i % 2 ? w.b : w.a} fillOpacity={0.9} /><Path d={e} fill={i % 2 ? w.a : w.b} /></Svg></Come>)}</>; }
   return (
     <>

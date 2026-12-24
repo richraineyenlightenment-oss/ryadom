@@ -1,37 +1,53 @@
-// Мир автора за содержимым экрана. Каждый эффект рисует по-своему, громкость у всех одна и приходит из темы.
+// Мир автора за содержимым экрана: пятно за вещью или весь фон, как выбрал автор. Каждый эффект рисует по-своему, громкость у всех одна и приходит из темы.
 import { useQuery } from '@tanstack/react-query';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useMemo, type ComponentType } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View, useWindowDimensions, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useMood, useTheme } from '@/core/design/theme';
 import { contrast, inkOn, mix, type Effect, type World } from '@/core/design/worlds';
-import { Motif, T, useWidth } from '@/core/ui';
+import { Motif, T, useDock, useInsets, useWidth } from '@/core/ui';
 import { decodePng, fromBase64 } from '../png';
 import { Come, Loop, useTurn } from './motion';
 import { Fill, Piece } from './Piece';
 import { cutAt, useScenes, type Scene } from './scenes';
 import { LEAF, VEINS, arcs, halftone, leafColor, petals, rand, rows, torn, twig, wedge } from './shapes';
 
-export interface Fx { w: World; k: number; W: number; H: number; calm: boolean; scenes: Scene[]; seed: string }
+export interface Fx { w: World; k: number; W: number; H: number; calm: boolean; scenes: Scene[]; seed: string; /** Рисуем не весь экран, а пятно за вещью. */ spot?: boolean }
 
 export function Back() {
-  const world = useMood((s) => s.world), { loud, calm } = useTheme(), focused = useIsFocused(), W = useWidth(), H = useWindowDimensions().height, scenes = useScenes(world?.by);
-  if (!world || !loud || !focused) return null; const Draw = DRAW[world.fx]; if (!Draw) return null;
-  return <Animated.View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden style={[StyleSheet.absoluteFill, { overflow: 'hidden', opacity: loud < 0.5 ? 0.6 : 1 }]}><Come way="fade" calm={calm} style={StyleSheet.absoluteFill}><Draw key={`${world.by}${world.fx}`} w={world} k={loud} W={W} H={H} calm={calm} scenes={scenes} seed={world.by ?? world.name} /></Come></Animated.View>;
+  const world = useMood((s) => s.world), { loud, calm, parts } = useTheme(), focused = useIsFocused(), W = useWidth(), H = useWindowDimensions().height, scenes = useScenes(world?.by), ins = useInsets(), text = useDock((s) => s.text), spot = !parts.has('back');
+  if (!world || !loud || !focused || (spot && !parts.has('spot'))) return null; const Draw = DRAW[world.fx]; if (!Draw) return null;
+  const same = { w: world, k: loud, calm, scenes, seed: world.by ?? world.name }, key = `${world.by}${world.fx}`, quiet = { overflow: 'hidden', opacity: loud < 0.5 ? 0.6 : 1 } as const;
+  if (spot) {
+    const top = ins.top + 58, h = Math.round((text ?? top + W * 0.98) - top + 26), hole = holeOf(world.fx, W, h);
+    return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden style={[StyleSheet.absoluteFill, quiet]}>{h < 120 ? null : <Come key={key} way="grow" turn={hole.turn} calm={calm} style={[{ left: (W - hole.w) / 2, top, width: hole.w, height: h, overflow: world.fx === 'glitch' ? 'visible' : 'hidden' }, hole.edge]}><Draw {...same} W={hole.w} H={h} spot /></Come>}</View>;
+  }
+  return <Animated.View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden style={[StyleSheet.absoluteFill, quiet]}><Come way="fade" calm={calm} style={StyleSheet.absoluteFill}><Draw key={key} {...same} W={W} H={H} /></Come></Animated.View>;
+}
+/** Вырез для пятна. У каждого мира своя форма: дверной проём, кусок стены, куст, кривой круг. Сбой рвёт края сам. */
+function holeOf(fx: Effect, W: number, h: number): { w: number; turn: number; edge: ViewStyle } {
+  const w = W * 0.94, s = Math.min(w, h), four = (a: number, b: number, c: number, d: number): ViewStyle => ({ borderTopLeftRadius: s * a, borderTopRightRadius: s * b, borderBottomRightRadius: s * c, borderBottomLeftRadius: s * d });
+  if (fx === 'trip') return { w: W * 0.78, turn: 0, edge: { borderTopLeftRadius: W * 0.39, borderTopRightRadius: W * 0.39 } };
+  if (fx === 'wheel') return { w: Math.min(w, h), turn: 0, edge: { borderRadius: s / 2 } };
+  if (fx === 'clay') return { w, turn: -3, edge: four(0.5, 0.44, 0.5, 0.4) };
+  if (fx === 'forest') return { w, turn: 0, edge: four(0.3, 0.5, 0.22, 0.44) };
+  if (fx === 'print') return { w, turn: 2, edge: four(0.42, 0.16, 0.46, 0.2) };
+  if (fx === 'stamp') return { w, turn: 0, edge: four(0.46, 0.5, 0.3, 0.5) };
+  return { w, turn: fx === 'cut' ? -3 : fx === 'lamp' ? 1.4 : 0, edge: { borderRadius: 2 } };
 }
 
 // ---------- Второй слой: экран чернеет полосами, картинка недогружается ----------
-function Glitch({ w, k, W, H, calm, scenes, seed }: Fx) {
+function Glitch({ w, k, W, H, calm, scenes, seed, spot }: Fx) {
   const turn = useTurn(1700, calm), n = 3 + Math.round(k * 6);
   const parts = useMemo(() => { const r = rand(seed), at = [[0.42, 0, 0.62, 104], [-0.02, 0.36, 1.04, 84], [0.24, 0.13, 0.8, 26], [-0.04, 0.56, 0.5, 40], [0.5, 0.66, 0.6, 90], [-0.02, 0.8, 0.7, 30], [0.3, 0.9, 0.8, 60], [0.6, 0.26, 0.42, 16], [0, 0.22, 0.3, 60]]; return at.slice(0, n).map(([x, y, a, h], i) => { const width = Math.round(W * a); return { x: x * W, y: y * H, width, h, ...(i % 3 === 0 || i === 4 ? { arcs: arcs(width, h, r) } : { rows: rows(width, h, r) }) }; }); }, [seed, n, W, H]);
-  const dark = useMemo(() => { const r = rand(`${seed}d`); return Array.from({ length: 12 }, (_, i) => ({ y: (i * H) / 12, delay: Math.round(r() * 520) })); }, [seed, H]), jolt = rand(`${seed}${turn}`), hit = turn ? Math.floor(jolt() * parts.length) : -1, cut = cutAt(scenes, turn, seed), by = jolt();
+  const dark = useMemo(() => { const r = rand(`${seed}d`); return Array.from({ length: 12 }, (_, i) => ({ y: (i * H) / 12, delay: Math.round(r() * 520), left: spot ? r() * W * 0.2 - 10 : -40, right: spot ? r() * W * 0.2 - 10 : -40 })); }, [seed, H, W, spot]), jolt = rand(`${seed}${turn}`), hit = turn ? Math.floor(jolt() * parts.length) : -1, cut = cutAt(scenes, turn, seed), by = jolt();
   return (
     <>
-      {dark.map((d) => <Come key={d.y} way="step" delay={d.delay} calm={calm} style={{ left: -40, right: -40, top: d.y, height: H / 12 + 1, backgroundColor: k === 1 ? '#070707' : '#070707e6' }}>{null}</Come>)}
+      {dark.map((d) => <Come key={d.y} way="step" delay={d.delay} calm={calm} style={{ left: d.left, right: d.right, top: d.y, height: H / 12 + 1, backgroundColor: k === 1 ? '#070707' : '#070707e6' }}>{null}</Come>)}
       <Come way="fade" delay={700} turn={7} calm={calm} style={{ left: W * 0.72, top: -40, width: 14, height: H * 0.7, backgroundColor: `${w.a}2e`, boxShadow: `0 0 40px 14px ${w.a}24` }}>{null}</Come>
       {parts.map((p, i) => <Come key={i} way="step" delay={560 + i * 90} calm={calm} style={{ left: p.x + (i === hit ? (by - 0.5) * 90 : 0), top: p.y }}><Svg width={p.width} height={p.h}><Rect width={p.width} height={p.h} fill="#0b0b0b" />{'rows' in p && p.rows ? <><Path d={p.rows.dim} fill="#6c6a64" /><Path d={p.rows.bright} fill={mix(w.a, '#ffffff', 0.3)} /></> : 'arcs' in p && p.arcs ? <><Path d={p.arcs[0]} fill="#3a2bf0" /><Path d={p.arcs[1]} fill="#1fb5a8" /><Path d={p.arcs[2]} fill="#ff5a5a" /></> : null}</Svg></Come>)}
       {cut ? [0, 1, 2].map((i) => <Come key={`${turn}${i}`} way="step" delay={i * 60} calm={calm} style={{ left: (by * 0.5 - 0.1) * W + (i - 1) * 26, top: H * (0.2 + by * 0.44) + i * 34 }}><Piece cut={cut} w={Math.round(W * 0.62)} h={34} path={`M0 0H${Math.round(W * 0.62)}V31H0z`} world={w} /></Come>) : null}

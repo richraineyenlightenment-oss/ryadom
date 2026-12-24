@@ -85,6 +85,11 @@ describe('вещи', () => {
     expect(await t.as(anya, 'update replies set helped = true where id = $1 returning id', [id])).toHaveLength(1);
     await expect(t.as(anya, "update replies set body = 'другое' where id = $1", [id])).rejects.toThrow(/permission denied/);
   });
+  it('что мир меняет у других, выбирает только хозяин и только из общего списка', async () => {
+    const put = (who: string, reach: string) => t.as(who, 'update worlds set reach = $2::text[] where id = $1 returning reach', [anya, reach]);
+    expect(await put(anya, '{back,title,card,gel,keys,bar,bits}')).toHaveLength(1); expect(await put(anya, '{}')).toEqual([{ reach: [] }]); expect(await put(lev, '{title}')).toEqual([]);
+    for (const bad of ['{screen}', '{spot,back}', '{title,NULL}']) await expect(put(anya, bad)).rejects.toThrow(/worlds_reach_known/);
+  });
   it('приостановленный участник пропадает вместе с вещами', async () => {
     const p = await t.person('gone'), id = await t.thing(p);
     await t.admin("update profiles set status = 'suspended' where id = $1", [p]);

@@ -1,4 +1,4 @@
-// Переодеть свой мир. Весь экран сразу показывает, как его увидят другие. До «Сохранить» ничего не меняется.
+// Переодеть свой мир. Весь экран сразу надевает мир целиком, а что из него увидят другие, выбирает автор. До «Сохранить» ничего не меняется.
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -11,13 +11,14 @@ import { words } from '@/core/i18n';
 import { Choice, Clear, Field, Gel, Glass, Loading, Motif, Press, Screen, T, ThingArt, say, type Thing } from '@/core/ui';
 import { Dress } from './Dress';
 import { lookAt } from './draft';
+import { Reach } from './Reach';
 import { Suit } from './Suit';
 import { hue, readWave, readWords, suits, type Read } from './suits';
 
 const FX = ['cut', 'wheel', 'print', 'glitch', 'trip', 'lamp', 'forest', 'clay', 'stamp'] as const satisfies readonly Effect[];
 const useT = words({
-  uk: { title: 'Твій світ', from: 'Зібрати з речі', fromText: 'Обери річ, і фарби візьмуться з неї.', mix: 'Перемішати', name: 'Імʼя світу', a: 'Головна фарба', b: 'Друга фарба', color: (n: number) => `Фарба ${n}`, fx: 'Що робить екран', font: 'Літери', shape: 'Кути', word: 'Світ', sharp: 'Гострі', soft: 'Мʼякі', round: 'Круглі', sign: 'Знак', signN: (n: number) => `Знак ${n}`, save: 'Зберегти', saved: 'Світ переодягнено', undo: 'Повернути як було', same: 'Гучність в усіх світів одна. Тут змінюється характер, а не сила.', cut: 'Вирізки', wheel: 'Калейдоскоп', print: 'Друк', glitch: 'Збій', trip: 'Двері', lamp: 'Підʼїзд', forest: 'Ліс', clay: 'Глина', stamp: 'Відбиток' },
-  ru: { title: 'Твой мир', from: 'Собрать из вещи', fromText: 'Выбери вещь, и краски возьмутся из неё.', mix: 'Перемешать', name: 'Имя мира', a: 'Главная краска', b: 'Вторая краска', color: (n: number) => `Краска ${n}`, fx: 'Что делает экран', font: 'Буквы', shape: 'Углы', word: 'Мир', sharp: 'Острые', soft: 'Мягкие', round: 'Круглые', sign: 'Знак', signN: (n: number) => `Знак ${n}`, save: 'Сохранить', saved: 'Мир переодет', undo: 'Вернуть как было', same: 'Громкость у всех миров одна. Здесь меняется характер, а не сила.', cut: 'Вырезки', wheel: 'Калейдоскоп', print: 'Печать', glitch: 'Сбой', trip: 'Двери', lamp: 'Подъезд', forest: 'Лес', clay: 'Глина', stamp: 'Отпечаток' },
+  uk: { title: 'Твій світ', from: 'Зібрати з речі', fromText: 'Обери річ, і фарби візьмуться з неї.', mix: 'Перемішати', name: 'Імʼя світу', a: 'Головна фарба', b: 'Друга фарба', color: (n: number) => `Фарба ${n}`, fx: 'Що робить екран', font: 'Літери', shape: 'Кути', word: 'Світ', sharp: 'Гострі', soft: 'Мʼякі', round: 'Круглі', sign: 'Знак', signN: (n: number) => `Знак ${n}`, save: 'Зберегти', saved: 'Світ переодягнено', undo: 'Повернути як було', same: 'Тут змінюється характер. Скільки його видно в інших, обираєш вище.', cut: 'Вирізки', wheel: 'Калейдоскоп', print: 'Друк', glitch: 'Збій', trip: 'Двері', lamp: 'Підʼїзд', forest: 'Ліс', clay: 'Глина', stamp: 'Відбиток' },
+  ru: { title: 'Твой мир', from: 'Собрать из вещи', fromText: 'Выбери вещь, и краски возьмутся из неё.', mix: 'Перемешать', name: 'Имя мира', a: 'Главная краска', b: 'Вторая краска', color: (n: number) => `Краска ${n}`, fx: 'Что делает экран', font: 'Буквы', shape: 'Углы', word: 'Мир', sharp: 'Острые', soft: 'Мягкие', round: 'Круглые', sign: 'Знак', signN: (n: number) => `Знак ${n}`, save: 'Сохранить', saved: 'Мир переодет', undo: 'Вернуть как было', same: 'Здесь меняется характер. Сколько его видно у других, выбираешь выше.', cut: 'Вырезки', wheel: 'Калейдоскоп', print: 'Печать', glitch: 'Сбой', trip: 'Двери', lamp: 'Подъезд', forest: 'Лес', clay: 'Глина', stamp: 'Отпечаток' },
 });
 const WHEEL = [...Array.from({ length: 12 }, (_, i) => hue(i * 30, 0.86, 0.54)), '#17130f', '#e8e2d6'];
 
@@ -45,6 +46,7 @@ function Form({ id, was }: { id: string; was: World }) {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>{things.map((x) => <Press key={x.id} accessibilityRole="radio" aria-checked={from?.thing.id === x.id} label={x.title} onPress={() => pick.run(x)} style={{ width: 76, height: 76, overflow: 'hidden', borderRadius: 12, backgroundColor: c.field, borderWidth: from?.thing.id === x.id ? 4 : 1, borderColor: from?.thing.id === x.id ? c.ink : c.line, alignItems: 'center', justifyContent: 'center' }}><ThingArt thing={x} width={64} max={64} /></Press>)}</ScrollView>
         {from ? <><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 8, paddingHorizontal: 4 }}>{list.map((s) => <Suit key={s.fx} world={s} name={t[s.fx as 'cut']} on={w.fx === s.fx && w.a === s.a && w.b === s.b && w.font === s.font} onPress={() => set({ ...s, name: w.name })}><ThingArt thing={from.thing} width={130} max={150} /></Suit>)}</ScrollView><Clear title={t.mix} onPress={() => setSeed(seed + 1)} /></> : <Loading />}
       </Glass> : null}
+      <Reach world={w} onChange={(reach) => set({ reach })} />
       <Glass style={{ gap: 12 }}><Field label={t.name} value={w.name} maxLength={40} onChangeText={(name) => set({ name })} /><T look="bold">{t.fx}</T><Choice label={t.fx} value={w.fx as (typeof FX)[number]} options={FX.map((x) => ({ id: x, name: t[x] }))} onChange={(fx) => set({ fx })} /><T look="soft">{t.same}</T></Glass>
       <Glass style={{ gap: 12 }}>
         <Choice label={t.a} value={ink} options={[{ id: 'a', name: t.a }, { id: 'b', name: t.b }]} onChange={setInk} />

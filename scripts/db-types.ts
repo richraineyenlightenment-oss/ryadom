@@ -25,7 +25,7 @@ function defaultOf(def: string | null, type: string): string | null {
   if (/gen_random_uuid\(\)/.test(def)) return `'uuid'`;
   if (/^(\()?auth\.uid\(\)/.test(def)) return `'me'`;
   const text = /^'((?:[^']|'')*)'::/.exec(def);
-  if (text) { const v = text[1].replace(/''/g, "'"); return `{ value: ${type === 'jsonb' ? v : JSON.stringify(v)} }`; }
+  if (text) { const v = text[1].replace(/''/g, "'"); if (def.endsWith('[]')) return `{ value: ${JSON.stringify(v.slice(1, -1).split(',').filter(Boolean))} }`; return `{ value: ${type === 'jsonb' ? v : JSON.stringify(v)} }`; }
   if (/^(true|false|-?\d+(\.\d+)?)$/.test(def)) return `{ value: ${def} }`;
   return null;
 }

@@ -6,13 +6,13 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { create } from 'zustand';
 import { keep } from '../store';
 import { SKINS, type Skin, type SkinId } from './tokens';
-import { FACES, PLAIN, inkOn, mix, type Texture, type World } from './worlds';
+import { FACES, PLAIN, inkOn, mix, reachOf, type Part, type Texture, type World } from './worlds';
 
 /** 0 сетка, 0.5 лента, 1 мир автора. */
 export type Level = 0 | 0.5 | 1;
 /** Насколько громко чужой мир звучит у меня в ленте. Решает смотрящий, один раз для всех авторов. В открытом мире громкость всегда полная. */
 export type Loud = 'off' | 'quiet' | 'full';
-const WILL: Record<Loud, number> = { off: 0, quiet: 0.35, full: 1 };
+export const WILL: Record<Loud, number> = { off: 0, quiet: 0.35, full: 1 };
 export type Marks = Partial<Record<'color' | 'font' | 'tex' | 'shape', World>>;
 interface Mood { skin: SkinId; loud: Loud; /** То же, что loud: 'off'. */ immune: boolean; /** Меньше движения: выбор человека, вдобавок к настройке телефона. */ calm: boolean; /** Показывать подсказки. */ tips: boolean; marks: Marks; world: World | null; level: Level; setSkin(s: SkinId): void; setLoud(v: Loud): void; setImmune(v: boolean): void; setCalm(v: boolean): void; setTips(v: boolean): void; setMarks(m: Marks): void; infect(w: World | null, level: Level): void }
 
@@ -22,16 +22,18 @@ export const useMood = create<Mood>()(keep('mood', (set) => ({
   infect: (world, level) => set({ world: level ? world : null, level: world ? level : 0 }),
 }), (s) => ({ skin: s.skin, loud: s.loud, immune: s.immune, calm: s.calm, tips: s.tips, marks: s.marks })));
 
-export interface Theme extends Skin { gel: string; onGel: string; wa: string; wb: string; tex: Texture; face: { family: string; size: number }; level: Level; calm: boolean; /** Громкость чужого мира от 0 до 1: расстояние и желание смотрящего. Ни число вещей, ни известность автора сюда не входят. */ loud: number }
+export interface Theme extends Skin { gel: string; onGel: string; /** Скругление главной кнопки. */ gelRadius: number; /** Кнопка «плюс» на нижней панели. */ plus: string; onPlus: string; /** Остальные кнопки в чужом мире, null: обычные. */ keys: { back: string; ink: string; line: string; radius: number } | null; /** Какие куски сейчас чужие. */ parts: ReadonlySet<Part>; wa: string; wb: string; tex: Texture; face: { family: string; size: number }; level: Level; calm: boolean; /** Громкость чужого мира от 0 до 1: расстояние и желание смотрящего. Ни число вещей, ни известность автора сюда не входят. */ loud: number }
 
 export function paint(skin: Skin, marks: Marks, world: World | null, level: Level, calm = false, will = 1): Theme {
-  const loud = !world ? 0 : level === 1 ? 1 : level * 1.7 * will, w = loud ? world : null, own = marks.color, gel = w?.a ?? own?.a ?? PLAIN.a, t = level * (level === 1 ? 1 : will) * (skin.dark ? 0.26 : 0.3);
-  const face = FACES[(w ?? marks.font ?? PLAIN).font];
+  const loud = !world ? 0 : level === 1 ? 1 : level * 1.7 * will, w = loud ? world : null, own = marks.color;
+  // Каждый кусок экрана берёт чужой дизайн отдельно. Что не выбрано автором, остаётся как у смотрящего.
+  const parts = reachOf(w ?? PLAIN, w ? level : 0, will), has = (p: Part) => (w && parts.has(p) ? w : null), base = own?.a ?? PLAIN.a, gel = has('gel')?.a ?? base, plus = has('bar')?.a ?? base, card = has('card'), bar = has('bar'), key = has('keys');
+  const face = FACES[(has('title') ?? marks.font ?? PLAIN).font], back = key && mix(key.b, skin.dark ? '#0b0e14' : '#ffffff', 0.7);
   return {
-    ...skin, calm, level: w ? level : 0, loud, gel, onGel: inkOn(gel), wa: w?.a ?? gel, wb: w?.b ?? own?.b ?? PLAIN.b, tex: (w ?? marks.tex)?.tex ?? 'none', face: { family: face.family, size: face.size },
-    panel: w ? (skin.panel.map((c) => mix(c, w.a, t) + c.slice(7)) as Theme['panel']) : skin.panel,
-    bar: w ? mix(skin.bar, w.a, 0.34 * Math.min(1, level * 1.4)) : own ? mix(skin.bar, gel, 0.16) : skin.bar,
-    radius: level === 1 && w ? w.shape : (marks.shape?.shape ?? skin.radius),
+    ...skin, calm, level: w ? level : 0, loud, gel, onGel: inkOn(gel), gelRadius: Math.min(26, has('gel')?.shape ?? 26), plus, onPlus: inkOn(plus), parts, keys: key && back ? { back, ink: inkOn(back), line: mix(key.edge, inkOn(back), 0.25), radius: Math.min(26, key.shape) } : null, wa: w?.a ?? gel, wb: w?.b ?? own?.b ?? PLAIN.b, tex: (card ?? marks.tex)?.tex ?? 'none', face: { family: face.family, size: face.size },
+    panel: card ? (skin.panel.map((c) => mix(c, card.a, skin.dark ? 0.26 : 0.3) + c.slice(7)) as Theme['panel']) : skin.panel, edge: card ? `${skin.edge}, 0 0 0 2.5px ${card.edge}` : skin.edge,
+    bar: bar ? mix(skin.bar, bar.a, 0.34) : own ? mix(skin.bar, gel, 0.16) : skin.bar,
+    radius: card ? card.shape : (marks.shape?.shape ?? skin.radius),
   };
 }
 

@@ -16,6 +16,17 @@ export type Move = (typeof MOVES)[number];
 /** Что мир выпускает на чужой экран. bare: ничего. Сила у всех одна и от числа вещей не зависит, эффект меняет только характер. Рисует их направление «Миры». */
 export const EFFECTS = ['bare', 'stamp', 'glitch', 'trip', 'lamp', 'forest', 'clay', 'cut', 'wheel', 'print'] as const;
 export type Effect = (typeof EFFECTS)[number];
+/** Какие куски чужого экрана мир может поменять. Список и предел одни для всех, выбирает автор. spot и back заменяют друг друга. */
+export const PARTS = ['spot', 'back', 'title', 'card', 'gel', 'keys', 'bar', 'bits'] as const;
+export type Part = (typeof PARTS)[number];
+/** С чего начинает каждый, кто ещё не выбирал. */
+export const REACH: Part[] = ['spot', 'title', 'gel', 'bits'];
+const WHOLE = new Set<Part>(PARTS.filter((p) => p !== 'spot')), NONE = new Set<Part>(), SOFT: readonly Part[] = ['spot', 'title', 'bits'];
+/** Что меняется сейчас. Внутри открытого мира всё: туда человек пришёл сам. will: 0 нет, меньше 1 тихо (кнопки, карточка, панель и весь фон остаются своими), 1 как выбрал автор. */
+export function reachOf(world: { reach?: readonly Part[] }, level: number, will = 1): ReadonlySet<Part> {
+  if (level === 1) return WHOLE; if (!level || !will) return NONE; const mine = world.reach ?? REACH;
+  return new Set(will < 1 ? mine.map((p) => (p === 'back' ? 'spot' : p)).filter((p) => SOFT.includes(p)) : mine);
+}
 /** Контуры знаков, поле 40×40. */
 export const MOTIFS = {
   shard: 'M5 35 13 4l9 13L36 9l-7 26-12-7z',
@@ -31,17 +42,17 @@ export const MOTIFS = {
 } as const;
 export type MotifName = keyof typeof MOTIFS;
 
-export interface World { a: string; b: string; edge: string; name: string; fx: Effect; font: Face; tex: Texture; shape: number; motif: MotifName; move: Move; /** Чей мир. Пусто у примерки, пока вещь не отдана. */ by?: string }
+export interface World { a: string; b: string; edge: string; name: string; fx: Effect; font: Face; tex: Texture; shape: number; motif: MotifName; move: Move; /** Куски, которые этот мир меняет у других. Пусто: как у всех вначале. */ reach?: Part[]; /** Чей мир. Пусто у примерки, пока вещь не отдана. */ by?: string }
 export const PLAIN: World = { a: '#c9ff1f', b: '#ffffff', edge: '#ffffff', name: '', fx: 'bare', font: 'sofia', tex: 'none', shape: 26, motif: 'drop', move: 'float' };
 
 /** Строка из базы может быть новее или старее приложения: незнакомое заменяем обычным. */
-export function toWorld(row: { id?: string; a: string; b: string; edge: string; name: string; fx: string; font: string; tex: string; shape: number; motif: string; move: string } | null | undefined): World {
+export function toWorld(row: { id?: string; a: string; b: string; edge: string; name: string; fx: string; font: string; tex: string; shape: number; motif: string; move: string; reach?: string[] | null } | null | undefined): World {
   if (!row) return PLAIN;
   const pick = <T extends string>(v: string, list: readonly T[], or: T) => (list.includes(v as T) ? (v as T) : or);
   const color = (v: string, or: string) => (/^#[0-9a-f]{6}$/i.test(v) ? v : or);
   return {
     a: color(row.a, PLAIN.a), b: color(row.b, PLAIN.b), edge: color(row.edge, PLAIN.edge), name: row.name, fx: pick(row.fx, EFFECTS, 'stamp'), font: pick(row.font, Object.keys(FACES) as Face[], 'sofia'), tex: pick(row.tex, TEXTURES, 'none'),
-    shape: Math.min(40, Math.max(0, Number(row.shape) || 0)), motif: pick(row.motif, Object.keys(MOTIFS) as MotifName[], 'drop'), move: pick(row.move, MOVES, 'float'), ...(row.id ? { by: row.id } : {}),
+    shape: Math.min(40, Math.max(0, Number(row.shape) || 0)), motif: pick(row.motif, Object.keys(MOTIFS) as MotifName[], 'drop'), move: pick(row.move, MOVES, 'float'), reach: row.reach ? PARTS.filter((p) => row.reach!.includes(p) && !(p === 'spot' && row.reach!.includes('back'))) : [...REACH], ...(row.id ? { by: row.id } : {}),
   };
 }
 

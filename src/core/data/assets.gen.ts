@@ -37,6 +37,7 @@ export const ASSETS = {
   'posters/print-quiet': require('../../../assets/posters/print-quiet.webp') as number,
   'posters/print-seam': require('../../../assets/posters/print-seam.webp') as number,
   'things/beat': require('../../../assets/things/beat.webp') as number,
+  'things/cup': require('../../../assets/things/cup.webp') as number,
   'things/film': require('../../../assets/things/film.webp') as number,
   'things/hum': require('../../../assets/things/hum.webp') as number,
   'things/patch': require('../../../assets/things/patch.webp') as number,

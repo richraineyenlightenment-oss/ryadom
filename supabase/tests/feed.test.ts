@@ -92,7 +92,7 @@ describe('подставной режим совпадает с сервером
       data.feed_less = [row('feed_less', { id: '00000000-0000-4000-8000-0000000000aa', owner_id: PEOPLE.ira, topic_id: 'quiet' }), row('feed_less', { id: '00000000-0000-4000-8000-0000000000ab', owner_id: PEOPLE.lev, person_id: PEOPLE.anya })];
       for (const id of ids) await real.admin('insert into auth.users (id) values ($1)', [id]);
       await real.pg.exec('set session_replication_role = replica; truncate public.topics, public.profiles cascade');
-      for (const [table, rows] of Object.entries(data)) for (const r of rows) { const k = Object.keys(r); await real.admin(`insert into public.${table} (${k.join(',')}) values (${k.map((_, i) => `$${i + 1}`).join(',')})`, Object.values(r).map((v) => (v && typeof v === 'object' ? JSON.stringify(v) : v))); }
+      for (const [table, rows] of Object.entries(data)) for (const r of rows) { const k = Object.keys(r); await real.admin(`insert into public.${table} (${k.join(',')}) values (${k.map((_, i) => `$${i + 1}`).join(',')})`, Object.values(r).map((v) => (v && typeof v === 'object' && !Array.isArray(v) ? JSON.stringify(v) : v))); }
       await real.pg.exec('set session_replication_role = origin');
       for (const reach of [0, 1, 2]) for (const me of ids) {
         const local = createLocalDb({ seed: () => data as any, me: () => me });

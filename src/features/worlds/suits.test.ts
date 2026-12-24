@@ -1,6 +1,6 @@
 import { deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { contrast, inkOn, toWorld } from '@/core/design/worlds';
+import { REACH, contrast, inkOn, toWorld } from '@/core/design/worlds';
 import { decodePng, inflate } from './png';
 import { far, read, readWave, readWords, rng, suits, vivid } from './suits';
 
@@ -38,7 +38,7 @@ describe('мир из вещи', () => {
   it('даёт три разных мира из красок вещи, и их принимает база', () => {
     for (const from of [look, readWords('Дверь подходит сама'), readWave([20, 80, 30, 90, 10], 12), read(decodePng(png(20, 20, 3, (x) => (x % 2 ? [20, 20, 20] : [240, 240, 240]))))]) for (let seed = 1; seed < 12; seed++) {
       const list = suits(from, seed, 'Сумка из пальто'); expect(new Set(list.map((w) => w.fx)).size).toBe(3);
-      for (const w of list) { expect(toWorld(w)).toEqual(w); expect(contrast(w.a, inkOn(w.a))).toBeGreaterThan(4.5); expect(far(w.a, w.b)).toBeGreaterThan(40); }
+      for (const w of list) { expect(toWorld(w)).toEqual({ ...w, reach: REACH }); expect(contrast(w.a, inkOn(w.a))).toBeGreaterThan(4.5); expect(far(w.a, w.b)).toBeGreaterThan(40); }
     }
   });
   it('одна и та же вещь всегда даёт одни краски, разные слова разные', () => { expect(suits(look, 3)).toEqual(suits(look, 3)); expect(readWords('дождь').colors).not.toEqual(readWords('снег').colors); });

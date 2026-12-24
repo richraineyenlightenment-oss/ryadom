@@ -6,8 +6,8 @@ import { seeds } from '../../features/seeds';
 
 /** Постоянные id: p — люди, t — вещи, дальше буквы направлений. */
 export const uid = (kind: string, n: number) => `00000000-0000-4000-8000-${(kind.charCodeAt(0).toString(16) + String(n).padStart(4, '0')).padStart(12, '0')}`;
-export const PEOPLE = { matvey: uid('p', 1), mykyta: uid('p', 2), anya: uid('p', 3), lev: uid('p', 4), ira: uid('p', 5), sasha: uid('p', 6), fresh: uid('p', 7) } as const;
-export const THINGS = { beat: uid('t', 1), jacket: uid('t', 2), sketch: uid('t', 3), detail: uid('t', 4), moth: uid('t', 5), dog: uid('t', 6), dusk: uid('t', 7), door: uid('t', 8), film: uid('t', 9), window: uid('t', 10), hum: uid('t', 11), puddle: uid('t', 12), shroom: uid('t', 13), patch: uid('t', 14), pad: uid('t', 15), bag: uid('t', 16) } as const;
+export const PEOPLE = { matvey: uid('p', 1), mykyta: uid('p', 2), anya: uid('p', 3), lev: uid('p', 4), ira: uid('p', 5), sasha: uid('p', 6), fresh: uid('p', 7), sonya: uid('p', 8) } as const;
+export const THINGS = { beat: uid('t', 1), jacket: uid('t', 2), sketch: uid('t', 3), detail: uid('t', 4), moth: uid('t', 5), dog: uid('t', 6), dusk: uid('t', 7), door: uid('t', 8), film: uid('t', 9), window: uid('t', 10), hum: uid('t', 11), puddle: uid('t', 12), shroom: uid('t', 13), patch: uid('t', 14), pad: uid('t', 15), bag: uid('t', 16), cup: uid('t', 17) } as const;
 export const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
 
 /** Дополнить строку значениями по умолчанию, чтобы в примерах писать только важное. */
@@ -23,11 +23,13 @@ export function row<T extends Table>(table: T, part: Partial<Row<T>>): Row<T> {
 
 type P = keyof typeof PEOPLE; type K = keyof typeof THINGS;
 const who: [P, Partial<Row<'profiles'>>, Partial<Row<'worlds'>>, string[]][] = [
-  ['matvey', { name: 'Матвей', city: 'Киев', can: 'моушн, 3D, реклама', near: 'предметы, которые хочется потрогать', focus: 'делаю моушн' }, { a: '#ff8a1c', b: '#ffe14a', edge: '#ff8a1c', name: 'Твой мир', fx: 'stamp', font: 'unbounded', shape: 30, tex: 'gloss', motif: 'drop', move: 'float' }, ['hum', 'play']],
-  ['mykyta', { name: 'Микита', city: 'Киев', can: 'биты, шитьё, фото', near: 'след руки, плакаты, лес', focus: 'шью' }, { a: '#e8e2d6', b: '#a08352', edge: '#0a0a0a', name: 'Второй слой', fx: 'glitch', font: 'commissioner', shape: 0, tex: 'glitch', motif: 'pixels', move: 'sway', sound_thing_id: THINGS.beat }, ['seam', 'hum', 'alive']],
-  ['anya', { name: 'Аня', can: 'сценарии', near: 'истории, где почти ничего не случилось' }, { a: '#ff4fb0', b: '#28c7ff', edge: '#ff4fb0', name: 'Бесконечная дверь', fx: 'trip', font: 'yeseva', shape: 34, tex: 'rainbow', motif: 'door', move: 'float' }, ['quiet']],
-  ['lev', { name: 'Лев', can: 'свет, камера, звук', near: 'пустые подъезды и четыре часа дня', takes_orders: true }, { a: '#f2c14e', b: '#235f5e', edge: '#235f5e', name: 'Подъезд', fx: 'lamp', font: 'handjet', shape: 3, tex: 'paint', motif: 'lamp', move: 'drift' }, ['quiet', 'hum']],
-  ['ira', { name: 'Ира', can: 'иллюстрация, вышивка', near: 'грибы, нитки, игры' }, { a: '#3f7d2a', b: '#d8274a', edge: '#3f7d2a', name: 'Лес', fx: 'forest', font: 'pangolin', shape: 20, tex: 'moss', motif: 'leaf', move: 'breathe' }, ['play', 'seam']],
+  ['matvey', { name: 'Матвей', city: 'Киев', can: 'моушн, 3D, реклама', near: 'предметы, которые хочется потрогать', focus: 'делаю моушн' }, { a: '#ff8a1c', b: '#ffe14a', edge: '#ff8a1c', name: 'Твой мир', fx: 'stamp', font: 'unbounded', shape: 30, tex: 'gloss', motif: 'drop', move: 'float', reach: ['spot', 'title', 'gel', 'bits'] }, ['hum', 'play']],
+  ['mykyta', { name: 'Микита', city: 'Киев', can: 'биты, шитьё, фото', near: 'след руки, плакаты, лес', focus: 'шью' }, { a: '#e8e2d6', b: '#a08352', edge: '#0a0a0a', name: 'Второй слой', fx: 'glitch', font: 'commissioner', shape: 0, tex: 'glitch', motif: 'pixels', move: 'sway', reach: ['spot', 'title', 'gel', 'bits'], sound_thing_id: THINGS.beat }, ['seam', 'hum', 'alive']],
+  ['anya', { name: 'Аня', can: 'сценарии', near: 'истории, где почти ничего не случилось' }, { a: '#ff4fb0', b: '#28c7ff', edge: '#ff4fb0', name: 'Бесконечная дверь', fx: 'trip', font: 'yeseva', shape: 34, tex: 'rainbow', motif: 'door', move: 'float', reach: ['spot', 'title', 'card', 'gel'] }, ['quiet']],
+  ['lev', { name: 'Лев', can: 'свет, камера, звук', near: 'пустые подъезды и четыре часа дня', takes_orders: true }, { a: '#f2c14e', b: '#235f5e', edge: '#235f5e', name: 'Подъезд', fx: 'lamp', font: 'handjet', shape: 3, tex: 'paint', motif: 'lamp', move: 'drift', reach: ['title', 'bits'] }, ['quiet', 'hum']],
+  ['ira', { name: 'Ира', can: 'иллюстрация, вышивка', near: 'грибы, нитки, игры' }, { a: '#3f7d2a', b: '#d8274a', edge: '#3f7d2a', name: 'Лес', fx: 'forest', font: 'pangolin', shape: 20, tex: 'moss', motif: 'leaf', move: 'breathe', reach: ['card', 'keys', 'bits'] }, ['play', 'seam']],
+  // У Сони одна вещь, а меняет она почти всё: сколько менять, решает автор, а не число вещей.
+  ['sonya', { name: 'Соня', can: 'лепить руками', near: 'кривые вещи, которые держать приятно' }, { a: '#c8693c', b: '#5d8f8a', edge: '#c8693c', name: 'Кривая чашка', fx: 'clay', font: 'pangolin', shape: 24, tex: 'gloss', motif: 'cup', move: 'sway', reach: ['back', 'title', 'card', 'gel', 'keys', 'bar', 'bits'] }, ['seam']],
   ['sasha', { name: 'Саша', can: 'сумки', status: 'applied' }, {}, ['seam']],
   ['fresh', { name: 'Новый', status: 'newcomer' }, {}, []],
 ];
@@ -48,6 +50,7 @@ const what: [K, T][] = [
   ['shroom', { by: 'ira', on: ['alive', 'play'], pic: ['things/shroom', 'raw'], size: [676, 735], t: { title: 'Гриб дышит', craft: 'рисунок', body: 'Дышит, если смотреть долго' } }],
   ['patch', { by: 'ira', on: ['play', 'seam'], pic: ['things/patch', 'raw'], size: [685, 672], t: { title: 'Нашивка', craft: 'вышивка', body: 'Вручается за недоделанное' } }],
   ['pad', { by: 'ira', on: ['play'], t: { title: 'Приём из книги', kind: 'idea', want: 'show', craft: 'приём', body: 'Том Сойер не просил красить забор. Он сделал вид, что это не каждому доверят.', how: 'Где у тебя обязанность, сделай привилегию', poster: 'pad' } }],
+  ['cup', { by: 'sonya', on: ['seam'], pic: ['things/cup', 'raw'], size: [576, 515], t: { title: 'Первая чашка', craft: 'керамика', body: 'Кривая. Зато моя', how: 'Круг быстрый, руки пока медленные' } }],
   ['bag', { by: 'sasha', on: ['seam'], pic: ['photos/jacket2', 'leaf'], t: { title: 'Сумка из пальто', state: 'entry', craft: 'шитьё', body: 'Ручка пока на булавке', how: 'Бабушкино пальто не застёгивалось, а ткань жалко. Карман остался на месте.' } }],
 ];
 const WAVE = [65, 57, 66, 60, 63, 63, 66, 75, 72, 73, 27, 70, 63, 76, 66, 69, 67, 67, 67, 67, 74, 40, 62, 65, 79, 69, 84, 69, 68, 90, 67, 62, 66, 68, 68, 59, 73, 69, 69, 67, 57, 65, 55, 16];

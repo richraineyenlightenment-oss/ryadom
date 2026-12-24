@@ -28,7 +28,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
     <View accessibilityRole="tablist" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: SIZE.tabs + ins.bottom, paddingBottom: ins.bottom, backgroundColor: t.bar, flexDirection: 'row', alignItems: 'center', boxShadow: 'inset 0 1px 0 #ffffff3d' }}>
       {tab('index')}{tab('near')}
       <View style={{ width: 78, alignItems: 'center' }}>
-        <Press label={tr.make} onPress={() => router.push('/make')} style={{ width: 66, height: 66, marginTop: -28, borderRadius: 33, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: t.gel, boxShadow: `inset 0 -2px 5px #ffffffb0, 0 8px 18px -6px ${alpha('#000000', 0.7)}` }}><LinearGradient colors={['#ffffffc8', '#ffffff14']} style={{ position: 'absolute', left: '9%', right: '9%', top: 2, height: '46%', borderRadius: 30 }} /><Icon name="plus" size={30} color={t.onGel} /></Press>
+        <Press label={tr.make} onPress={() => router.push('/make')} style={{ width: 66, height: 66, marginTop: -28, borderRadius: 33, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: t.plus, boxShadow: `inset 0 -2px 5px #ffffffb0, 0 8px 18px -6px ${alpha('#000000', 0.7)}` }}><LinearGradient colors={['#ffffffc8', '#ffffff14']} style={{ position: 'absolute', left: '9%', right: '9%', top: 2, height: '46%', borderRadius: 30 }} /><Icon name="plus" size={30} color={t.onPlus} /></Press>
       </View>
       {tab('talks')}{tab('me')}
     </View>

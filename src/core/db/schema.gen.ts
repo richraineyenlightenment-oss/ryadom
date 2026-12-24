@@ -301,6 +301,7 @@ export interface Tables {
     sound_thing_id: string | null;
     poster_path: string | null;
     updated_at: string;
+    reach: string[];
   };
 }
 
@@ -339,7 +340,7 @@ export interface Optional {
   topics: 'sort';
   wave_people: 'profile_id' | 'doing' | 'made' | 'photo' | 'came_at';
   waves: 'id' | 'circle_id' | 'starts_at';
-  worlds: 'a' | 'b' | 'edge' | 'name' | 'fx' | 'font' | 'tex' | 'shape' | 'motif' | 'move' | 'extra' | 'sound_thing_id' | 'poster_path' | 'updated_at';
+  worlds: 'a' | 'b' | 'edge' | 'name' | 'fx' | 'font' | 'tex' | 'shape' | 'motif' | 'move' | 'extra' | 'sound_thing_id' | 'poster_path' | 'updated_at' | 'reach';
 }
 
 export type Default = 'now' | 'uuid' | 'me' | { value: Json };
@@ -511,7 +512,7 @@ export const SCHEMA: { [T in keyof Tables]: { key: (keyof Tables[T] & string)[];
   },
   worlds: {
     key: ['id'],
-    columns: ['id', 'a', 'b', 'edge', 'name', 'fx', 'font', 'tex', 'shape', 'motif', 'move', 'extra', 'sound_thing_id', 'poster_path', 'updated_at'],
-    defaults: { a: { value: "#1f8dff" }, b: { value: "#c9ff1f" }, edge: { value: "#1f8dff" }, name: { value: "" }, fx: { value: "stamp" }, font: { value: "commissioner" }, tex: { value: "none" }, shape: { value: 26 }, motif: { value: "drop" }, move: { value: "float" }, extra: { value: {} }, updated_at: 'now' },
+    columns: ['id', 'a', 'b', 'edge', 'name', 'fx', 'font', 'tex', 'shape', 'motif', 'move', 'extra', 'sound_thing_id', 'poster_path', 'updated_at', 'reach'],
+    defaults: { a: { value: "#1f8dff" }, b: { value: "#c9ff1f" }, edge: { value: "#1f8dff" }, name: { value: "" }, fx: { value: "stamp" }, font: { value: "commissioner" }, tex: { value: "none" }, shape: { value: 26 }, motif: { value: "drop" }, move: { value: "float" }, extra: { value: {} }, updated_at: 'now', reach: { value: ["spot","title","gel","bits"] } },
   },
 };
