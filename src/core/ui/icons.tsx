@@ -12,7 +12,8 @@ const ICONS = {
 export type IconName = keyof typeof ICONS;
 export function Icon({ name, size = 24, color, fill }: { name: IconName; size?: number; color?: string; fill?: boolean }) {
   const t = useTheme(), c = color ?? t.ink, solid = fill || name === 'play' || name === 'stop' || name === 'skip' || name === 'prior';
-  return <Svg width={size} height={size} viewBox="0 0 24 24"><Path d={ICONS[name]} fill={solid ? c : 'none'} stroke={c} strokeWidth={name === 'more' ? 4 : 2.3} strokeLinecap="round" strokeLinejoin="round" /></Svg>;
+  // relative: иначе в браузере блик кнопки ложится поверх значка, и он бледнеет.
+  return <Svg width={size} height={size} viewBox="0 0 24 24" style={{ position: 'relative' }}><Path d={ICONS[name]} fill={solid ? c : 'none'} stroke={c} strokeWidth={name === 'more' ? 4 : 2.3} strokeLinecap="round" strokeLinejoin="round" /></Svg>;
 }
 
 /** Глянцевый человечек. Лица нет специально: узнают по цвету и по работам. */
