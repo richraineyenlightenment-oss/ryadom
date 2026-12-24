@@ -1,8 +1,8 @@
-// Единственное место с именем и адресами. Имя придумали Микита и Матвей 24.12.2026.
+// Единственное место с именем и адресами. Имя придумали Микита и Матвей. На входе слово после C меняется: список в features/worlds/letters.ts.
 export const APP = {
-  name: 'project Coherence',
+  name: 'project C',
   /** Коротко, для иконки и заголовков. */
-  short: 'Coherence',
+  short: 'project C',
   scheme: 'projectc',
   /** Адрес миров по ссылке. Пустой, пока нет домена. */
   site: process.env.EXPO_PUBLIC_SITE ?? '',

@@ -1,51 +1,53 @@
-// Название на входе. Собирается «project / Coherence», потом буквы после C разбегаются, и каждая становится чьей-то вещью. Из C вырастают новые.
+// Название на входе. C стоит, а слово после неё меняется: буквы разбегаются, каждая становится чьей-то вещью, и из C вырастает следующее слово.
 import { useFonts } from 'expo-font';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, Image, LinearGradient, Path, Pattern, Rect, Stop, Text as Letter } from 'react-native-svg';
 import { ASSETS } from '@/core/data/assets.gen';
-import { FACES, LOW, TOP, lay, wear, type Look } from './letters';
+import { FACES, TOP, WORDS, lay, wear, type Look } from './letters';
 
 export interface Seat { x: number; y: number }
 interface Run { dx: number; dy: number; bx: number; by: number; turn: number; late: number; time: number }
 interface Props { width: number; low: boolean; calm: boolean; /** Куда бежать, в точках от левого верхнего угла названия. */ seats: () => Promise<Seat[] | null>; /** Буква добежала: здесь проступает вещь. */ bloom: (at: { seat: number; delay: number }[]) => void }
-const RUNNERS = LOW.length - 1, INK = '#14171a', shuffle = <T,>(a: T[]) => a.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+const INK = '#14171a', shuffle = <T,>(a: T[]) => a.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+
+const dress = (n: number) => { const low = [...WORDS[n % WORDS.length]]; return { low, looks: low.map((c) => wear(c, false)) }; };
 
 export function Mark({ width, low, calm, seats, bloom }: Props) {
   // Пока вырезанные буквы не загрузились, слово уже стоит: телефон рисует их запасным шрифтом.
   useFonts({ sign_glitch: require('../../../assets/fonts/sign/glitch.ttf'), sign_wet: require('../../../assets/fonts/sign/wet.ttf'), sign_pixel: require('../../../assets/fonts/sign/pixel.ttf'), sign_gothic: require('../../../assets/fonts/sign/gothic.ttf'), sign_monoton: require('../../../assets/fonts/sign/monoton.ttf'), sign_shade: require('../../../assets/fonts/sign/shade.ttf'), sign_type: require('../../../assets/fonts/sign/type.ttf'), sign_serif: require('../../../assets/fonts/sign/serif.ttf') });
-  const [top, setTop] = useState(() => TOP.map((c) => wear(c, true))), [word, setWord] = useState(() => LOW.map((c) => wear(c, false))), [runs, setRuns] = useState<Run[] | null>(null), [born, setBorn] = useState(0), away = useRef(false), skip = useRef(() => {}), last = useRef({ seats, bloom, at: [] as Seat[] });
-  const small = low ? 50 : 60, high = low ? 62 : 76, big = low ? 92 : 112, up = useMemo(() => lay(TOP, top, width, small), [top, width, small]), down = useMemo(() => lay(LOW, word, width, 86), [word, width]);
-  useEffect(() => { last.current = { seats, bloom, at: down.at.map((x) => ({ x, y: high + big / 2 })) }; });
+  const [top, setTop] = useState(() => TOP.map((c) => wear(c, true))), [{ low: LOW, looks: word }, setWord] = useState(() => dress(0)), [runs, setRuns] = useState<Run[] | null>(null), [born, setBorn] = useState(0), away = useRef(false), skip = useRef(() => {}), last = useRef({ seats, bloom, at: [] as Seat[], n: 0 });
+  const small = low ? 50 : 60, high = low ? 62 : 76, big = low ? 92 : 112, up = useMemo(() => lay(TOP, top, width, small), [top, width, small]), down = useMemo(() => lay(LOW, word, width, 86), [LOW, word, width]);
+  useEffect(() => { last.current = { seats, bloom, at: down.at.map((x) => ({ x, y: high + big / 2 })), n: LOW.length }; });
 
   useEffect(() => {
     if (calm) return;
-    const id = setInterval(() => { for (let i = 0, n = Math.random() < 0.12 ? 5 : 1; i < n; i++) { const k = (Math.random() * (TOP.length + (away.current ? 1 : LOW.length))) | 0, j = k - TOP.length; if (j < 0) setTop((a) => a.map((l, q) => (q === k ? wear(TOP[k], true) : l))); else setWord((a) => a.map((l, q) => (q === j ? wear(LOW[j], false) : l))); } }, 380);
+    const id = setInterval(() => { for (let i = 0, n = Math.random() < 0.12 ? 5 : 1; i < n; i++) { const k = (Math.random() * (TOP.length + (away.current ? 1 : last.current.n))) | 0, j = k - TOP.length; if (j < 0) setTop((a) => a.map((l, q) => (q === k ? wear(TOP[k], true) : l))); else setWord((a) => ({ ...a, looks: a.looks.map((l, q) => (q === j ? wear(a.low[j], false) : l)) })); } }, 380);
     return () => clearInterval(id);
   }, [calm]);
   useEffect(() => {
-    let live = true; const hold = (ms: number) => new Promise<void>((ok) => { const id = setTimeout(ok, ms); skip.current = () => { clearTimeout(id); ok(); }; });
+    let live = true, turn = 0; const hold = (ms: number) => new Promise<void>((ok) => { const id = setTimeout(ok, ms); skip.current = () => { clearTimeout(id); ok(); }; });
     (async () => {
       if (calm) { await hold(300); const at = await last.current.seats(); if (live && at) last.current.bloom(at.map((_, seat) => ({ seat, delay: 0 }))); return; }
       await hold(2300);
       while (live) {
         const to = await last.current.seats(); if (!live) return; if (!to) { await hold(1200); continue; }
-        const order = shuffle(Array.from({ length: RUNNERS }, (_, i) => i)), aim = shuffle(to.map((_, i) => i));
+        const order = shuffle(Array.from({ length: last.current.n - 1 }, (_, i) => i)), aim = shuffle(to.map((_, i) => i));
         const go = order.map((late, i): Run => { const from = last.current.at[i + 1], s = to[aim[i]], dx = s.x - from.x, dy = s.y - from.y, long = Math.hypot(dx, dy) || 1, bend = Math.random() < 0.5 ? -46 : 46; return { dx, dy, bx: (-dy / long) * bend, by: (dx / long) * bend, turn: (Math.random() - 0.5) * 300, late: late * 95, time: 820 + Math.random() * 260 }; });
         away.current = true; setRuns(go); last.current.bloom(go.map((r, i) => ({ seat: aim[i], delay: r.late + r.time * 0.6 })));
         await hold(5300); if (!live) return;
-        setWord((a) => a.map((l, i) => (i ? wear(LOW[i], false) : l))); setRuns(null); setBorn((n) => n + 1); away.current = false; await hold(3500);
+        setWord((a) => { const next = dress(++turn); return { ...next, looks: [a.looks[0], ...next.looks.slice(1)] }; }); setRuns(null); setBorn((n) => n + 1); away.current = false; await hold(3500);
       }
     })();
     return () => { live = false; skip.current(); };
   }, [calm]);
 
   return (
-    <Pressable accessibilityRole="header" accessibilityLabel="project Coherence" onPress={() => skip.current()} style={{ width, height: high + big, alignSelf: 'center' }}>
+    <Pressable accessibilityRole="header" accessibilityLabel="project C" onPress={() => skip.current()} style={{ width, height: high + big, alignSelf: 'center' }}>
       <View pointerEvents="none" style={{ position: 'absolute', inset: 0 }}>
         {TOP.map((c, i) => <Stand key={i} x={up.at[i]} y={high / 2} calm={calm} look={top[i]}><Sign char={c} look={top[i]} size={up.size} /></Stand>)}
-        {LOW.map((c, i) => i ? <Runner key={i} i={i} x={down.at[i]} y={high + big / 2} from={down.at[0]} run={runs?.[i - 1] ?? null} born={born}><Pop look={word[i]} calm={calm}><Sign char={c} look={word[i]} size={down.size} /></Pop></Runner> : null)}
+        {LOW.map((c, i) => i ? <Runner key={`${born}-${i}`} i={i} x={down.at[i]} y={high + big / 2} from={down.at[0]} run={runs?.[i - 1] ?? null} born={born}><Pop look={word[i]} calm={calm}><Sign char={c} look={word[i]} size={down.size} /></Pop></Runner> : null)}
         <Lone x={down.at[0]} y={high + big / 2} mid={width / 2} alone={!!runs}><Pop look={word[0]} calm={calm}><Sign char="C" look={word[0]} size={down.size} /></Pop></Lone>
       </View>
     </Pressable>
@@ -63,7 +65,7 @@ function Pop({ look, calm, children }: { look: Look; calm: boolean; children: Re
 }
 /** Буква, которая убегает. Сначала приседает, потом летит по дуге и у самого места раскрывается вещью. Новая вырастает из C. */
 function Runner({ i, x, y, from, run, born, children }: { i: number; x: number; y: number; from: number; run: Run | null; born: number; children: ReactNode }) {
-  const far = useSharedValue(0), grow = useSharedValue(1);
+  const far = useSharedValue(0), grow = useSharedValue(born ? 0 : 1);
   useEffect(() => { if (run) far.value = withDelay(run.late, withTiming(1, { duration: run.time, easing: Easing.bezier(0.45, 0.05, 0.4, 1) })); }, [run, far]);
   useEffect(() => { if (!born) return; far.value = 0; grow.value = 0; grow.value = withDelay(120 + i * 60, withTiming(1, { duration: 560, easing: SOFT })); }, [born, i, far, grow]);
   const style = useAnimatedStyle(() => {

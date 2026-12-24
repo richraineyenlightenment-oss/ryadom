@@ -14,7 +14,7 @@ export async function allowed(): Promise<Allowed> { const n = load(); if (!n) re
 export async function askPush(): Promise<Allowed> {
   const n = load(); if (!n) return 'never';
   // Android спрашивает разрешение только после того, как создан канал.
-  if (Platform.OS === 'android') await n.setNotificationChannelAsync('default', { name: 'Coherence', importance: n.AndroidImportance.DEFAULT });
+  if (Platform.OS === 'android') await n.setNotificationChannelAsync('default', { name: 'project C', importance: n.AndroidImportance.DEFAULT });
   const p = await n.requestPermissionsAsync(); if (p.granted) await register(); return p.granted ? 'yes' : p.canAskAgain ? 'ask' : 'no';
 }
 /** Обновить адрес при запуске. Без разрешения ничего не делает и не спрашивает. */
