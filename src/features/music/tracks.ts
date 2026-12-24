@@ -9,7 +9,7 @@ import type { Thing, ThingFile } from '@/core/ui';
 import { LIMITS } from '@/core/config';
 import { decode } from './decode';
 import type { Measured } from './measure';
-import { play, swap, toggle, usePlayer, type Track } from './player';
+import { pauseMusic, play, seek, swap, toggle, usePlayer, type Track } from './player';
 
 export const audioOf = (list: ThingFile[]) => list.filter((f) => f.kind === 'audio').sort((a, b) => a.sort - b.sort);
 export const waveOf = (f: ThingFile) => { const w = (f.meta as { wave?: unknown } | null)?.wave; return Array.isArray(w) && w.length > 3 && w.every((v) => typeof v === 'number') ? (w as number[]) : null; };
@@ -37,6 +37,23 @@ export async function playThing(id: string, time = 0) {
   const rest = await db.list('things', { where: { author_id: thing.author_id, state: 'live', id: { neq: id } }, order: [['live_at', 'desc']] });
   const list = await tracksOf([thing, ...rest]); if (list[0]?.thingId !== id) throw new DbError('no_file');
   play(list, 0, time);
+}
+let unwatch: (() => void) | null = null;
+/** Включить кусок: с секунды t, а если есть to, то до неё. Человек перемотал или сменил трек: больше не вмешиваемся. */
+export async function playSpan(thing: Thing, file: ThingFile, t: number, to?: number) {
+  unwatch?.(); unwatch = null;
+  chooseVersion(thing, file, (await db.one('profiles', { id: thing.author_id }))?.name ?? '');
+  const s = usePlayer.getState(); if (s.playing && s.list[s.at]?.key === file.id) seek(t); else await playThing(thing.id, Math.max(0.01, t));
+  if (to === undefined) return;
+  // Сразу после перемотки проигрыватель ещё сообщает прежнюю секунду.
+  const calm = Date.now() + 700, off = usePlayer.subscribe((x) => {
+    const done = () => { off(); if (unwatch === off) unwatch = null; };
+    if (x.list[x.at]?.key !== file.id) return done();
+    if (Date.now() < calm || x.loading || !x.playing) return;
+    if (x.time < t - 1.5 || x.time > to + 1.5) return done();
+    if (x.time >= to) { done(); pauseMusic(); }
+  });
+  unwatch = off;
 }
 /** Играет ли сейчас эта вещь, песня или файл. */
 export function useIsOn(match: { thing?: string; key?: string }) {

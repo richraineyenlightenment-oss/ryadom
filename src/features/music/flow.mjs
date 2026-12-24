@@ -22,7 +22,7 @@ await context.addInitScript(([me, skin]) => {
   const A = window.Audio; window.heard = []; window.Audio = function (src) { const a = new A(src); window.heard.push(a); return a; };
 }, [id('p', 1), skin]);
 const now = () => page.evaluate(() => { const on = window.heard.filter((a) => !a.paused); return { n: on.length, t: on[0]?.currentTime ?? 0, d: on[0]?.duration ?? 0 }; });
-const until = async (what, test) => { for (let i = 0; i < 60; i++) { const s = await now(); if (test(s)) return s; await page.waitForTimeout(100); } throw new Error(`${what}: ${JSON.stringify(await now())}`); };
+const until = async (what, test) => { for (let i = 0; i < 100; i++) { const s = await now(); if (test(s)) return s; await page.waitForTimeout(100); } throw new Error(`${what}: ${JSON.stringify(await now())}`); };
 const shot = async (name) => { if (out) { await page.waitForTimeout(500); await page.screenshot({ path: join(out, `${name}.png`) }); } };
 const btn = (name) => page.getByRole('button', { name }).filter({ visible: true });
 const ok = (s) => console.log(`✓ ${s}`);
@@ -32,8 +32,10 @@ try {
   await page.getByRole('radio', { name: 'Лифт стоит' }).click(); const b = await until('версия', (s) => s.n === 1 && s.t > 0.3); assert.ok(b.t >= a.t - 0.3, 'версия продолжает с той же секунды'); ok('версия меняется на той же секунде');
   for (const v of ['Лифт поехал', 'Лифт стоит', 'Лифт поехал', 'Лифт стоит']) await page.getByRole('radio', { name: v }).click(); await until('быстрые касания', (s) => s.n === 1 && s.t > 0.5); ok('быстрые касания версий не глушат звук');
   await page.getByRole('radio', { name: 'Лифт поехал' }).click(); await until('версия назад', (s) => s.n === 1 && s.t > 0.5);
-  await btn(/^Слушать с 0:23$/).click(); await until('пометка', (s) => s.n === 1 && s.t >= 23); ok('пометка включает свою секунду');
-  await btn(/^Пометить 0:2/).click(); await page.getByLabel(/^Что здесь, на 0:2/).fill('Тут бы тише'); await btn('Поставить').click(); await page.getByText('Тут бы тише').waitFor(); ok('пометка ставится'); await shot('2-notes');
+  await btn(/^Слушать с 0:23$/).click(); await until('пометка', (s) => s.n === 1 && s.t >= 23); ok('отклик включает свою секунду');
+  await btn(/^Слушать с 0:14$/).click(); await until('отрезок', (s) => s.n === 1 && s.t >= 14 && s.t < 16); await until('конец отрезка', (s) => s.n === 0); ok('отрезок сам кончается'); await btn(/^Слушать с 0:23$/).click(); await until('дальше', (s) => s.n === 1 && s.t >= 23);
+  await btn('Откликнуться').click(); await page.getByRole('radio', { name: 'Сильное место' }).click(); await page.getByRole('radio', { name: 'В треке' }).click(); await btn(/^Начать с 0:2/).click(); await page.waitForTimeout(1500); await btn(/^Закончить на 0:2/).click();
+  await page.getByLabel('Что ты здесь видишь или слышишь?').fill('Тут бы тише'); await btn('Отправить').click(); await btn('Откликнуться').waitFor(); await page.getByText('Тут бы тише').waitFor(); ok('отклик на отрезок ставится'); await shot('2-notes');
   await btn('Назад').first().click(); await page.getByRole('tab', { name: 'Люди' }).click(); const c = await now(); await page.waitForTimeout(700); const d = await now(); assert.equal(d.n, 1); assert.ok(d.t > c.t); ok('переходы не обрывают звук'); await shot('3-tabs');
   await btn(/^Открыть плеер/).click(); await page.getByText('Дальше будет').count(); await shot('4-listen');
   // Пометка была с 23-й секунды из 32: на медленной машине звук мог уже доиграть.

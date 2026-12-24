@@ -19,7 +19,7 @@ export const useReasons = words<Record<ReportReason, string>>({
   ru: { stolen: 'Это чужая работа или не указан автор', abuse: 'Оскорбления, угрозы или травля', nude: 'Нагота или секс без пометки', intimate: 'Интимное фото без согласия', child: 'Опасность для ребёнка', violence: 'Насилие или призыв к нему', place: 'Может выдать военных или чьё-то место', spam: 'Спам или мошенничество', ai: 'Скрыто, что это сделал ИИ', harm: 'Человек может себе навредить', other: 'Другое' },
 });
 export const useKinds = words<Record<Kind, string>>({
-  uk: { thing: 'Річ', person: 'Людина', reply: 'Відповідь', message: 'Повідомлення', circle: 'Коло', meet: 'Зустріч', beside: 'Поруч' },
-  ru: { thing: 'Вещь', person: 'Человек', reply: 'Ответ', message: 'Сообщение', circle: 'Круг', meet: 'Встреча', beside: 'Рядом' },
+  uk: { thing: 'Річ', person: 'Людина', reply: 'Відгук', message: 'Повідомлення', circle: 'Коло', meet: 'Зустріч', beside: 'Поруч' },
+  ru: { thing: 'Вещь', person: 'Человек', reply: 'Отклик', message: 'Сообщение', circle: 'Круг', meet: 'Встреча', beside: 'Рядом' },
 });
 export const day = (iso: string, lang: string) => new Date(iso).toLocaleDateString(lang, { day: 'numeric', month: 'long' });

@@ -33,3 +33,7 @@ it('отказ не держит остальных, повтор руками',
   mode = 'ok'; await say(b, 'можно'); await b.flush(); await b.flush(); expect(sent.map((s) => s.body)).toEqual(['можно']);
   await b.retry(row.id); expect(sent).toHaveLength(2); expect(b.all()).toEqual([]);
 });
+it('шлёт только то, что ввёл человек: на helped у него нет права вставки', async () => {
+  const b = make(); expect(await b.send('replies', { thing_id: 't', body: 'Вот тут', tone: 'weak' })).toMatchObject({ helped: false }); await b.flush();
+  expect(sent).toEqual([{ id: 'id1', thing_id: 't', author_id: 'я', body: 'Вот тут', tone: 'weak' }]);
+});

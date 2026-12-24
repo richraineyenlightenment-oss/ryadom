@@ -16,6 +16,10 @@ export function localRpc<N extends RpcName>(name: N, run: LocalRpc<N>) { rpcs.se
 /** Замена триггера: что ещё происходит после вставки. */
 export function afterInsert<T extends Table>(table: T, run: (row: Row<T>, tools: LocalTools) => unknown) { hooks.set(table, [...(hooks.get(table) ?? []), run]); }
 
+const gates = new Map<string, ((row: any, tools: LocalTools) => unknown)[]>();
+/** Замена триггера before insert: бросает DbError, и строка не вставится. */
+export function beforeInsert<T extends Table>(table: T, run: (row: Row<T>, tools: LocalTools) => unknown) { gates.set(table, [...(gates.get(table) ?? []), run]); }
+
 export interface LocalLook { rows: <T extends Table>(table: T) => Row<T>[]; me: string | null }
 const hidden = new Map<string, ((row: any, look: LocalLook) => boolean)[]>();
 /** Замена политики доступа: такие строки list, one и watch не отдают. Сами данные остаются на месте. */
@@ -81,6 +85,7 @@ export function createLocalDb(opts: { seed: () => Data; me: () => string | null;
     async insert<T extends Table>(table: T, row: NewRow<T>) {
       await wait(); const next = full(table, row as Any);
       if (rows(table).some((r) => same(table, r, next))) throw new DbError('duplicate');
+      for (const run of gates.get(table) ?? []) await run({ ...next } as any, tools);
       rows(table).push(next); tell(table, 'insert', next);
       for (const run of hooks.get(table) ?? []) await run({ ...next } as any, tools);
       return { ...next } as Row<T>;
