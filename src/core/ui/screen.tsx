@@ -8,6 +8,7 @@ import { useFile } from '../data/files';
 import { useTheme } from '../design/theme';
 import { SIZE, SPACE } from '../design/tokens';
 import { words } from '../i18n';
+import { Slot } from '../slots';
 import { useDock } from './dock';
 import { useInsets } from './insets';
 import { Chip, Gel, Glass, IconButton } from './kit';
@@ -16,10 +17,10 @@ import { useToast } from './toast';
 
 const useT = words({ uk: { back: 'Назад', again: 'Спробувати ще', lost: 'Не вдалося завантажити' }, ru: { back: 'Назад', again: 'Попробовать ещё', lost: 'Не удалось загрузить' } });
 
-/** Плакат: готовая картинка в две краски. name — встроенный плакат, path — свой, напечатанный при публикации. */
-export function Poster({ name = 'calm', path }: { name?: string | null; path?: string | null }) {
-  const { id } = useTheme(), own = useFile('worlds', path), key = `posters/${id}-${name}` as AssetName;
-  return <Image source={own ?? ASSETS[key] ?? ASSETS[`posters/${id}-calm`]} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="top" transition={200} accessible={false} />;
+/** Плакат: готовая картинка в две краски. name — встроенный плакат, path — свой, напечатанный при публикации. back: поверх плаката проступает мир того, на кого смотришь. */
+export function Poster({ name = 'calm', path, back }: { name?: string | null; path?: string | null; back?: boolean }) {
+  const { id, loud } = useTheme(), own = useFile('worlds', path), key = `posters/${id}-${name}` as AssetName;
+  return <><Image source={own ?? ASSETS[key] ?? ASSETS[`posters/${id}-calm`]} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="top" transition={200} accessible={false} />{back && loud ? <Slot name="world.back" props={{}} /> : null}</>;
 }
 
 interface Props { title?: string; poster?: string | null; posterPath?: string | null; back?: boolean; right?: ReactNode; children?: ReactNode; /** false: экран сам управляет прокруткой. */ scroll?: boolean; footer?: ReactNode; /** Экран внутри вкладок: снизу место под панель. */ tab?: boolean }
@@ -34,7 +35,7 @@ export function Screen({ title, poster, posterPath, back, right, children, scrol
   const pad = { paddingTop: ins.top + 14, paddingHorizontal: SPACE.m };
   return (
     <View style={{ flex: 1, backgroundColor: t.back }}>
-      <Poster name={poster} path={posterPath} />
+      <Poster name={poster} path={posterPath} back />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
         {scroll ? <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[pad, { gap: SPACE.m, paddingBottom: footer ? 16 : bottom }]}>{head}{children}</ScrollView>
           : <View style={[pad, { flex: 1, gap: SPACE.m, paddingBottom: footer ? 0 : bottom }]}>{head}{children}</View>}

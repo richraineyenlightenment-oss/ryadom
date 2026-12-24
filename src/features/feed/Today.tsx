@@ -10,6 +10,7 @@ import { useTheme } from '@/core/design/theme';
 import { SIZE } from '@/core/design/tokens';
 import { words } from '@/core/i18n';
 import { Chip, Empty, Failed, Glass, IconButton, Loading, Poster, T, useInsets } from '@/core/ui';
+import { Leak, useLeak } from '@/features/worlds/fx/Leak';
 import { Deck, type Box, type Item } from './Deck';
 import { Tile } from './Tile';
 import { useToday } from './use';
@@ -51,6 +52,8 @@ export function Today() {
   const pinch = Gesture.Pinch().enabled(!deck).onEnd((e) => { if (e.scale > 1.14) runOnJS(under)(e.focalX, e.focalY); });
   const rows = Math.max(1, Math.ceil(items.length / 2)), column = Math.max(rows * 142, Math.min(rows * 230, size.h - ins.top - ins.bottom - SIZE.tabs - 100)) - (rows - 1) * 8;
 
+  const leak = useLeak(items.map((x) => x.thing.author_id), !deck);
+
   return (
     <View ref={root} collapsable={false} onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; setSize({ w, h }); }} style={{ flex: 1, backgroundColor: c.back }}>
       <Poster name="calm" />
@@ -61,7 +64,7 @@ export function Today() {
             <>
               <View style={{ flexDirection: 'row', gap: 8 }}>{[0, 1].map((n) => {
                 const own = items.map((x, i) => ({ ...x, i })).filter((x) => x.i % 2 === n), sum = own.reduce((s, _, k) => s + GROW[n][k % 4], 0);
-                return <View key={n} style={{ flex: 1, gap: 8 }}>{own.map((x, k) => <Animated.View key={x.thing.id} entering={c.calm ? undefined : FadeInDown.delay(x.i * 55).springify().damping(16)}><View ref={(v) => { tiles.current[x.i] = v; }} collapsable={false}><Tile thing={x.thing} height={Math.round((column * GROW[n][k % 4]) / sum)} onPress={() => void dive(x.i)} /></View></Animated.View>)}</View>;
+                return <View key={n} style={{ flex: 1, gap: 8 }}>{own.map((x, k) => <Animated.View key={x.thing.id} entering={c.calm ? undefined : FadeInDown.delay(x.i * 55).springify().damping(16)}><View ref={(v) => { tiles.current[x.i] = v; }} collapsable={false}><Tile thing={x.thing} height={Math.round((column * GROW[n][k % 4]) / sum)} onPress={() => void dive(x.i)} />{leak === x.i ? <Leak author={x.thing.author_id} n={x.i} /> : null}</View></Animated.View>)}</View>;
               })}</View>
               <Glass><T look="title">{t.end}</T><T look="soft">{t.endText}</T></Glass>
             </>

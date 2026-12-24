@@ -31,17 +31,17 @@ export const MOTIFS = {
 } as const;
 export type MotifName = keyof typeof MOTIFS;
 
-export interface World { a: string; b: string; edge: string; name: string; fx: Effect; font: Face; tex: Texture; shape: number; motif: MotifName; move: Move }
+export interface World { a: string; b: string; edge: string; name: string; fx: Effect; font: Face; tex: Texture; shape: number; motif: MotifName; move: Move; /** Чей мир. Пусто у примерки, пока вещь не отдана. */ by?: string }
 export const PLAIN: World = { a: '#c9ff1f', b: '#ffffff', edge: '#ffffff', name: '', fx: 'bare', font: 'sofia', tex: 'none', shape: 26, motif: 'drop', move: 'float' };
 
 /** Строка из базы может быть новее или старее приложения: незнакомое заменяем обычным. */
-export function toWorld(row: { a: string; b: string; edge: string; name: string; fx: string; font: string; tex: string; shape: number; motif: string; move: string } | null | undefined): World {
+export function toWorld(row: { id?: string; a: string; b: string; edge: string; name: string; fx: string; font: string; tex: string; shape: number; motif: string; move: string } | null | undefined): World {
   if (!row) return PLAIN;
   const pick = <T extends string>(v: string, list: readonly T[], or: T) => (list.includes(v as T) ? (v as T) : or);
   const color = (v: string, or: string) => (/^#[0-9a-f]{6}$/i.test(v) ? v : or);
   return {
     a: color(row.a, PLAIN.a), b: color(row.b, PLAIN.b), edge: color(row.edge, PLAIN.edge), name: row.name, fx: pick(row.fx, EFFECTS, 'stamp'), font: pick(row.font, Object.keys(FACES) as Face[], 'sofia'), tex: pick(row.tex, TEXTURES, 'none'),
-    shape: Math.min(40, Math.max(0, Number(row.shape) || 0)), motif: pick(row.motif, Object.keys(MOTIFS) as MotifName[], 'drop'), move: pick(row.move, MOVES, 'float'),
+    shape: Math.min(40, Math.max(0, Number(row.shape) || 0)), motif: pick(row.motif, Object.keys(MOTIFS) as MotifName[], 'drop'), move: pick(row.move, MOVES, 'float'), ...(row.id ? { by: row.id } : {}),
   };
 }
 

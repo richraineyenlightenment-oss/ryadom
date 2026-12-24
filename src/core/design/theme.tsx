@@ -1,5 +1,6 @@
 // Как сейчас выглядит экран: вид (skin) + взятые следы + мир того, на кого смотришь.
 // Кто заражает и как красиво это течёт, решает направление «Миры». Здесь только расчёт и доступ.
+import { useIsFocused } from 'expo-router';
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { useReducedMotion } from 'react-native-reanimated';
 import { create } from 'zustand';
@@ -9,22 +10,25 @@ import { FACES, PLAIN, inkOn, mix, type Texture, type World } from './worlds';
 
 /** 0 сетка, 0.5 лента, 1 мир автора. */
 export type Level = 0 | 0.5 | 1;
+/** Насколько громко чужой мир звучит у меня в ленте. Решает смотрящий, один раз для всех авторов. В открытом мире громкость всегда полная. */
+export type Loud = 'off' | 'quiet' | 'full';
+const WILL: Record<Loud, number> = { off: 0, quiet: 0.35, full: 1 };
 export type Marks = Partial<Record<'color' | 'font' | 'tex' | 'shape', World>>;
-interface Mood { skin: SkinId; immune: boolean; /** Меньше движения: выбор человека, вдобавок к настройке телефона. */ calm: boolean; /** Показывать подсказки. */ tips: boolean; marks: Marks; world: World | null; level: Level; setSkin(s: SkinId): void; setImmune(v: boolean): void; setCalm(v: boolean): void; setTips(v: boolean): void; setMarks(m: Marks): void; infect(w: World | null, level: Level): void }
+interface Mood { skin: SkinId; loud: Loud; /** То же, что loud: 'off'. */ immune: boolean; /** Меньше движения: выбор человека, вдобавок к настройке телефона. */ calm: boolean; /** Показывать подсказки. */ tips: boolean; marks: Marks; world: World | null; level: Level; setSkin(s: SkinId): void; setLoud(v: Loud): void; setImmune(v: boolean): void; setCalm(v: boolean): void; setTips(v: boolean): void; setMarks(m: Marks): void; infect(w: World | null, level: Level): void }
 
 export const useMood = create<Mood>()(keep('mood', (set) => ({
-  skin: 'print', immune: false, calm: false, tips: true, marks: {}, world: null, level: 0,
-  setSkin: (skin) => set({ skin }), setImmune: (immune) => set({ immune }), setCalm: (calm) => set({ calm }), setTips: (tips) => set({ tips }), setMarks: (marks) => set({ marks }),
+  skin: 'print', loud: 'full', immune: false, calm: false, tips: true, marks: {}, world: null, level: 0,
+  setSkin: (skin) => set({ skin }), setLoud: (loud) => set({ loud, immune: loud === 'off' }), setImmune: (immune) => set({ immune, loud: immune ? 'off' : 'full' }), setCalm: (calm) => set({ calm }), setTips: (tips) => set({ tips }), setMarks: (marks) => set({ marks }),
   infect: (world, level) => set({ world: level ? world : null, level: world ? level : 0 }),
-}), (s) => ({ skin: s.skin, immune: s.immune, calm: s.calm, tips: s.tips, marks: s.marks })));
+}), (s) => ({ skin: s.skin, loud: s.loud, immune: s.immune, calm: s.calm, tips: s.tips, marks: s.marks })));
 
-export interface Theme extends Skin { gel: string; onGel: string; wa: string; wb: string; tex: Texture; face: { family: string; size: number }; level: Level; calm: boolean }
+export interface Theme extends Skin { gel: string; onGel: string; wa: string; wb: string; tex: Texture; face: { family: string; size: number }; level: Level; calm: boolean; /** Громкость чужого мира от 0 до 1: расстояние и желание смотрящего. Ни число вещей, ни известность автора сюда не входят. */ loud: number }
 
-export function paint(skin: Skin, marks: Marks, world: World | null, level: Level, calm = false): Theme {
-  const w = level ? world : null, own = marks.color, gel = w?.a ?? own?.a ?? PLAIN.a, t = level * (skin.dark ? 0.26 : 0.3);
+export function paint(skin: Skin, marks: Marks, world: World | null, level: Level, calm = false, will = 1): Theme {
+  const loud = !world ? 0 : level === 1 ? 1 : level * 1.7 * will, w = loud ? world : null, own = marks.color, gel = w?.a ?? own?.a ?? PLAIN.a, t = level * (level === 1 ? 1 : will) * (skin.dark ? 0.26 : 0.3);
   const face = FACES[(w ?? marks.font ?? PLAIN).font];
   return {
-    ...skin, calm, level, gel, onGel: inkOn(gel), wa: w?.a ?? gel, wb: w?.b ?? own?.b ?? PLAIN.b, tex: (w ?? marks.tex)?.tex ?? 'none', face: { family: face.family, size: face.size },
+    ...skin, calm, level: w ? level : 0, loud, gel, onGel: inkOn(gel), wa: w?.a ?? gel, wb: w?.b ?? own?.b ?? PLAIN.b, tex: (w ?? marks.tex)?.tex ?? 'none', face: { family: face.family, size: face.size },
     panel: w ? (skin.panel.map((c) => mix(c, w.a, t) + c.slice(7)) as Theme['panel']) : skin.panel,
     bar: w ? mix(skin.bar, w.a, 0.34 * Math.min(1, level * 1.4)) : own ? mix(skin.bar, gel, 0.16) : skin.bar,
     radius: level === 1 && w ? w.shape : (marks.shape?.shape ?? skin.radius),
@@ -33,18 +37,19 @@ export function paint(skin: Skin, marks: Marks, world: World | null, level: Leve
 
 const Ctx = createContext<Theme>(paint(SKINS.print, {}, null, 0));
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const { skin, immune, marks, world, level, calm: still } = useMood(), calm = !!useReducedMotion() || still;
-  // Иммунитет бережёт ленту. Открытый целиком чужой мир остаётся чужим: туда человек пришёл сам.
-  const shown: Level = (immune || calm) && level < 1 ? 0 : level;
-  const theme = useMemo(() => paint(SKINS[skin], marks, world, shown, calm), [skin, marks, world, shown, calm]);
+  const { skin, loud, immune, marks, world, level, calm: still } = useMood(), calm = !!useReducedMotion() || still, will = immune ? 0 : WILL[loud];
+  // Громкость бережёт ленту. Открытый целиком чужой мир остаётся чужим: туда человек пришёл сам. Без движения мир тоже виден, просто стоит.
+  const theme = useMemo(() => paint(SKINS[skin], marks, world, level, calm, will), [skin, marks, world, level, calm, will]);
   return <Ctx.Provider value={theme}>{children}</Ctx.Provider>;
 }
 export const useTheme = () => useContext(Ctx);
 
 /** Экран, который заражает: пока он на виду, приложение берёт этот мир. */
 export function useInfect(world: World | null | undefined, level: Level, active = true) {
-  const infect = useMood((s) => s.infect);
-  useEffect(() => { if (!active || !world) return; infect(world, level); return () => infect(null, 0); }, [world, level, active, infect]);
+  const infect = useMood((s) => s.infect), on = useIsFocused() && active && !!world, lost = useMood((s) => on && (s.world !== world || s.level !== level));
+  // Экран под другим экраном остаётся в памяти, поэтому мир снимается с потерей фокуса и надевается снова при возврате.
+  useEffect(() => { if (lost && world) infect(world, level); }, [lost, world, level, infect]);
+  useEffect(() => { if (on) return () => { if (useMood.getState().world === world) infect(null, 0); }; }, [on, world, infect]);
 }
 /** Кусок интерфейса в чужом мире, не меняя остального экрана: приглашение, карточка, превью. */
 export function InWorld({ world, level = 1, children }: { world: World; level?: Level; children: ReactNode }) {

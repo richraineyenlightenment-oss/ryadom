@@ -1,0 +1,62 @@
+// Из чего сложены миры: контуры, рассчитанные один раз. Одно зерно всегда даёт один рисунок.
+import { rng } from '../suits';
+
+export type Rand = () => number;
+export const seedOf = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7);
+export const rand = (s: string | number) => rng(typeof s === 'number' ? s : seedOf(s));
+const f = (v: number) => Math.round(v * 10) / 10;
+
+/** Рваный край. inset — на сколько отступить внутрь: снаружи бумага, внутри кусок вещи. */
+export function torn(w: number, h: number, r: Rand, inset = 0, jag = 6) {
+  const p: [number, number][] = [], n = 8, m = inset, W = w - 2 * m, H = h - 2 * m, j = () => m + r() * jag;
+  for (let i = 0; i < n; i++) p.push([m + (W * i) / n, j()]); for (let i = 0; i < n; i++) p.push([w - j(), m + (H * i) / n]);
+  for (let i = 0; i < n; i++) p.push([w - m - (W * i) / n, h - j()]); for (let i = 0; i < n; i++) p.push([j(), h - m - (H * i) / n]);
+  return `M${p.map(([x, y]) => `${f(x)} ${f(y)}`).join('L')}z`;
+}
+/** Чем вырезан кусок вещи: у каждого мира свои ножницы. */
+export function cutOf(fx: string, s: number, i: number, r: Rand): string {
+  const pt = (list: number[][]) => `M${list.map(([x, y]) => `${f(x * s)} ${f(y * s)}`).join('L')}z`, circle = (rx: number, ry: number) => `M${f(s / 2 - rx)} ${s / 2}a${rx} ${ry} 0 1 0 ${rx * 2} 0a${rx} ${ry} 0 1 0 ${-rx * 2} 0z`;
+  if (fx === 'glitch') return pt(i % 2 ? [[0, 0.12], [0.3, 0.12], [0.3, 0], [1, 0], [1, 0.7], [0.74, 0.7], [0.74, 1], [0, 1]] : [[0, 0], [1, 0], [1, 0.22], [0.88, 0.22], [0.88, 0.4], [1, 0.4], [1, 1], [0.12, 1], [0.12, 0.82], [0, 0.82]]);
+  if (fx === 'trip') return i % 2 ? pt([[0.5, 0], [1, 0.5], [0.5, 1], [0, 0.5]]) : circle(s * 0.49, s * 0.49);
+  if (fx === 'forest') return i % 2 ? `M${f(s * 0.94)} ${f(s * 0.92)}C${s} ${f(s * 0.34)} ${f(s * 0.64)} 0 ${f(s * 0.05)} ${f(s * 0.07)}C0 ${f(s * 0.62)} ${f(s * 0.32)} ${s} ${f(s * 0.94)} ${f(s * 0.92)}z` : `M${f(s * 0.05)} ${f(s * 0.9)}C0 ${f(s * 0.3)} ${f(s * 0.34)} ${f(s * 0.03)} ${f(s * 0.94)} ${f(s * 0.05)}C${s} ${f(s * 0.66)} ${f(s * 0.68)} ${s} ${f(s * 0.05)} ${f(s * 0.9)}z`;
+  if (fx === 'clay') return i % 2 ? circle(s * 0.43, s * 0.49) : circle(s * 0.49, s * 0.44);
+  if (fx === 'wheel' || fx === 'print' || fx === 'stamp') return circle(s * 0.49, s * 0.49);
+  if (fx === 'cut') return torn(s, s, r, 0, 5);
+  return pt([[0.02, 0.04], [1, 0], [0.98, 0.97], [0, 1]]);
+}
+
+/** Строки сбоя: будто картинка недогрузилась. */
+export function rows(w: number, h: number, r: Rand) {
+  let bright = '', dim = '';
+  for (let y = 0; y < h; y += 2) { if (r() < 0.24) dim += `M${f(r() * w * 0.1)} ${y}h${f(w * (0.08 + r() * (r() < 0.3 ? 0.8 : 0.2)))}v1.6H0z`; for (let i = 0; i < w * 0.05; i++) { const x = r() ** 0.8 * w, l = 1 + r() * 5; bright += `M${f(x)} ${y}h${f(l)}v1.400h${f(-l)}z`; } }
+  return { bright, dim };
+}
+/** Дуги из точек, как помехи на старом мониторе. */
+export function arcs(w: number, h: number, r: Rand) {
+  const out = ['', '', ''], cx = w * 1.05, cy = h * 1.5;
+  for (let y = 1; y < h; y += 3) for (let x = 1; x < w; x += 3) { const d = Math.hypot(x - cx, (y - cy) * 1.15), band = Math.sin(d * 0.28) + Math.sin(d * 0.06); if (r() < 0.05 + (band > 0.6 ? 0.42 * (x / w) : 0)) out[r() < 0.62 ? 0 : r() < 0.7 ? 1 : 2] += `M${x} ${y}h${r() < 0.2 ? 5 : 2}v2h-2z`; }
+  return out;
+}
+
+const GREENS = ['#2f6b1f', '#4b8a2a', '#6ea43a', '#8fae3c', '#c9a227', '#b8552a'];
+export interface Leaf { x: number; y: number; turn: number; size: number; color: string }
+export const LEAF = 'M1 17C10 2 30-3 49 10 38 28 16 34 1 17z', VEINS = 'M1 17C16 12 32 10 47 10M14 14l5-7M23 12l6-7M15 15l7 8M25 13l8 8';
+export const leafColor = (r: Rand) => GREENS[(r() ** 1.4 * 6) | 0];
+/** Ветка с листьями, поле w × w·0.4. */
+export function twig(w: number, n: number, r: Rand) {
+  const h = w * 0.4, y = (t: number) => h * (0.72 - 0.42 * t + Math.sin(t * 7) * 0.05); let wood = `M0 ${f(y(0))}`; for (let t = 0.1; t <= 1.001; t += 0.1) wood += `L${f(t * w)} ${f(y(t))}`;
+  const leaves: Leaf[] = Array.from({ length: n }, (_, i) => { const t = 0.12 + (0.86 * i) / Math.max(1, n - 1), up = i % 2 ? 1 : -1; return { x: f(t * w), y: f(y(t)), turn: Math.round(up * (28 + r() * 46) - 10), size: f(w * (0.1 + r() * 0.07)), color: leafColor(r) }; });
+  return { wood, leaves, h };
+}
+/** Глазурь стекает с края неровной кромкой. */
+export function glaze(w: number, long: number, r: Rand) { let d = 'M0 0', x = 0; while (x < w) { const s = Math.min(w - x, 16 + r() * 26); d += `V${f(10 + r() * long)}q${f(s / 2)} ${f(8 + r() * 9)} ${f(s)} 0`; x += s; } return `${d}V0z`; }
+/** Клин круга от центра. */
+export function wedge(R: number, n: number) { const a = Math.PI / n + 0.012; return `M0 0L${f(R)} ${f(-Math.tan(a) * R)}V${f(Math.tan(a) * R)}z`; }
+/** Лепестки по кругу: из них складывается узор без картинки. */
+export function petals(R: number, n: number, k: number) { let d = ''; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, b = Math.PI / n, at = (q: number, m: number) => `${f(Math.cos(a + q) * R * m)} ${f(Math.sin(a + q) * R * m)}`; d += `M0 0Q${at(-b * 1.1, k)} ${at(0, 1)}Q${at(b * 1.1, k)} 0 0z`; } return d; }
+/** Печатные точки из маленькой картинки: крупнее там, где вещь дальше от бумаги. */
+export function halftone({ width, height, data }: { width: number; height: number; data: Uint8Array }, step: number, night: boolean) {
+  const v = Array.from({ length: width * height }, (_, i) => (data[i * 4 + 3] < 128 ? 255 : data[i * 4] * 0.3 + data[i * 4 + 1] * 0.59 + data[i * 4 + 2] * 0.11)), lo = Math.min(...v), hi = Math.max(...v, lo + 1); let d = '';
+  v.forEach((q, i) => { const t = (q - lo) / (hi - lo), s = (night ? t : 1 - t) * step * 0.62; if (s < 0.6) return; const y = (i / width) | 0, x = i % width; d += `M${f((x + (y % 2) * 0.5) * step - s)} ${f(y * step)}a${f(s)} ${f(s)} 0 1 0 ${f(2 * s)} 0a${f(s)} ${f(s)} 0 1 0 ${f(-2 * s)} 0z`; });
+  return d;
+}

@@ -20,8 +20,12 @@ export interface Slots {
   /** Верх раздела «Рядом» и «Разговоры». */
   'circles.top': Record<string, never>;
   'talks.top': Record<string, never>;
+  /** Чужой мир за содержимым экрана. Рисуют «Миры». */
+  'world.back': Record<string, never>;
   /** Поверх всего приложения: мини-плеер. */
   'app.overlay': Record<string, never>;
+  /** Полоса под экранами: они становятся ниже, и ничего не закрыто. */
+  'app.under': Record<string, never>;
 }
 type Entry<K extends keyof Slots> = { id: string; order: number; Component: ComponentType<Slots[K]>; when?: (p: Slots[K]) => boolean };
 const all = new Map<string, Entry<any>[]>();

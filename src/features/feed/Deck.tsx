@@ -86,7 +86,7 @@ function Post({ item: { thing, pick }, index, y, size, active }: { item: Item; i
   const body = { thing, files, large: false };
   return (
     <View style={{ height: size.h, width: size.w, overflow: 'hidden', paddingTop: ins.top + 70, paddingBottom: SIZE.tabs + ins.bottom + 10, paddingHorizontal: 12, gap: 10 }}>
-      <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: size.h }, far]}><Poster name={thing.poster} /></Animated.View>
+      <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: size.h }, far]}><Poster name={thing.poster} back={active} /></Animated.View>
       <View onLayout={(e) => setRoom(e.nativeEvent.layout.height)} style={{ flex: 1, minHeight: 0 }}>
         <Animated.View style={[{ flex: 1, alignItems: 'center', justifyContent: 'center' }, near]}><Veil thing={thing}>{slotFilled('thing.body', body) ? <Slot name="thing.body" props={body} only /> : <Press label={thing.title} onPress={() => router.push(`/thing/${thing.id}`)}><ThingArt thing={thing} files={files} width={size.w * 0.8} max={Math.max(90, room * 0.96)} /></Press>}</Veil></Animated.View>
       </View>

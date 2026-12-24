@@ -5,11 +5,12 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { DataProvider } from '@/core/data/query';
 import { useSession } from '@/core/data/who';
 import { ThemeProvider, useTheme } from '@/core/design/theme';
 import { Slot } from '@/core/slots';
-import { Toast } from '@/core/ui';
+import { Toast, useDock, useInsets } from '@/core/ui';
 import '@/features/all';
 
 export { ErrorBoundary } from '@/core/ui/crash';
@@ -28,7 +29,7 @@ export default function Root() {
 }
 
 function Shell() {
-  const { ready, id } = useSession(), t = useTheme();
+  const { ready, id } = useSession(), t = useTheme(), ins = useInsets(), under = useDock((s) => s.under);
   useEffect(() => { if (ready) SplashScreen.hideAsync(); }, [ready]);
   if (!ready) return null;
   const calm = t.calm || Platform.OS === 'web';
@@ -36,23 +37,28 @@ function Shell() {
     <View style={{ flex: 1, backgroundColor: t.back, alignItems: 'center' }}>
       <StatusBar style={t.dark ? 'light' : 'dark'} />
       <View style={{ flex: 1, width: '100%', maxWidth: 500, overflow: 'hidden' }}>
-        <Stack screenOptions={{ headerShown: false, animation: calm ? 'none' : 'default', contentStyle: { backgroundColor: t.back } }}>
-          {/* Без аккаунта можно смотреть вещи, миры и правила. Остальное после входа. */}
-          <Stack.Protected guard={!!id} redirectTo="/enter">
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="make" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="talk/[id]" /><Stack.Screen name="circle/[id]" /><Stack.Screen name="settings/index" /><Stack.Screen name="settings/world" /><Stack.Screen name="review" /><Stack.Screen name="day" /><Stack.Screen name="kin/[topic]" />
-            <Stack.Screen name="report" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="block" options={{ presentation: 'modal' }} /><Stack.Screen name="news" /><Stack.Screen name="settings/notify" /><Stack.Screen name="settings/privacy" /><Stack.Screen name="settings/blocked" /><Stack.Screen name="settings/take" /><Stack.Screen name="settings/leave" /><Stack.Screen name="wait" />
-          </Stack.Protected>
-          <Stack.Protected guard={!id} redirectTo="/"><Stack.Screen name="enter" /></Stack.Protected>
-          {/* Вещь на вход приносят до аккаунта и после него, поэтому экран открыт всегда. */}
-          <Stack.Screen name="bring" /><Stack.Screen name="look" />
-          <Stack.Screen name="invite/[code]" /><Stack.Screen name="thing/[id]" /><Stack.Screen name="world/[handle]" /><Stack.Screen name="page/[id]" />
-          <Stack.Screen name="rules" /><Stack.Screen name="privacy" /><Stack.Screen name="terms" /><Stack.Screen name="child-safety" /><Stack.Screen name="delete" />
-        </Stack>
-        <Slot name="app.overlay" props={{}} />
-        <Toast />
+        <SafeAreaInsetsContext.Provider value={under ? { ...ins, bottom: 0 } : ins}>
+          <View style={{ flex: 1, overflow: 'hidden' }}>
+            <Stack screenOptions={{ headerShown: false, animation: calm ? 'none' : 'default', contentStyle: { backgroundColor: t.back } }}>
+              {/* Без аккаунта можно смотреть вещи, миры и правила. Остальное после входа. */}
+              <Stack.Protected guard={!!id} redirectTo="/enter">
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="make" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="talk/[id]" /><Stack.Screen name="circle/[id]" /><Stack.Screen name="settings/index" /><Stack.Screen name="settings/world" /><Stack.Screen name="review" /><Stack.Screen name="day" /><Stack.Screen name="kin/[topic]" />
+                <Stack.Screen name="report" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="block" options={{ presentation: 'modal' }} /><Stack.Screen name="news" /><Stack.Screen name="settings/notify" /><Stack.Screen name="settings/privacy" /><Stack.Screen name="settings/blocked" /><Stack.Screen name="settings/take" /><Stack.Screen name="settings/leave" /><Stack.Screen name="wait" />
+              </Stack.Protected>
+              <Stack.Protected guard={!id} redirectTo="/"><Stack.Screen name="enter" /></Stack.Protected>
+              {/* Вещь на вход приносят до аккаунта и после него, поэтому экран открыт всегда. */}
+              <Stack.Screen name="bring" /><Stack.Screen name="look" />
+              <Stack.Screen name="invite/[code]" /><Stack.Screen name="thing/[id]" /><Stack.Screen name="world/[handle]" /><Stack.Screen name="page/[id]" />
+              <Stack.Screen name="rules" /><Stack.Screen name="privacy" /><Stack.Screen name="terms" /><Stack.Screen name="child-safety" /><Stack.Screen name="delete" />
+            </Stack>
+            <Slot name="app.overlay" props={{}} />
+            <Toast />
+          </View>
+        </SafeAreaInsetsContext.Provider>
+        <Slot name="app.under" props={{}} />
       </View>
     </View>
   );

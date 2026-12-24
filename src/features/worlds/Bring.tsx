@@ -6,21 +6,23 @@ import { Redirect, router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import { localGet } from '@/core/data/blobs';
 import { useAct, useProfile, useRow, useRows } from '@/core/data/query';
 import { useMe } from '@/core/data/who';
 import type { Row } from '@/core/db/types';
-import { InWorld, useInfect, useTheme } from '@/core/design/theme';
+import { useInfect, useTheme } from '@/core/design/theme';
 import { SHADOW } from '@/core/design/tokens';
-import { FACES, inkOn, type World } from '@/core/design/worlds';
 import { words } from '@/core/i18n';
-import { Choice, Clear, Field, Gel, Glass, Icon, IconButton, Loading, Motif, Press, Screen, T, ThingArt, say, useWidth, type IconName } from '@/core/ui';
+import { Choice, Clear, Field, Gel, Glass, Icon, IconButton, Loading, Press, Screen, T, ThingArt, say, useWidth, type IconName } from '@/core/ui';
 import { pickPhotos, type Photo } from '@/features/feed/photo';
 import { useTopics } from '@/features/feed/use';
 import { pickSound } from '@/features/music';
 import { Consent, LabelPicker, useConsent } from '@/features/safety';
 import { clearDraft, holdDrawing, holdPhoto, holdSound, lackOf, look, reopen, send, useDraft, useKept, type Draft, type Kind, type Step } from './draft';
+import { useTrial } from './fx/scenes';
 import { Mail } from './Mail';
 import { Sketch, type SketchRef } from './Sketch';
+import { Suit } from './Suit';
 import { suits } from './suits';
 
 export const useBringWords = words({
@@ -55,7 +57,7 @@ export function Bring() {
   // Вещь вернулась с вопросом: открываем рассказ о ней, а не пустой экран.
   const back = my?.status === 'newcomer' && !!asked && !!old && !d.kind && !d.thing;
   useEffect(() => { if (back && old && my) void reopen(old, my.name, (x) => (x.startsWith(t.aiPrefix) ? x.slice(t.aiPrefix.length) : x && x !== t.noAi ? x : null)); }, [back, old, my, t]);
-  useInfect(d.suit && (d.step === 'suit' || d.step === 'send') ? d.suit : null, 1);
+  useTry(d); useInfect(d.suit && (d.step === 'suit' || d.step === 'send') ? d.suit : null, 1);
   if (me && (!my || things.isPending)) return <Screen back><Loading /></Screen>;
   if (my?.status === 'applied') return <Redirect href="/wait" />;
   if (my?.status === 'member' && !d.kind) return <Redirect href="/make" />;
@@ -65,6 +67,15 @@ export function Bring() {
   const leave = () => { if (d.kind) say(t.kept); if (router.canGoBack()) router.back(); else router.replace(me ? '/' : '/enter'); };
   return <Body key={d.step} {...p} top={<Top n={n} onPrev={p.prev} onClose={leave} />} />;
 }
+/** Пока вещь не отдана, сцены её мира берутся прямо из черновика. */
+function useTry(d: Draft) {
+  const on = !d.same && !!d.suit && (d.step === 'suit' || d.step === 'send'), names = d.photos.map((p) => p.name).join(), word = d.kind === 'words' ? d.words : d.title;
+  useEffect(() => {
+    if (!on) return; let live = true;
+    void Promise.all(names.split(',').filter(Boolean).map((n) => localGet(n).then((uri) => ({ key: n, uri }), () => null))).then((l) => { const list = l.filter((x) => x !== null); if (live) useTrial.setState({ list: list.length ? list : [{ key: 'word', word: word.split(/\s+/).slice(0, 3).join(' ') }] }); });
+    return () => { live = false; useTrial.setState({ list: null }); };
+  }, [on, names, word]);
+}
 interface StepProps { d: Draft; set(p: Partial<Draft>): void; first: boolean; old: Row<'things'> | null; asked: Row<'notices'> | null; my: Row<'profiles'> | null; go(step: Step): void; prev(): void }
 type Inner = StepProps & { top: React.ReactNode };
 
@@ -73,7 +84,7 @@ function Top({ n, onPrev, onClose }: { n: number; onPrev: () => void; onClose: (
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <IconButton name="back" label={t.prev} onPress={onPrev} />
-      <View accessible accessibilityRole="progressbar" accessibilityLabel={t.step(n + 1, STEPS.length)} style={{ flex: 1, flexDirection: 'row', gap: 5 }}>{STEPS.map((s, i) => <View key={s} style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: i <= n ? c.gel : '#ffffff8c', boxShadow: '0 1px 2px #00000055, inset 0 1px 1px #ffffff90' }} />)}</View>
+      <View accessible accessibilityRole="progressbar" accessibilityLabel={t.step(n + 1, STEPS.length)} style={{ flex: 1, flexDirection: 'row', gap: 5, padding: 7, borderRadius: 14, backgroundColor: c.bar }}>{STEPS.map((s, i) => <View key={s} style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: i <= n ? c.gel : '#ffffff40', boxShadow: i <= n ? 'inset 0 1px 1px #ffffff90' : undefined }} />)}</View>
       <IconButton name="close" label={t.close} onPress={onClose} />
     </View>
   );
@@ -196,21 +207,6 @@ function SuitStep({ d, set, old, go, top }: Inner) {
     </Frame>
   );
 }
-function Suit({ world: w, name, on, onPress, children }: { world: World; name: string; on: boolean; onPress: () => void; children: React.ReactNode }) {
-  const f = FACES[w.font];
-  return (
-    <InWorld world={w}>
-      <Press accessibilityRole="radio" aria-checked={on} label={name} onPress={onPress} style={{ width: 232, height: 330, borderRadius: Math.max(2, w.shape), overflow: 'hidden', backgroundColor: w.b, borderWidth: on ? 6 : 2, borderColor: on ? '#ffffff' : w.edge, boxShadow: SHADOW.thing, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ position: 'absolute', width: 420, height: 150, backgroundColor: w.a, transform: [{ rotate: '-24deg' }] }} />
-        {([[-18, 14, 92, -20], [158, -14, 104, 24], [170, 196, 84, 10], [-30, 222, 110, 40]] as const).map(([left, top, size, turn], i) => <View key={i} style={{ position: 'absolute', left, top, transform: [{ rotate: `${turn}deg` }] }}><Motif world={w} size={size} color={i % 2 ? w.b : w.a} /></View>)}
-        <View style={{ transform: [{ rotate: '-4deg' }] }}>{children}</View>
-        <View style={{ position: 'absolute', left: 10, bottom: 10, backgroundColor: w.a, paddingHorizontal: 12, paddingVertical: 6, borderRadius: w.shape / 2 }}><T style={{ fontFamily: f.family, fontSize: 24 * f.size, lineHeight: 30 }} color={inkOn(w.a)}>{name}</T></View>
-        {on ? <View style={{ position: 'absolute', right: 10, top: 10, width: 34, height: 34, borderRadius: 17, backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={22} color="#17130f" /></View> : null}
-      </Press>
-    </InWorld>
-  );
-}
-
 // ---------- Отдать ----------
 function SendStep({ d, old, my, top }: Inner) {
   const t = useBringWords(), me = useMe(), consent = useConsent(), width = useWidth(), member = my?.status === 'member';
