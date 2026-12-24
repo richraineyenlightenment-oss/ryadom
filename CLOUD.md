@@ -2,7 +2,7 @@
 
 **Проще всего без ПК:** [ONLINE.md](ONLINE.md), два ключа и ручное действие на GitHub. Ниже то же самое руками.
 
-**Уже есть (24.12.2026).** Supabase, бесплатный, Ирландия: `https://imeuzontyvkgehqjabjq.supabase.co`, открытый ключ `sb_publishable_0r7d5GKP6UCWJ16_Oa_uIw_1bc0_Okb`. Применена миграция core. Следующие применяются по порядку имён и записываются в `supabase_migrations.schema_migrations`. Expo: организация `project-cr`, проект `project-c`. Не сделано: письмо с кодом (шаг 2) и сборка для телефона.
+**Уже есть (24.12.2026).** Supabase, бесплатный, Ирландия: `https://imeuzontyvkgehqjabjq.supabase.co`, открытый ключ `sb_publishable_0r7d5GKP6UCWJ16_Oa_uIw_1bc0_Okb`. На 24.12.2026 применены все миграции до `20261225040100`. Следующие применяются по порядку имён и записываются в `supabase_migrations.schema_migrations`. Expo: организация `project-cr`, проект `project-c`. Не сделано: письмо с кодом (шаг 2) и сборка для телефона.
 
 ## Догнать базу
 

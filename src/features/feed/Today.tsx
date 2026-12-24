@@ -16,9 +16,12 @@ import { seen, useStream } from './stream';
 
 export { Tile } from './Tile';
 const useT = words({
-  uk: { title: 'Стрічка', back: 'Назад', tune: 'Як підібрано', again: 'Показати свіже', was: 'Нове закінчилось', wasText: 'Далі те, що вже було. Нові речі стануть нагорі, коли відкриєш стрічку знову.', over: 'Це всі речі', overText: 'Ти бачиш усе, що люди встигли покласти.', none: 'Нових речей поки немає', noneText: 'Ти бачиш усе, що люди встигли покласти. Можна додати своє.', put: 'Покласти річ' },
-  ru: { title: 'Лента', back: 'Назад', tune: 'Как подобрано', again: 'Показать свежее', was: 'Новое закончилось', wasText: 'Дальше то, что уже было. Новые вещи встанут наверх, когда откроешь ленту снова.', over: 'Это все вещи', overText: 'Ты видишь всё, что люди успели положить.', none: 'Новых вещей пока нет', noneText: 'Ты видишь всё, что люди успели положить. Можно добавить своё.', put: 'Положить вещь' },
+  uk: { enter: 'До входу', early: 'Тут поки лише перші речі', earlyText: 'Місце щойно відкрилось. Усе, що ти бачиш, люди зробили самі.', bare: 'Тут поки порожньо', bareText: 'Місце щойно відкрилось, перші речі ще в дорозі. Твоя може бути серед них.', login: 'Увійти', title: 'Стрічка', back: 'Назад', tune: 'Як підібрано', again: 'Показати свіже', was: 'Нове закінчилось', wasText: 'Далі те, що вже було. Нові речі стануть нагорі, коли відкриєш стрічку знову.', over: 'Це всі речі', overText: 'Ти бачиш усе, що люди встигли покласти.', none: 'Нових речей поки немає', noneText: 'Ти бачиш усе, що люди встигли покласти. Можна додати своє.', put: 'Покласти річ' },
+  ru: { enter: 'Ко входу', early: 'Здесь пока только первые вещи', earlyText: 'Место только открылось. Всё, что ты видишь, люди сделали сами.', bare: 'Здесь пока пусто', bareText: 'Место только открылось, первые вещи ещё в пути. Твоя может быть среди них.', login: 'Войти', title: 'Лента', back: 'Назад', tune: 'Как подобрано', again: 'Показать свежее', was: 'Новое закончилось', wasText: 'Дальше то, что уже было. Новые вещи встанут наверх, когда откроешь ленту снова.', over: 'Это все вещи', overText: 'Ты видишь всё, что люди успели положить.', none: 'Новых вещей пока нет', noneText: 'Ты видишь всё, что люди успели положить. Можно добавить своё.', put: 'Положить вещь' },
 });
+
+/** Пока вещей мало, человеку без аккаунта честно говорим почему и даём войти. */
+function Early({ title, text, login }: { title: string; text: string; login: string }) { return <Glass style={{ gap: 10 }}><T look="title">{title}</T><T look="soft">{text}</T><Clear title={login} onPress={() => router.push('/enter')} /></Glass>; }
 
 type Node = ComponentRef<typeof View>;
 
@@ -51,11 +54,11 @@ export function Today() {
       <Poster name="calm" />
       <GestureDetector gesture={pinch} touchAction="pan-y">
         <ScrollView ref={scroll} style={{ marginBottom: ins.bottom + SIZE.under }} aria-hidden={!!deck} importantForAccessibility={deck ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={!!deck} onScroll={(e) => { at.current = e.nativeEvent.contentOffset.y; look(); }} onContentSizeChange={(_, h) => { tall.current = h; }} refreshControl={Platform.OS === 'web' ? undefined : <RefreshControl refreshing={false} onRefresh={top} />} scrollEventThrottle={64} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: ins.top + 14, paddingHorizontal: 12, gap: 12, paddingBottom: SIZE.tabs - SIZE.under + dock + 24 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60, gap: 8 }}><IconButton name="back" label={`${t.back}. ${WAYS[0][lang]}`} onPress={() => flowFrom(c.ink, () => router.navigate('/to/see'))} /><View style={{ flex: 1 }}><Cut big>{t.title}</Cut></View>{me ? <><IconButton name="repeat" label={t.again} onPress={top} /><IconButton name="edit" label={t.tune} onPress={() => router.push('/day')} /></> : null}</View>
-          {lost ? <Failed onPress={again} /> : wait || !size.h ? <Loading /> : !items.length ? <Empty title={t.none} text={t.noneText} action={t.put} onPress={() => router.push('/make')} /> : (
+          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60, gap: 8 }}><IconButton name="back" label={me ? `${t.back}. ${WAYS[0][lang]}` : t.enter} onPress={() => (me ? flowFrom(c.ink, () => router.navigate('/to/see')) : router.canGoBack() ? router.back() : router.replace('/enter'))} /><View style={{ flex: 1 }}><Cut big>{t.title}</Cut></View>{me ? <><IconButton name="repeat" label={t.again} onPress={top} /><IconButton name="edit" label={t.tune} onPress={() => router.push('/day')} /></> : null}</View>
+          {lost ? <Failed onPress={again} /> : wait || !size.h ? <Loading /> : !items.length ? !me ? <Early title={t.bare} text={t.bareText} login={t.login} /> : <Empty title={t.none} text={t.noneText} action={t.put} onPress={() => router.push('/make')} /> : (
             <>
               <Grid ref={grid} items={items} row={row} leak={leak} onOpen={(i) => void dive(i)} line={<Glass style={{ gap: 6 }}><T look="title">{t.was}</T><T look="soft">{t.wasText}</T></Glass>} />
-              {over ? <Glass style={{ gap: 10 }}><T look="title">{t.over}</T><T look="soft">{t.overText}</T><Clear title={t.put} onPress={() => router.push('/make')} /></Glass> : busy ? <Loading /> : null}
+              {over ? !me ? <Early title={t.early} text={t.earlyText} login={t.login} /> : <Glass style={{ gap: 10 }}><T look="title">{t.over}</T><T look="soft">{t.overText}</T><Clear title={t.put} onPress={() => router.push('/make')} /></Glass> : busy ? <Loading /> : null}
             </>
           )}
         </ScrollView>

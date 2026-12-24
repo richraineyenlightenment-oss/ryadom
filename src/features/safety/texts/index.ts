@@ -1,4 +1,4 @@
-// Источник: /mnt/project-files/ryadom/texts. Здесь тексты сверены с тем, что приложение действительно делает.
+// Источник: docs/launch. Здесь тексты сверены с тем, что приложение действительно делает.
 import { child } from './child';
 import { privacy } from './privacy';
 import { remove } from './remove';
