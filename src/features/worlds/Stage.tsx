@@ -20,12 +20,12 @@ interface Props {
   /** Одно слово или несколько: тогда они сменяют друг друга, и каждый раз остаётся C. */ scenes: Scene[]; rule: Rule; onScene?: (i: number) => void;
   /** Углы сверху: назад, «Я», настройки. */ corners?: ReactNode; /** Кнопки внизу. */ children?: ReactNode; /** Снизу стоит панель вкладок. */ under?: number;
   /** Вещи самого человека вместо общих. */ own?: Row<'things'>[]; /** 0…1, дыхание снаружи. */ breath?: SharedValue<number>; /** Сменилось: выпустить одну вещь. */ puff?: number;
-  fills?: readonly Fill[]; /** Громкость того, что играет. */ level?: number; /** Нажали на слово, вместо отклика по правилу. */ onWord?: () => void; /** Где слово: середина и высота, для прохода сквозь букву. */ spot?: { current: { x: number; y: number; size: number } };
+  fills?: readonly Fill[]; /** Громкость того, что играет. */ level?: number; /** Нажали на слово, вместо отклика по правилу. */ onWord?: () => void;
 }
 /** Девять мест вокруг слова: пять над ним, четыре между строкой и кнопками. */
 const ABOVE = [[0.17, 0.42], [0.5, 0.22], [0.83, 0.46], [0.33, 0.78], [0.69, 0.76]], BELOW = [[0.14, 0.34], [0.86, 0.3], [0.37, 0.6], [0.65, 0.64]], HIGH = 112, MOST = 86;
 
-export function Stage({ scenes, rule, onScene, corners, children, under = 0, own, breath, puff = 0, fills = FILLS, level = 0, onWord, spot }: Props) {
+export function Stage({ scenes, rule, onScene, corners, children, under = 0, own, breath, puff = 0, fills = FILLS, level = 0, onWord }: Props) {
   useSignFonts();
   const c = useTheme(), ins = useInsets(), dock = useDock((s) => s.height), W = useWidth(), { height } = useWindowDimensions(), focus = useIsFocused(), here = useGate((s) => !s.pass) && focus, calm = c.calm, many = scenes.length > 1;
   const [H, setH] = useState(height), [foot, setFoot] = useState(200), [from] = useState(landing), [n, setN] = useState(0), scene = scenes[n % scenes.length], chars = useMemo(() => [...scene.word], [scene.word]);
@@ -33,7 +33,7 @@ export function Stage({ scenes, rule, onScene, corners, children, under = 0, own
   // Слово сменилось снаружи (язык, имя): одеваем новые буквы сразу, без старых ширин.
   const worn = looks.length === chars.length ? looks : chars.map((ch, i) => looks[i] ?? wearAny(ch, fills));
   const top = ins.top + 64, end = H - foot - ins.bottom - dock - under, mid = top + (end - top) * 0.43, line = useMemo(() => lay(chars, worn, W - 40, MOST), [chars, worn, W]), text = mid + HIGH / 2 + 8;
-  const live = useRef({ line, n: chars.length, mid, top, end, W, own }); useEffect(() => { live.current = { line, n: chars.length, mid, top, end, W, own }; if (spot) spot.current = { x: W / 2, y: mid, size: line.size }; });
+  const live = useRef({ line, n: chars.length, mid, top, end, W, own }); useEffect(() => { live.current = { line, n: chars.length, mid, top, end, W, own }; });
   const seats = useCallback(() => { const { mid: m, top: a, end: b, W: w } = live.current, high = m - HIGH / 2 - a, gap = Math.max(40, b - m - HIGH / 2 - 64); return [...ABOVE.map(([x, y]) => ({ x: x * w, y: a + y * high })), ...BELOW.map(([x, y]) => ({ x: x * w, y: m + HIGH / 2 + 64 + y * gap }))]; }, []);
   const show = useCallback((at: { x: number; y: number; delay: number }[], kind: Kind) => setFinds((was) => [...was.slice(-9), ...at.map((s, i) => { const mine = live.current.own; return bloom(s.x, s.y, s.delay, kind, mine?.length ? mine[(i + was.length) % mine.length] : undefined); })]), []);
   /** Буква i бежит на место s. */
