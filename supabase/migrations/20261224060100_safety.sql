@@ -456,9 +456,9 @@ grant execute on function public.report(text, uuid, public.report_reason, text, 
 
 -- Расписание. В тестах этих расширений нет, в Supabase они встроены и бесплатны.
 do $$ begin
-  if exists (select 1 from pg_catalog.pg_available_extensions where name = 'pg_net') then create extension if not exists pg_net; end if;
+  if exists (select 1 from pg_catalog.pg_available_extensions where name = 'pg_net') then create extension if not exists pg_net with schema extensions; end if;
   if exists (select 1 from pg_catalog.pg_available_extensions where name = 'pg_cron') then
-    create extension if not exists pg_cron;
+    create extension if not exists pg_cron with schema pg_catalog;
     execute $j$select cron.schedule('digest', '*/15 * * * *', 'select private.digest()')$j$;
     execute $j$select cron.schedule('tidy', '20 3 * * *', 'select private.tidy()')$j$;
   end if;

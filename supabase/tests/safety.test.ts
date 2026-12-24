@@ -97,6 +97,7 @@ describe('фильтр слов', () => {
     const id = await t.thing(anya, { body: 'Лучшее Казино тут' }), clean = await t.thing(anya, { body: 'Снял подъезд' }), at = await t.thing(anya, { body: 'тут 50.45012, 30.52341' });
     expect(await t.admin('select reason, reporter_id from reports where target_id = $1', [id])).toEqual([{ reason: 'spam', reporter_id: null }]);
     expect((await t.admin('select reason from reports where target_id = $1', [at]))[0].reason).toBe('place');
+    expect(await open(await t.thing(anya, { title: 'Закладка для книги' }))).toBeUndefined();
     expect(await open(clean)).toBeUndefined(); expect(await state(id)).toBe('live');
   });
 });
@@ -152,4 +153,23 @@ describe('уведомление раз в день', () => {
   });
   it('чужой телефон не подсунуть', async () => { await expect(t.as(lev, "select add_device('http://evil')")).rejects.toThrow(/bad_token/); await expect(t.as(lev, 'select * from private.devices')).rejects.toThrow(/permission denied/); });
   it('уборка стирает старые жалобы', async () => { const id = await t.thing(anya); await report(lev, 'thing', id); await decide(mod, id, 'keep', ''); await t.admin("update reports set created_at = now() - interval '13 months' where target_id = $1", [id]); await t.admin('select private.tidy()'); expect(await t.admin('select id from reports where target_id = $1', [id])).toEqual([]); });
+});
+
+describe('круги и показанное рядом', () => {
+  it('одна срочная жалоба зовёт модератора, но круг не закрывает; закрытый круг модератор может вернуть', async () => {
+    const [{ id: circle }] = await t.admin("select id from circles where topic_id = 'seam'"), sees = async () => (await t.as(lev, 'select 1 from circles where id = $1', [circle])).length;
+    await t.admin('delete from notices'); await report(ira, 'circle', circle, 'place'); expect(await sees()).toBe(1); expect(await told(mod)).toEqual(['urgent']);
+    await expect(decide(mod, circle, 'close')).rejects.toThrow(/bad_action/);
+    const d = await decide(mod, circle, 'hide'); expect(await sees()).toBe(0);
+    await expect(t.as(lev, 'select give_back($1)', [d])).rejects.toThrow(/not_moderator/); await t.as(second, 'select give_back($1)', [d]); expect(await sees()).toBe(1);
+    await expect(t.as(mod, 'select give_back($1)', [d])).rejects.toThrow(/no_report/);
+  });
+  it('показанное рядом прячется сразу только в той посиделке, решение «убрать» стирает строку', async () => {
+    const waves = (await t.admin("insert into waves (ends_at) values (now() + interval '20 minutes'), (now() + interval '21 minutes') returning id")).map((w) => w.id as string);
+    for (const w of waves) await t.admin("insert into wave_people (wave_id, profile_id, doing) values ($1, $2, 'шью')", [w, anya]);
+    const sees = async (who: string) => (await t.as(who, 'select wave_id from wave_people where profile_id = $1', [anya])).map((r) => r.wave_id);
+    expect(await sees(lev)).toHaveLength(2);
+    await t.as(lev, "select report('beside', $1, 'intimate', '', $2)", [anya, waves[0]]); expect(await sees(ira)).toEqual([waves[1]]); expect(await sees(anya)).toHaveLength(2);
+    await decide(mod, anya, 'hide'); expect(await sees(anya)).toEqual([waves[1]]); expect(await t.admin("select * from held where kind = 'beside'")).toEqual([]);
+  });
 });
