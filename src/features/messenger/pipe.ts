@@ -11,7 +11,7 @@ import { createOutbox, type Waiting } from '@/core/data/outbox';
 import { queries } from '@/core/data/query';
 import { useSession } from '@/core/data/who';
 import { uuid } from '@/core/db/local';
-import { DbError, type NewRow } from '@/core/db/types';
+import { DbError, type Db, type NewRow } from '@/core/db/types';
 import { disk } from '@/core/store';
 import { PAGE, join, put } from './list';
 import type { Attached, Message, Place } from './types';
@@ -51,7 +51,7 @@ async function insert(row: NewRow<'messages'>): Promise<Message> {
     throw e;
   }
 }
-const make = (key: string) => createOutbox({ db: { insert: insert as never }, uuid, me, box: { load: () => disk.get(key), save: (t) => disk.set(key, t) } });
+const make = (key: string) => createOutbox({ db: { insert: ((_: 'messages', row: NewRow<'messages'>) => insert(row)) as unknown as Db['insert'] }, uuid, me, box: { load: () => disk.get(key), save: (t) => disk.set(key, t) } });
 // Две очереди: слова не ждут, пока догрузится большой файл.
 const light = make('talk-words'), heavy = make('talk-files'), both = [light, heavy];
 

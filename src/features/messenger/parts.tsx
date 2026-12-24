@@ -5,12 +5,15 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } fr
 import { useFile } from '@/core/data/files';
 import { useTheme } from '@/core/design/theme';
 import { MARK, SPACE } from '@/core/design/tokens';
-import { alpha } from '@/core/design/worlds';
+import { alpha, contrast, type World } from '@/core/design/worlds';
 import { IconButton, Icon, Press, T, useInsets, type IconName } from '@/core/ui';
 import type { Target } from './data';
 import { useSound } from './sound';
 import { clock } from './types';
 import { useT } from './words';
+
+/** Цвет человечка: основной цвет мира, а если он сливается с фоном, второй. */
+export function useBuddyColor(w: World) { const t = useTheme(); return contrast(w.edge, t.field) < 1.8 && contrast(w.a, t.field) > contrast(w.edge, t.field) ? w.a : w.edge; }
 
 /** Лист снизу. Закрывается касанием мимо и кнопкой «Назад». */
 export function Sheet({ onClose, children, label }: { onClose: () => void; children: ReactNode; label: string }) {

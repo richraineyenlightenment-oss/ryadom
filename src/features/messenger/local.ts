@@ -16,7 +16,7 @@ localRpc('my_talks', async (_, { db, me }) => {
     out.push({
       id: t.id, kind: t.kind, state: t.state, thing_id: t.thing_id, created_by: t.created_by, last_at: t.last_at, other_id: other ?? null, accepted: m.accepted,
       last: l ? { id: l.id, author_id: l.author_id, kind: l.kind, body: l.body.slice(0, 140), gone: !!l.gone_at, at: l.created_at, marked: !!l.anchor } : null,
-      fresh: all.some((x) => x.author_id !== me() && !x.gone_at && (!m.read_at || x.created_at > m.read_at)),
+      fresh: !!l && l.author_id !== me() && !l.gone_at && (!m.read_at || l.created_at > m.read_at),
     });
   }
   return out.sort((a, b) => (a.last_at < b.last_at ? 1 : -1));

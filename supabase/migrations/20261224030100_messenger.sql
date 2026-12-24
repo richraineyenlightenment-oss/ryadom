@@ -94,7 +94,7 @@ create function public.my_talks() returns table (id uuid, kind public.talk_kind,
 language sql stable set search_path = '' as $$
   select t.id, t.kind, t.state, t.thing_id, t.created_by, t.last_at, o.profile_id, me.accepted,
     case when l.id is not null then jsonb_build_object('id', l.id, 'author_id', l.author_id, 'kind', l.kind, 'body', left(l.body, 140), 'gone', l.gone_at is not null, 'at', l.created_at, 'marked', l.anchor is not null) end,
-    exists (select 1 from public.messages x where x.talk_id = t.id and x.author_id <> me.profile_id and x.gone_at is null and x.created_at > coalesce(me.read_at, '-infinity'))
+    coalesce(l.author_id <> me.profile_id and l.gone_at is null and l.created_at > coalesce(me.read_at, '-infinity'), false)
   from public.talk_members me
   join public.talks t on t.id = me.talk_id
   left join lateral (select m.profile_id from public.talk_members m where m.talk_id = t.id and m.profile_id <> me.profile_id limit 1) o on t.kind = 'direct'
