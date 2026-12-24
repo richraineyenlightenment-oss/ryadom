@@ -32,7 +32,7 @@ export function Report() {
     <Screen title={t.title} back>
       <Glass style={{ gap: 14 }}>
         <T look="title" accessibilityLiveRegion="polite">{t.thanks}</T><T>{t.done}</T>
-        {reason && hidesAtOnce(reason) && kind !== 'person' && kind !== 'beside' ? <T look="soft">{t.hid}</T> : null}
+        {reason && hidesAtOnce(reason) && kind !== 'person' && kind !== 'circle' ? <T look="soft">{t.hid}</T> : null}
         {reason === 'harm' ? <><T>{t.harm}</T><Clear title={t.call} icon="call" onPress={() => Linking.openURL('tel:7333')} /></> : null}
         {sent !== true ? <Clear title={t.block(sent.name)} icon="lock" onPress={() => router.replace(`/block?id=${sent.id}`)} /> : null}
         <Gel title={t.back} onPress={leave} />

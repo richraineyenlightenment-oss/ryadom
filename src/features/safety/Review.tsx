@@ -81,7 +81,7 @@ function Complaint({ report: r }: { report: Row<'reports'> }) {
   const t = useT(), theme = useTheme(), names = useReasons(), kinds = useKinds(), me = useMe(), snap = r.snapshot as Snap, kind = r.kind as Kind;
   const about = useRow('profiles', { id: r.about_id ?? undefined }).data, mine = r.reporter_id === me;
   const [open, setOpen] = useState(!covered(r.reason)), [rule, setRule] = useState(r.reason), [action, setAction] = useState<Action>('keep'), [text, setText] = useState('');
-  const person = kind === 'person' || kind === 'beside', actions = (['keep', 'warn', 'hide', 'pause', 'close'] as Action[]).filter((a) => !(a === 'hide' && person) && !(!r.about_id && (a === 'pause' || a === 'close' || a === 'warn')));
+  const person = kind === 'person', actions = (['keep', 'warn', 'hide', 'pause', 'close'] as Action[]).filter((a) => !(a === 'hide' && person) && !(!r.about_id && (a === 'pause' || a === 'close' || a === 'warn')));
   const go = useAct(() => db.rpc('decide', { report: r.id, action, rule, words: text.trim() }));
   const see = kind === 'person' && snap.handle ? `/world/${snap.handle}` : kind === 'thing' ? `/thing/${r.target_id}` : kind === 'reply' && snap.thing ? `/thing/${snap.thing}` : null;
   const shots = [...(snap.files ?? []).filter((f) => f.kind === 'image').map((f) => ({ bucket: 'things' as const, path: f.path })), ...(snap.path && snap.file === 'image' ? [{ bucket: 'talks' as const, path: snap.path }] : [])];
@@ -129,12 +129,14 @@ function Appeal({ d }: { d: Row<'decisions'> }) {
 function Journal() {
   const t = useT(), names = useReasons(), kinds = useKinds(), { lang } = useLang(), list = useRows('decisions', { order: [['created_at', 'desc']], limit: 100 }).data ?? [], ids = [...new Set(list.map((d) => d.moderator_id))];
   const mods = useRows('profiles', { where: { id: { in: ids } } }, { enabled: ids.length > 0 }).data ?? [];
+  const back = useAct((id: string) => db.rpc('give_back', { decision: id }));
   if (!list.length) return <Empty title={t.quiet} text={t.quietLog} />;
   return (
     <Glass style={{ gap: 12 }}>
       {list.map((d, i) => <View key={d.id} style={{ gap: 2 }}>{i ? <Rule /> : null}
         <T look="bold">{t[d.action as Action]}: {[d.title || kinds[d.kind as Kind], d.about_name].filter(Boolean).join(', ')}</T>
         <T look="small">{[day(d.created_at, lang), names[d.rule], `${t.by} ${mods.find((m) => m.id === d.moderator_id)?.name ?? '?'}`, d.appeal_done_at ? (d.appeal_yes ? t.overturned : t.nope.toLowerCase()) : d.appeal_at ? t.appealed : ''].filter(Boolean).join(', ')}</T>{d.words ? <T look="soft">{d.words}</T> : null}
+        {!d.about_id && d.action === 'hide' && !d.appeal_done_at ? <Clear title={t.yes} label={`${t.yes}: ${d.title}`} disabled={back.busy} onPress={() => back.run(d.id)} /> : null}
       </View>)}
     </Glass>
   );
