@@ -52,7 +52,7 @@ export function Empty({ title, text, action, onPress }: { title: string; text?: 
 export function Failed({ onPress }: { onPress: () => void }) { const t = useT(); return <Empty title={t.lost} action={t.again} onPress={onPress} />; }
 
 export function Toast() {
-  const { text, n } = useToast(), ins = useInsets(), calm = useTheme().calm;
+  const { text, n } = useToast(), ins = useInsets(), { calm, field, radius } = useTheme();
   if (!text) return null;
-  return <Animated.View key={n} entering={calm ? undefined : FadeInUp} exiting={calm ? undefined : FadeOutUp} pointerEvents="none" accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 16, right: 16, top: ins.top + 10, zIndex: 50, maxWidth: 468, alignSelf: 'center' }}><Glass style={{ paddingVertical: 12 }}><T look="bold">{text}</T></Glass></Animated.View>;
+  return <Animated.View key={n} entering={calm ? undefined : FadeInUp} exiting={calm ? undefined : FadeOutUp} pointerEvents="none" accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 16, right: 16, top: ins.top + 10, zIndex: 50, maxWidth: 468, alignSelf: 'center', backgroundColor: field, borderRadius: radius }}><Glass style={{ paddingVertical: 12 }}><T look="bold">{text}</T></Glass></Animated.View>;
 }

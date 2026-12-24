@@ -12,6 +12,7 @@ try {
   await page.getByText('Гнилушки').first().click(); await page.getByLabel('Сохранить себе').click();
   await page.locator('[aria-label="Сохранить себе"][aria-selected="true"]').waitFor(); await page.waitForTimeout(400); await page.reload();
   await page.locator('[aria-label="Сохранить себе"][aria-selected="true"]').waitFor(); console.log('✓ сохранённое переживает перезапуск');
+  await page.goto(`${base}/circle/00000000-0000-4000-8000-0000006c0002`); await page.getByText('Мне тоже близко').first().click(); await page.getByText('Поставить своё').first().waitFor(); console.log('✓ вступить в круг');
   await page.goto(`${base}/settings`); await page.getByText('Українська').click(); await page.getByText('Вийти', { exact: true }).click(); await at('/enter'); console.log('✓ язык и выход');
   assert.deepEqual(errors, []);
 } catch (e) { await page.screenshot({ path: 'flow-fail.png' }); console.error(`✗ ${page.url()}\n${e.message}\n${errors.join('\n')}`); process.exitCode = 1; } finally { await close(); }
