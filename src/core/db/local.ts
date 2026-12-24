@@ -6,7 +6,7 @@ import { DbError, type Change, type Db, type NewRow, type Query, type Row, type 
 type Any = Record<string, any>;
 export type Data = { [T in Table]?: Row<T>[] };
 export interface Store { load(): Promise<string | null>; save(text: string): Promise<void> }
-export interface LocalTools { db: Db; me: () => string; now: () => string }
+export interface LocalTools { db: Db; me: () => string; now: () => string; /** Все строки мимо localHide, как у security definer. Только читать. */ rows: LocalLook['rows'] }
 type LocalRpc<N extends RpcName> = (args: Rpcs[N]['args'], tools: LocalTools) => Promise<Rpcs[N]['result']> | Rpcs[N]['result'];
 
 const rpcs = new Map<string, LocalRpc<any>>();
@@ -15,6 +15,11 @@ const hooks = new Map<string, ((row: any, tools: LocalTools) => unknown)[]>();
 export function localRpc<N extends RpcName>(name: N, run: LocalRpc<N>) { rpcs.set(name, run); }
 /** Замена триггера: что ещё происходит после вставки. */
 export function afterInsert<T extends Table>(table: T, run: (row: Row<T>, tools: LocalTools) => unknown) { hooks.set(table, [...(hooks.get(table) ?? []), run]); }
+
+export interface LocalLook { rows: <T extends Table>(table: T) => Row<T>[]; me: string | null }
+const hidden = new Map<string, ((row: any, look: LocalLook) => boolean)[]>();
+/** Замена политики доступа: такие строки list, one и watch не отдают. Сами данные остаются на месте. */
+export function localHide<T extends Table>(table: T, when: (row: Row<T>, look: LocalLook) => boolean) { hidden.set(table, [...(hidden.get(table) ?? []), when]); }
 
 export const uuid = () => (globalThis.crypto?.randomUUID?.() ?? 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16)));
 
@@ -47,9 +52,11 @@ export function createLocalDb(opts: { seed: () => Data; me: () => string | null;
   const persist = () => { if (!opts.store || saving) return; saving = setTimeout(() => { saving = null; opts.store!.save(JSON.stringify(data)).catch(() => {}); }, 200); };
   const tell = (table: Table, type: Change['type'], row: Any) => {
     persist(); listeners.forEach((on) => on(table));
-    watchers.forEach((w) => { if (w.table === table && fits(row, w.where)) w.on({ table, type, row: { ...row } }); });
+    watchers.forEach((w) => { if (w.table === table && fits(row, w.where) && seen(table, row)) w.on({ table, type, row: { ...row } }); });
   };
   const rows = (table: Table): Any[] => (data[table] ??= []);
+  const look = (): LocalLook => ({ rows: rows as LocalLook['rows'], me: opts.me() });
+  const seen = (table: Table, row: Any, at = look()) => !(hidden.get(table) ?? []).some((h) => h(row, at));
   const check = (table: Table, row: Any) => { const bad = Object.keys(row).find((c) => !(SCHEMA[table].columns as string[]).includes(c)); if (bad) throw new DbError('bad_column', `${table}.${bad} нет в схеме`); };
   const full = (table: Table, row: Any): Any => {
     check(table, row); const out: Any = {};
@@ -65,11 +72,11 @@ export function createLocalDb(opts: { seed: () => Data; me: () => string | null;
   const db: Db & { reset(): Promise<void> } = {
     mode: 'local',
     async list<T extends Table>(table: T, q: Query<T> = {}) {
-      await wait(); const found = rows(table).filter((r) => fits(r, q.where)).map((r) => ({ ...r }));
+      await wait(); const at = look(), found = rows(table).filter((r) => fits(r, q.where) && seen(table, r, at)).map((r) => ({ ...r }));
       if (q.order) found.sort((a, b) => { for (const [col, dir] of q.order!) { const d = less(a[col], b[col]); if (d) return dir === 'desc' ? -d : d; } return 0; });
       return (q.limit === undefined ? found : found.slice(0, q.limit)) as Row<T>[];
     },
-    async one<T extends Table>(table: T, where: Where<T>) { await wait(); const r = rows(table).find((x) => fits(x, where)); return r ? ({ ...r } as Row<T>) : null; },
+    async one<T extends Table>(table: T, where: Where<T>) { await wait(); const at = look(), r = rows(table).find((x) => fits(x, where) && seen(table, x, at)); return r ? ({ ...r } as Row<T>) : null; },
     async insert<T extends Table>(table: T, row: NewRow<T>) {
       await wait(); const next = full(table, row as Any);
       if (rows(table).some((r) => same(table, r, next))) throw new DbError('duplicate');
@@ -96,7 +103,7 @@ export function createLocalDb(opts: { seed: () => Data; me: () => string | null;
     onChange(on) { listeners.add(on); return () => { listeners.delete(on); }; },
     async reset() { data = JSON.parse(JSON.stringify(opts.seed())); persist(); (Object.keys(SCHEMA) as Table[]).forEach((t) => listeners.forEach((on) => on(t))); },
   };
-  const tools: LocalTools = { db, me, now };
+  const tools: LocalTools = { db, me, now, rows: rows as LocalLook['rows'] };
   return db;
 }
 
