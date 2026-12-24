@@ -16,6 +16,8 @@ begin
   if tg_op = 'INSERT' then
     if trim(new.body) = '' and new.file is null and new.ref_id is null then raise exception 'empty_message'; end if;
     if new.file is not null and (jsonb_typeof(new.file) <> 'object' or pg_column_size(new.file) > 2000) then raise exception 'bad_file'; end if;
+    -- Незнакомому нельзя прислать картинку или файл, пока он не согласился разговаривать.
+    if new.file is not null and exists (select 1 from public.talks where id = new.talk_id and state = 'asked') then raise exception 'ask_first'; end if;
     if new.quote_id is not null and not exists (select 1 from public.messages where id = new.quote_id and talk_id = new.talk_id) then raise exception 'bad_quote'; end if;
     if new.anchor ? 'message' and not exists (select 1 from public.messages where id::text = new.anchor ->> 'message' and talk_id = new.talk_id) then raise exception 'bad_anchor'; end if;
     if me is not null then

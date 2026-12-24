@@ -24,6 +24,11 @@ describe('согласие', () => {
     expect(await t.as(a, "select 1 from notices where kind = 'talk_open'")).toHaveLength(0);
     await t.as(b, 'select answer_talk($1, true)', [talk]); expect(await state(talk)).toBe('open');
   });
+  it('до согласия файл не прислать', async () => {
+    const a = await t.person('pic_a'), b = await t.person('pic_b'), [{ start_talk: talk }] = await t.as(a, 'select start_talk($1)', [await t.thing(b)]);
+    await expect(t.as(a, "insert into messages (talk_id, kind, file) values ($1, 'image', $2)", [talk, { path: `${a}/x.jpg` }])).rejects.toThrow(/ask_first/);
+    await say(a, talk, 'сначала словами');
+  });
   it('о согласии приходит повод', async () => {
     const { a, b } = await pair();
     expect(await t.as(a, "select from_id from notices where kind = 'talk_open'")).toEqual([{ from_id: b }]);
