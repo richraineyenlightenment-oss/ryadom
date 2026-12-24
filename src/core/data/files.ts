@@ -12,7 +12,7 @@ import { useSession } from './who';
 
 export type Bucket = 'things' | 'talks' | 'worlds';
 export interface Picked { uri: string; name?: string | null; type?: string | null; bytes?: number | null }
-const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/wav': 'wav', 'video/mp4': 'mp4' };
+const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/wav': 'wav', 'video/mp4': 'mp4', 'video/quicktime': 'mov' };
 const extOf = (f: Picked) => (/\.([a-z0-9]{1,5})$/i.exec(f.name ?? '')?.[1] ?? EXT[f.type ?? ''] ?? 'bin').toLowerCase();
 
 export const assetOf = (path: string) => (path.startsWith('asset:') ? (ASSETS[path.slice(6) as AssetName] ?? null) : null);

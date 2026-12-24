@@ -54,6 +54,15 @@ export interface Tables {
     talk_id: string;
     created_at: string;
   };
+  credits: {
+    id: string;
+    thing_id: string;
+    by_id: string;
+    about_id: string;
+    body: string;
+    created_at: string;
+    open_at: string;
+  };
   crew_members: {
     crew_id: string;
     profile_id: string;
@@ -263,6 +272,22 @@ export interface Tables {
     thing_id: string;
     label: string;
   };
+  thing_steps: {
+    id: string;
+    thing_id: string;
+    by_id: string;
+    sort: number;
+    kind: string;
+    body: string;
+    path: string | null;
+    thumb_path: string | null;
+    width: number | null;
+    height: number | null;
+    seconds: number | null;
+    bytes: number | null;
+    meta: Json;
+    created_at: string;
+  };
   thing_topics: {
     thing_id: string;
     topic_id: string;
@@ -341,6 +366,7 @@ export interface Optional {
   circle_members: 'joined_at';
   circle_things: 'created_at';
   circles: 'id' | 'name' | 'line' | 'created_at';
+  credits: 'id' | 'created_at' | 'open_at';
   crew_members: 'part' | 'ok' | 'asked_by' | 'created_at';
   crews: 'id' | 'thing_id' | 'created_by' | 'created_at';
   decisions: 'id' | 'about_id' | 'about_name' | 'title' | 'words' | 'until' | 'created_at' | 'appeal_words' | 'appeal_at' | 'appeal_by' | 'appeal_yes' | 'appeal_reply' | 'appeal_done_at';
@@ -365,6 +391,7 @@ export interface Optional {
   thing_authors: 'part' | 'ok';
   thing_files: 'id' | 'kind' | 'thumb_path' | 'label' | 'sort' | 'width' | 'height' | 'seconds' | 'bytes' | 'meta' | 'created_at';
   thing_labels: never;
+  thing_steps: 'id' | 'by_id' | 'sort' | 'kind' | 'body' | 'path' | 'thumb_path' | 'width' | 'height' | 'seconds' | 'bytes' | 'meta' | 'created_at';
   thing_topics: never;
   things: 'id' | 'author_id' | 'kind' | 'state' | 'want' | 'craft' | 'body' | 'how' | 'tools' | 'question' | 'from_thing_id' | 'poster' | 'created_at' | 'live_at' | 'ear' | 'hope';
   ties: 'owner_id' | 'told' | 'created_at';
@@ -405,6 +432,11 @@ export const SCHEMA: { [T in keyof Tables]: { key: (keyof Tables[T] & string)[];
     key: ['id'],
     columns: ['id', 'topic_id', 'name', 'line', 'talk_id', 'created_at'],
     defaults: { id: 'uuid', name: { value: "" }, line: { value: "" }, created_at: 'now' },
+  },
+  credits: {
+    key: ['id'],
+    columns: ['id', 'thing_id', 'by_id', 'about_id', 'body', 'created_at', 'open_at'],
+    defaults: { id: 'uuid', created_at: 'now', open_at: 'now' },
   },
   crew_members: {
     key: ['crew_id', 'profile_id'],
@@ -525,6 +557,11 @@ export const SCHEMA: { [T in keyof Tables]: { key: (keyof Tables[T] & string)[];
     key: ['thing_id', 'label'],
     columns: ['thing_id', 'label'],
     defaults: {  },
+  },
+  thing_steps: {
+    key: ['id'],
+    columns: ['id', 'thing_id', 'by_id', 'sort', 'kind', 'body', 'path', 'thumb_path', 'width', 'height', 'seconds', 'bytes', 'meta', 'created_at'],
+    defaults: { id: 'uuid', by_id: 'me', sort: { value: 0 }, kind: { value: "text" }, body: { value: "" }, meta: { value: {} }, created_at: 'now' },
   },
   thing_topics: {
     key: ['thing_id', 'topic_id'],

@@ -83,7 +83,7 @@ function Complaint({ report: r }: { report: Row<'reports'> }) {
   const [open, setOpen] = useState(!covered(r.reason)), [rule, setRule] = useState(r.reason), [action, setAction] = useState<Action>('keep'), [text, setText] = useState('');
   const person = kind === 'person', actions = (['keep', 'warn', 'hide', 'pause', 'close'] as Action[]).filter((a) => !(a === 'hide' && person) && !(!r.about_id && (a === 'pause' || a === 'close' || a === 'warn')));
   const go = useAct(() => db.rpc('decide', { report: r.id, action, rule, words: text.trim() }));
-  const see = kind === 'person' && snap.handle ? `/world/${snap.handle}` : kind === 'thing' ? `/thing/${r.target_id}` : kind === 'reply' && snap.thing ? `/thing/${snap.thing}` : null;
+  const see = kind === 'person' && snap.handle ? `/world/${snap.handle}` : kind === 'thing' ? `/thing/${r.target_id}` : (kind === 'reply' || kind === 'credit') && snap.thing ? `/thing/${snap.thing}` : kind === 'step' && snap.thing ? `/path/${snap.thing}` : null;
   const shots = [...(snap.files ?? []).filter((f) => f.kind === 'image').map((f) => ({ bucket: 'things' as const, path: f.path })), ...(snap.path && snap.file === 'image' ? [{ bucket: 'talks' as const, path: snap.path }] : [])];
   return (
     <Glass style={{ gap: 12 }}>

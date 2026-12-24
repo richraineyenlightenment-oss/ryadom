@@ -15,4 +15,5 @@ export { Music } from './Music';
 export { SongLink } from './song';
 export { songUrl } from './links';
 export { beforeMusic, clock, pauseMusic, playFile, usePlayer } from './player';
+export { PlayButton } from './sound';
 export { pickSound, playSpan, playThing, soundFile, useIsOn, useVersion, type PickedSound } from './tracks';

@@ -11,6 +11,7 @@ export { Make } from './Make';
 export { Day } from './Day';
 export { KinPage } from './Kin';
 export { Tile, Tiles } from './Tile';
+export { pickPhotos, uploadPhoto, type Photo } from './photo';
 export { TakeMark } from './TakeMark';
 export { useMarksSync } from './use';
 
