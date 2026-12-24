@@ -1,7 +1,7 @@
 // Лента: те же вещи, что в сетке, но вблизи. Плитка раскрывается в вещь, вещь садится обратно в свою плитку.
 import { router, useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, FlatList, View } from 'react-native';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
+import { BackHandler, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming, Easing, interpolate, Extrapolation, type SharedValue } from 'react-native-reanimated';
 import { useBody } from '@/core/design/body';
@@ -24,16 +24,16 @@ export interface Box { x: number; y: number; w: number; h: number }
 export interface Item { thing: Thing; pick?: Pick }
 interface Props { items: Item[]; start: number; box: Box; size: { w: number; h: number }; /** Где сейчас плитка этой вещи. */ find: (i: number) => Promise<Box | null>; onClose: () => void }
 
-const List = Animated.createAnimatedComponent(FlatList<Item | null>);
 const GO = { duration: 460, easing: Easing.bezier(0.22, 0.8, 0.24, 1) };
 
 export function Deck({ items, start, box, size, find, onClose }: Props) {
   const t = useT(), c = useTheme(), ins = useInsets(), focused = useIsFocused(), dock = useDock((s) => s.height), [i, setI] = useState(start), [still, setStill] = useState<number | null>(null), [open, setOpen] = useState(false);
-  const z = useSharedValue(c.calm ? 1 : 0), from = useSharedValue(box), y = useSharedValue(start * size.h), list = useRef<FlatList<Item | null>>(null), closing = useRef(false), now = useRef(start);
-  const ready = useCallback(() => setOpen(true), []);
+  const z = useSharedValue(c.calm ? 1 : 0), from = useSharedValue(box), y = useSharedValue(start * size.h), list = useRef<ComponentRef<typeof Animated.ScrollView>>(null), closing = useRef(false), now = useRef(start);
+  const stay = useCallback(() => list.current?.scrollTo({ y: now.current * size.h, animated: false }), [size.h]), stand = useRef(stay), live = useRef(false);
+  const ready = useCallback(() => { stand.current(); live.current = true; setOpen(true); }, []);
   useEffect(() => { if (c.calm) ready(); else z.value = withTiming(1, GO, (ok) => { if (ok) runOnJS(ready)(); }); }, [c.calm, ready, z]);
   // Повернули телефон или сменился размер окна: остаёмся на той же вещи.
-  useEffect(() => { list.current?.scrollToOffset({ offset: now.current * size.h, animated: false }); }, [size.h]);
+  useLayoutEffect(() => { stand.current = stay; stay(); }, [stay]);
 
   const close = useCallback(async () => {
     if (closing.current) return; closing.current = true; setOpen(false); setStill(null);
@@ -44,7 +44,7 @@ export function Deck({ items, start, box, size, find, onClose }: Props) {
 
   // Мир начинает вытекать, только когда человек остановился.
   useEffect(() => { if (!open) return; const w = setTimeout(() => setStill(i), 180); return () => { clearTimeout(w); setStill(null); }; }, [i, open]);
-  const land = useCallback((n: number) => { if (n !== now.current && !closing.current) { now.current = n; setI(n); } }, []);
+  const land = useCallback((n: number) => { if (live.current && n !== now.current && !closing.current) { now.current = n; setI(n); } }, []);
   const scroll = useAnimatedScrollHandler((e) => { y.value = e.contentOffset.y; });
   useAnimatedReaction(() => Math.max(0, Math.min(items.length, Math.round(y.value / size.h))), (n, was) => { if (was !== null && n !== was) runOnJS(land)(n); });
 
@@ -52,24 +52,27 @@ export function Deck({ items, start, box, size, find, onClose }: Props) {
   const inner = useAnimatedStyle(() => ({ transform: [{ scale: (from.value.w + (size.w - from.value.w) * z.value) / size.w }] }));
   const head = useAnimatedStyle(() => ({ opacity: interpolate(z.value, [0.5, 1], [0, 1], Extrapolation.CLAMP), transform: [{ translateY: (1 - z.value) * -50 }] }));
   const pinch = Gesture.Pinch().onUpdate((e) => { if (e.scale < 0.86) runOnJS(close)(); });
-  const jump = (n: number) => list.current?.scrollToOffset({ offset: n * size.h, animated: !c.calm });
+  const jump = (n: number) => list.current?.scrollTo({ y: n * size.h, animated: !c.calm });
   const small = Math.min(size.w * 0.25, (size.h - ins.top - ins.bottom - SIZE.tabs - dock - 76 - 12 - 14 - 232 - 12) / 2); // вещи в конце дня, два ряда над карточкой
   const left = useBody(1, -2.5), right = useBody(2, 6), world = items[still ?? -1]?.thing.author_id;
 
   return (
     <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} pointerEvents="box-none">
       {world && focused ? <Infect author={world} /> : null}
-      <GestureDetector gesture={pinch}>
+      <GestureDetector gesture={pinch} touchAction="pan-y">
         <Animated.View style={[{ position: 'absolute', overflow: 'hidden', backgroundColor: c.back }, clip]}>
           <Animated.View style={[{ width: size.w, height: size.h, transformOrigin: 'top left' }, inner]}>
-            <List ref={list as never} data={[...items, null]} keyExtractor={(x) => x?.thing.id ?? 'end'} accessibilityLabel={t.feed} pagingEnabled showsVerticalScrollIndicator={false} onScroll={scroll} scrollEventThrottle={16} initialScrollIndex={start} getItemLayout={(_, n) => ({ length: size.h, offset: size.h * n, index: n })} initialNumToRender={1} windowSize={3} maxToRenderPerBatch={2} decelerationRate="fast"
-              renderItem={({ item, index }) => (item ? <Post item={item} index={index} y={y} size={size} active={open && index === i} /> : (
+            {/* Страницы стоят на местах всегда, внутри наполнены только соседние. Список, который сам убирает дальние строки, Safari прилипанием уводит на чужую вещь. */}
+            <Animated.ScrollView ref={list} accessibilityLabel={t.feed} pagingEnabled showsVerticalScrollIndicator={false} onScroll={scroll} scrollEventThrottle={16} contentOffset={{ x: 0, y: start * size.h }} decelerationRate="fast">
+              {items.map((item, n) => <View key={item.thing.id} style={{ height: size.h, width: size.w }}>{Math.abs(n - i) < 2 ? <Post item={item} index={n} y={y} size={size} active={open && n === i} /> : null}</View>)}
+              <View key="end" style={{ height: size.h, width: size.w }}>{i < items.length - 1 ? null : (
                 <View style={{ height: size.h, width: size.w, paddingHorizontal: 12, paddingTop: ins.top + 76, paddingBottom: SIZE.tabs + ins.bottom + dock + 12, gap: 14 }}>
                   <Poster name="near" />
                   <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', justifyContent: 'center', gap: 12 }}>{(small < 36 ? [] : items).map((x, n) => <Press key={x.thing.id} label={t.back(x.thing.title)} onPress={() => jump(n)} style={{ width: size.w * 0.2, height: small, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: `${(n % 3 - 1) * 5}deg` }] }}><Veil thing={x.thing} small><ThingArt thing={x.thing} width={size.w * 0.2} max={small} /></Veil></Press>)}</View>
                   <Glass style={{ gap: 10 }}><T look="face">{t.end}</T><T>{t.endText}</T><Gel title={t.near} onPress={() => router.navigate('/near')} /><Clear title={t.put} onPress={() => router.push('/make')} /></Glass>
                 </View>
-              ))} />
+              )}</View>
+            </Animated.ScrollView>
           </Animated.View>
         </Animated.View>
       </GestureDetector>
