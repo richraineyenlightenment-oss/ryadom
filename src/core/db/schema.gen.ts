@@ -99,6 +99,11 @@ export interface Tables {
     appeal_reply: string | null;
     appeal_done_at: string | null;
   };
+  feed_hooks: {
+    owner_id: string;
+    thing_id: string;
+    created_at: string;
+  };
   feed_less: {
     id: string;
     owner_id: string;
@@ -112,11 +117,34 @@ export interface Tables {
     why: string;
     topic_id: string | null;
     current: boolean;
+    cup: string | null;
+    counted: boolean;
+  };
+  feed_prints: {
+    root: string;
+    kind: string;
+    print: string;
+    seconds: number | null;
+  };
+  feed_roots: {
+    thing_id: string;
+    root: string;
+  };
+  feed_scores: {
+    root: string;
+    author_id: string;
+    stage: string;
+    novice: boolean;
+    fans_seen: number;
+    fans_hooked: number;
+    new_seen: number;
+    new_hooked: number;
   };
   feed_tastes: {
     owner_id: string;
     reach: number;
     day: string | null;
+    counted: number;
   };
   held: {
     kind: string;
@@ -310,6 +338,7 @@ export interface Tables {
     live_at: string | null;
     ear: string | null;
     hope: string;
+    stage: string;
   };
   ties: {
     owner_id: string;
@@ -370,9 +399,13 @@ export interface Optional {
   crew_members: 'part' | 'ok' | 'asked_by' | 'created_at';
   crews: 'id' | 'thing_id' | 'created_by' | 'created_at';
   decisions: 'id' | 'about_id' | 'about_name' | 'title' | 'words' | 'until' | 'created_at' | 'appeal_words' | 'appeal_at' | 'appeal_by' | 'appeal_yes' | 'appeal_reply' | 'appeal_done_at';
+  feed_hooks: 'owner_id' | 'created_at';
   feed_less: 'id' | 'owner_id' | 'topic_id' | 'person_id';
-  feed_picks: 'owner_id' | 'place' | 'topic_id' | 'current';
-  feed_tastes: 'owner_id' | 'reach' | 'day';
+  feed_picks: 'owner_id' | 'place' | 'topic_id' | 'current' | 'cup' | 'counted';
+  feed_prints: 'seconds';
+  feed_roots: never;
+  feed_scores: 'stage' | 'novice' | 'fans_seen' | 'fans_hooked' | 'new_seen' | 'new_hooked';
+  feed_tastes: 'owner_id' | 'reach' | 'day' | 'counted';
   held: 'was' | 'created_at';
   marks: 'owner_id' | 'thing_id' | 'created_at';
   meet_people: 'profile_id' | 'created_at';
@@ -393,7 +426,7 @@ export interface Optional {
   thing_labels: never;
   thing_steps: 'id' | 'by_id' | 'sort' | 'kind' | 'body' | 'path' | 'thumb_path' | 'width' | 'height' | 'seconds' | 'bytes' | 'meta' | 'created_at';
   thing_topics: never;
-  things: 'id' | 'author_id' | 'kind' | 'state' | 'want' | 'craft' | 'body' | 'how' | 'tools' | 'question' | 'from_thing_id' | 'poster' | 'created_at' | 'live_at' | 'ear' | 'hope';
+  things: 'id' | 'author_id' | 'kind' | 'state' | 'want' | 'craft' | 'body' | 'how' | 'tools' | 'question' | 'from_thing_id' | 'poster' | 'created_at' | 'live_at' | 'ear' | 'hope' | 'stage';
   ties: 'owner_id' | 'told' | 'created_at';
   topics: 'sort';
   wave_people: 'profile_id' | 'doing' | 'made' | 'photo' | 'came_at';
@@ -453,6 +486,11 @@ export const SCHEMA: { [T in keyof Tables]: { key: (keyof Tables[T] & string)[];
     columns: ['id', 'moderator_id', 'about_id', 'about_name', 'kind', 'target_id', 'title', 'action', 'rule', 'words', 'until', 'created_at', 'appeal_words', 'appeal_at', 'appeal_by', 'appeal_yes', 'appeal_reply', 'appeal_done_at'],
     defaults: { id: 'uuid', about_name: { value: "" }, title: { value: "" }, words: { value: "" }, created_at: 'now' },
   },
+  feed_hooks: {
+    key: ['owner_id', 'thing_id'],
+    columns: ['owner_id', 'thing_id', 'created_at'],
+    defaults: { owner_id: 'me', created_at: 'now' },
+  },
   feed_less: {
     key: ['id'],
     columns: ['id', 'owner_id', 'topic_id', 'person_id'],
@@ -460,13 +498,28 @@ export const SCHEMA: { [T in keyof Tables]: { key: (keyof Tables[T] & string)[];
   },
   feed_picks: {
     key: ['owner_id', 'thing_id'],
-    columns: ['owner_id', 'thing_id', 'place', 'why', 'topic_id', 'current'],
-    defaults: { owner_id: 'me', place: { value: 0 }, current: { value: true } },
+    columns: ['owner_id', 'thing_id', 'place', 'why', 'topic_id', 'current', 'cup', 'counted'],
+    defaults: { owner_id: 'me', place: { value: 0 }, current: { value: true }, counted: { value: false } },
+  },
+  feed_prints: {
+    key: ['root', 'kind', 'print'],
+    columns: ['root', 'kind', 'print', 'seconds'],
+    defaults: {  },
+  },
+  feed_roots: {
+    key: ['thing_id'],
+    columns: ['thing_id', 'root'],
+    defaults: {  },
+  },
+  feed_scores: {
+    key: ['root'],
+    columns: ['root', 'author_id', 'stage', 'novice', 'fans_seen', 'fans_hooked', 'new_seen', 'new_hooked'],
+    defaults: { stage: { value: "new" }, novice: { value: true }, fans_seen: { value: 0 }, fans_hooked: { value: 0 }, new_seen: { value: 0 }, new_hooked: { value: 0 } },
   },
   feed_tastes: {
     key: ['owner_id'],
-    columns: ['owner_id', 'reach', 'day'],
-    defaults: { owner_id: 'me', reach: { value: 1 } },
+    columns: ['owner_id', 'reach', 'day', 'counted'],
+    defaults: { owner_id: 'me', reach: { value: 1 }, counted: { value: 0 } },
   },
   held: {
     key: ['kind', 'target_id'],
@@ -570,8 +623,8 @@ export const SCHEMA: { [T in keyof Tables]: { key: (keyof Tables[T] & string)[];
   },
   things: {
     key: ['id'],
-    columns: ['id', 'author_id', 'kind', 'state', 'want', 'title', 'craft', 'body', 'how', 'tools', 'question', 'from_thing_id', 'poster', 'created_at', 'live_at', 'ear', 'hope'],
-    defaults: { id: 'uuid', author_id: 'me', kind: { value: "work" }, state: { value: "draft" }, want: { value: "show" }, craft: { value: "" }, body: { value: "" }, how: { value: "" }, tools: { value: "" }, question: { value: "" }, created_at: 'now', hope: { value: "any" } },
+    columns: ['id', 'author_id', 'kind', 'state', 'want', 'title', 'craft', 'body', 'how', 'tools', 'question', 'from_thing_id', 'poster', 'created_at', 'live_at', 'ear', 'hope', 'stage'],
+    defaults: { id: 'uuid', author_id: 'me', kind: { value: "work" }, state: { value: "draft" }, want: { value: "show" }, craft: { value: "" }, body: { value: "" }, how: { value: "" }, tools: { value: "" }, question: { value: "" }, created_at: 'now', hope: { value: "any" }, stage: { value: "new" } },
   },
   ties: {
     key: ['owner_id', 'person_id', 'kind'],

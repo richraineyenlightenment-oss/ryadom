@@ -2,6 +2,8 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { files } from '@/core/data/files';
+import { tiny } from './tiny';
+import { lookMeta } from './tone';
 
 export interface Photo { uri: string; type: string; width: number; height: number }
 const BIG = 4000, SMALL = 720, SAFE = ['image/jpeg', 'image/png', 'image/webp'];
@@ -23,3 +25,5 @@ export async function uploadPhoto(p: Photo) {
   const [path, thumb_path] = await Promise.all([files.put('things', { uri: big.uri, type: big.type }), files.put('things', { uri: small.uri, type: small.type })]);
   return { path, thumb_path, width: big.width, height: big.height };
 }
+/** Цвета и отпечаток для meta файла: по цветам ищет «По вайбу», по отпечатку находятся повторы. */
+export const photoMeta = async (p: Photo) => lookMeta(await tiny(p.uri));
