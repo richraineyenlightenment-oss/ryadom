@@ -42,7 +42,7 @@ export function Full({ title, onClose, right, children }: { title: string; onClo
   return (
     <Modal animationType={t.calm || Platform.OS === 'web' ? 'none' : 'fade'} onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <View style={{ flex: 1, alignItems: 'center', backgroundColor: t.back }}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, width: '100%', maxWidth: 500, paddingTop: ins.top + 14, paddingHorizontal: SPACE.m, paddingBottom: ins.bottom + 14, gap: SPACE.m }}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'} style={{ flex: 1, width: '100%', maxWidth: 500, paddingTop: ins.top + 14, paddingHorizontal: SPACE.m, paddingBottom: ins.bottom + 14, gap: SPACE.m }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><IconButton name="close" label={tr.close} onPress={onClose} /><View style={{ flex: 1, alignItems: 'flex-start' }}><T look="lead" numberOfLines={1} color={t.on} style={{ backgroundColor: t.chip, paddingHorizontal: 12, paddingVertical: 6, overflow: 'hidden' }}>{title}</T></View>{right}</View>
           {children}
         </KeyboardAvoidingView>
