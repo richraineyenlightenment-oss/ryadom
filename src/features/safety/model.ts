@@ -2,9 +2,9 @@
 import { words } from '@/core/i18n';
 import type { ReportReason } from '@/core/db/types';
 
-export type Kind = 'thing' | 'person' | 'reply' | 'message' | 'circle' | 'meet' | 'beside';
+export type Kind = 'thing' | 'person' | 'reply' | 'message' | 'circle' | 'meet' | 'beside' | 'credit' | 'step';
 export type Action = 'keep' | 'warn' | 'hide' | 'pause' | 'close';
-export const KINDS: Kind[] = ['thing', 'person', 'reply', 'message', 'circle', 'meet', 'beside'];
+export const KINDS: Kind[] = ['thing', 'person', 'reply', 'message', 'circle', 'meet', 'beside', 'credit', 'step'];
 /** Порядок как в правилах: сначала то, что бывает чаще. */
 export const REASONS: ReportReason[] = ['stolen', 'abuse', 'nude', 'intimate', 'child', 'violence', 'place', 'spam', 'ai', 'harm', 'other'];
 export const urgencyOf = (r: ReportReason) => (['child', 'intimate', 'place', 'harm'].includes(r) ? 1 : ['abuse', 'violence', 'nude'].includes(r) ? 2 : 3);
@@ -19,7 +19,7 @@ export const useReasons = words<Record<ReportReason, string>>({
   ru: { stolen: 'Это чужая работа или не указан автор', abuse: 'Оскорбления, угрозы или травля', nude: 'Нагота или секс без пометки', intimate: 'Интимное фото без согласия', child: 'Опасность для ребёнка', violence: 'Насилие или призыв к нему', place: 'Может выдать военных или чьё-то место', spam: 'Спам или мошенничество', ai: 'Скрыто, что это сделал ИИ', harm: 'Человек может себе навредить', other: 'Другое' },
 });
 export const useKinds = words<Record<Kind, string>>({
-  uk: { thing: 'Річ', person: 'Людина', reply: 'Відповідь', message: 'Повідомлення', circle: 'Коло', meet: 'Зустріч', beside: 'Поруч' },
-  ru: { thing: 'Вещь', person: 'Человек', reply: 'Ответ', message: 'Сообщение', circle: 'Круг', meet: 'Встреча', beside: 'Рядом' },
+  uk: { thing: 'Річ', person: 'Людина', reply: 'Відповідь', message: 'Повідомлення', circle: 'Коло', meet: 'Зустріч', beside: 'Поруч', credit: 'Титри', step: 'Крок шляху' },
+  ru: { thing: 'Вещь', person: 'Человек', reply: 'Ответ', message: 'Сообщение', circle: 'Круг', meet: 'Встреча', beside: 'Рядом', credit: 'Титры', step: 'Шаг пути' },
 });
 export const day = (iso: string, lang: string) => new Date(iso).toLocaleDateString(lang, { day: 'numeric', month: 'long' });

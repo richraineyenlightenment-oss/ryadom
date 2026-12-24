@@ -16,11 +16,11 @@ const useT = words({
 });
 /** Кто автор того, на что жалуются. */
 function useAbout(kind: Kind | undefined, id: string | undefined) {
-  const thing = useRow('things', { id: kind === 'thing' ? id : undefined }).data, reply = useRow('replies', { id: kind === 'reply' ? id : undefined }).data, message = useRow('messages', { id: kind === 'message' ? id : undefined }).data;
-  const who = kind === 'person' || kind === 'beside' ? id : (thing?.author_id ?? reply?.author_id ?? message?.author_id);
+  const thing = useRow('things', { id: kind === 'thing' ? id : undefined }).data, reply = useRow('replies', { id: kind === 'reply' ? id : undefined }).data, credit = useRow('credits', { id: kind === 'credit' ? id : undefined }).data, step = useRow('thing_steps', { id: kind === 'step' ? id : undefined }).data, message = useRow('messages', { id: kind === 'message' ? id : undefined }).data;
+  const who = kind === 'person' || kind === 'beside' ? id : (thing?.author_id ?? reply?.author_id ?? credit?.by_id ?? step?.by_id ?? message?.author_id);
   return useRow('profiles', { id: who }).data ?? null;
 }
-/** /report?kind=thing|person|reply|message|circle|meet|beside&id=… и wave для «рядом». */
+/** /report?kind=thing|person|reply|message|circle|meet|beside|credit|step&id=… и wave для «рядом». */
 export function Report() {
   const p = useLocalSearchParams<{ kind: string; id: string; wave?: string }>(), kind = KINDS.find((k) => k === p.kind), t = useT(), names = useReasons(), theme = useTheme(), me = useMe();
   // Автора запоминаем при открытии: после отправки вещь может спрятаться.

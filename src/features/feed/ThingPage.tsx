@@ -16,8 +16,8 @@ import { Tiles } from './Tile';
 import { useFeedWords, useKeep, useMain, useToday } from './use';
 
 const useT = words({
-  uk: { gone: 'Цієї речі тут немає', goneText: 'Автор її прибрав, або вона ще не вийшла.', more: 'Ще', made: 'Як зʼявилась', tools: 'Чим зроблено', asks: 'Автор питає', look: 'Роздивитися і поставити точку', shelf: 'Показати як річ', hint: 'Натисни на місце, про яке хочеш сказати', step: 'Кроки', stepN: (n: number) => `Крок ${n}`, from: 'Виросло з', grown: 'З цього виросло', draft: 'Чернетка. Її бачиш тільки ти.', entry: 'Ця річ чекає на відповідь.', hidden: 'Річ прихована модератором.' },
-  ru: { gone: 'Этой вещи здесь нет', goneText: 'Автор её убрал, или она ещё не вышла.', more: 'Ещё', made: 'Как появилась', tools: 'Чем сделано', asks: 'Автор спрашивает', look: 'Рассмотреть и поставить точку', shelf: 'Показать как вещь', hint: 'Нажми на место, о котором хочешь сказать', step: 'Шаги', stepN: (n: number) => `Шаг ${n}`, from: 'Выросло из', grown: 'Из этого выросло', draft: 'Черновик. Его видишь только ты.', entry: 'Эта вещь ждёт ответа.', hidden: 'Вещь скрыта модератором.' },
+  uk: { gone: 'Цієї речі тут немає', goneText: 'Автор її прибрав, або вона ще не вийшла.', more: 'Ще', tools: 'Чим зроблено', asks: 'Автор питає', look: 'Роздивитися і поставити точку', shelf: 'Показати як річ', hint: 'Натисни на місце, про яке хочеш сказати', step: 'Кроки', stepN: (n: number) => `Крок ${n}`, from: 'Виросло з', grown: 'З цього виросло', draft: 'Чернетка. Її бачиш тільки ти.', entry: 'Ця річ чекає на відповідь.', hidden: 'Річ прихована модератором.' },
+  ru: { gone: 'Этой вещи здесь нет', goneText: 'Автор её убрал, или она ещё не вышла.', more: 'Ещё', tools: 'Чем сделано', asks: 'Автор спрашивает', look: 'Рассмотреть и поставить точку', shelf: 'Показать как вещь', hint: 'Нажми на место, о котором хочешь сказать', step: 'Шаги', stepN: (n: number) => `Шаг ${n}`, from: 'Выросло из', grown: 'Из этого выросло', draft: 'Черновик. Его видишь только ты.', entry: 'Эта вещь ждёт ответа.', hidden: 'Вещь скрыта модератором.' },
 });
 
 export function ThingPage() {
@@ -48,7 +48,6 @@ function Shown({ thing }: { thing: NonNullable<ReturnType<typeof useRow<'things'
         {mine ? <Clear title={main.title} icon={main.icon} onPress={main.run} /> : <Gel title={main.title} icon={main.icon} busy={main.busy} onPress={main.run} />}
         <TakeMark author={thing.author_id} thing={thing} /><MarkedBy thing={thing} />
         <Slot name="thing.actions" props={{ thing }} />
-        {thing.how ? <View><T look="bold">{t.made}</T><T look="soft">{thing.how}</T></View> : null}
         {thing.tools ? <View><T look="bold">{t.tools}</T><T look="soft">{thing.tools}</T></View> : null}
         {from ? <Line title={from.title} text={t.from} onPress={() => router.push(`/thing/${from.id}`)} /> : null}
         {pick ? <WhyLine pick={pick} thing={thing} /> : null}

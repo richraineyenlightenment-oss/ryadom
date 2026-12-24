@@ -1,5 +1,6 @@
 // Подключает направления: каждое в своём index.ts заполняет места в чужих экранах и подставные функции.
 import './circles';
+import './credits';
 import './feed';
 import './guide';
 import './messenger';

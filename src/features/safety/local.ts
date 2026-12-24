@@ -43,6 +43,8 @@ function target({ rows, me }: LocalTools, kind: Kind, id: string, wave?: string)
   if (kind === 'person') { const p = rows('profiles').find((x) => x.id === id); if (p) { about = id; snap = { title: p.name, handle: p.handle, body: [p.can, p.near, p.focus].filter(Boolean).join(' · ') }; } }
   if (kind === 'reply') { const r = rows('replies').find((x) => x.id === id); if (r) { about = r.author_id; snap = { body: r.body, thing: r.thing_id, title: rows('things').find((t) => t.id === r.thing_id)?.title }; } }
   if (kind === 'message') { const m = rows('messages').find((x) => x.id === id); if (m) { about = m.author_id; snap = { body: m.body, file: m.kind, path: (m.file as { path?: string } | null)?.path, before: rows('messages').filter((x) => x.talk_id === m.talk_id && x.created_at < m.created_at && !x.gone_at).sort((a, b) => (a.created_at < b.created_at ? -1 : 1)).slice(-8).map((x) => ({ by: x.author_id, body: x.body })) }; } }
+  if (kind === 'credit') { const c = rows('credits').find((x) => x.id === id); if (c) { about = c.by_id; snap = { title: rows('things').find((t) => t.id === c.thing_id)?.title, body: c.body, thing: c.thing_id }; } }
+  if (kind === 'step') { const s = rows('thing_steps').find((x) => x.id === id); if (s) { about = s.by_id; snap = { title: rows('things').find((t) => t.id === s.thing_id)?.title, body: s.body, thing: s.thing_id, files: s.path ? [{ path: s.thumb_path ?? s.path, kind: s.kind }] : [] }; } }
   // Круги, встречи и «рядом»: таблицы соседнего направления, читаем по именам.
   const other = (table: string, fit: (r: Record<string, any>) => boolean) => (table in SCHEMA ? (rows(table as Table) as unknown as Record<string, any>[]).find(fit) : undefined);
   if (kind === 'circle') { const c = other('circles', (x) => x.id === id); if (c) snap = { title: c.name || rows('topics').find((t) => t.id === c.topic_id)?.name_uk, body: c.line }; }
@@ -123,15 +125,15 @@ localRpc('my_hold', async (_, tools) => {
 });
 localRpc('my_blocks', (_, { me, rows }) => rows('blocks').filter((b) => b.owner_id === me()).map((b) => ({ id: b.blocked_id, name: rows('profiles').find((p) => p.id === b.blocked_id)?.name ?? '', created_at: b.created_at })));
 const heir = (rows: LocalTools['rows'], t: Row<'things'>) => rows('thing_authors').find((a) => a.thing_id === t.id && a.ok && a.profile_id !== t.author_id && rows('profiles').some((p) => p.id === a.profile_id && p.status === 'member'))?.profile_id;
-localRpc('shared_files', (_, { me, rows }) => rows('things').filter((t) => t.author_id === me() && t.state === 'live' && heir(rows, t)).flatMap((t) => rows('thing_files').filter((f) => f.thing_id === t.id).flatMap((f) => [f.path, ...(f.thumb_path ? [f.thumb_path] : [])])));
+localRpc('shared_files', (_, { me, rows }) => rows('things').filter((t) => t.author_id === me() && t.state === 'live' && heir(rows, t)).flatMap((t) => rows('thing_files').filter((f) => f.thing_id === t.id).flatMap((f) => [f.path, ...(f.thumb_path ? [f.thumb_path] : [])]).concat(rows('thing_steps').filter((s) => s.thing_id === t.id && s.by_id === me()).flatMap((s) => [s.path, s.thumb_path].filter((x) => x !== null)))));
 localRpc('delete_account', async (_, { db, me, rows }) => {
   const id = me();
-  for (const t of rows('things').filter((x) => x.author_id === id && x.state === 'live')) { const next = heir(rows, t); if (next) await db.update('things', { id: t.id }, { author_id: next }); }
+  for (const t of rows('things').filter((x) => x.author_id === id && x.state === 'live')) { const next = heir(rows, t); if (next) { await db.update('things', { id: t.id }, { author_id: next }); await db.remove('thing_authors', { thing_id: t.id, profile_id: next }); await db.update('thing_steps', { thing_id: t.id, by_id: id }, { by_id: next }); } }
   const gone = rows('things').filter((t) => t.author_id === id).map((t) => t.id), tables = Object.keys(SCHEMA) as Table[];
   for (const table of tables) {
     const cols = SCHEMA[table].columns as string[]; if (['reports', 'decisions', 'held'].includes(table)) continue;
     if (cols.includes('thing_id') && !['talks', 'marks'].includes(table) && gone.length) await db.remove(table, { thing_id: { in: gone } } as never);
-    for (const c of ['author_id', 'owner_id', 'profile_id', 'blocked_id', 'from_id']) if (cols.includes(c)) await db.remove(table, { [c]: id } as never);
+    for (const c of ['author_id', 'owner_id', 'profile_id', 'blocked_id', 'from_id', 'by_id', 'about_id']) if (cols.includes(c)) await db.remove(table, { [c]: id } as never);
   }
   for (const table of ['moderators', 'accounts', 'worlds', 'suspensions', 'profiles'] as const) await db.remove(table, { id });
   return null;
