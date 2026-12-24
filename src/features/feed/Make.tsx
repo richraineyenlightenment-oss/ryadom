@@ -1,4 +1,3 @@
-import * as DocumentPicker from 'expo-document-picker';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -10,6 +9,7 @@ import type { NewRow, Row } from '@/core/db/types';
 import { useTheme } from '@/core/design/theme';
 import { words } from '@/core/i18n';
 import { Choice, Clear, Empty, Field, Gel, Glass, IconButton, Loading, Press, Screen, T, Toggle, say, type ThingFile } from '@/core/ui';
+import { pickSound, soundFile, type PickedSound } from '@/features/music';
 import { pickPhotos, uploadPhoto, type Photo } from './photo';
 import { useTopics } from './use';
 
@@ -41,8 +41,8 @@ export function Make() {
 function Form({ old, files, on, kind: first }: { old: Row<'things'> | null; files: ThingFile[]; on: string[]; kind?: Row<'things'>['kind'] }) {
   const t = useT(), topics = useTopics(), from = useRow('things', { id: old?.from_thing_id ?? undefined }).data, live = old?.state === 'live';
   const [v, setV] = useState({ kind: old?.kind ?? first ?? 'work', want: old?.want ?? 'show', title: old?.title ?? '', craft: old?.craft ?? '', body: old?.body ?? '', question: old?.question ?? '', how: old?.how ?? '', tools: old?.tools ?? '' }), set = (p: Partial<typeof v>) => setV((x) => ({ ...x, ...p }));
-  const [tags, setTags] = useState(on), [shots, setShots] = useState<Shot[]>(files.filter((f) => f.kind === 'image').map((row) => ({ key: row.id, label: row.label, row }))), [audio, setAudio] = useState<{ name: string; row?: ThingFile; pick?: DocumentPicker.DocumentPickerAsset } | null>(() => { const row = files.find((f) => f.kind === 'audio'); return row ? { name: row.label, row } : null; });
-  const [look, setLook] = useState<Show | null>((files.find((f) => f.kind === 'image')?.meta as { look?: Show } | undefined)?.look ?? null), [own, setOwn] = useState(!!audio), [more, setMore] = useState(!!(old?.how || old?.tools)), [sure, setSure] = useState(false), saved = useRef(old?.id ?? null), done = useRef(new Set<string>());
+  const [tags, setTags] = useState(on), [shots, setShots] = useState<Shot[]>(files.filter((f) => f.kind === 'image').map((row) => ({ key: row.id, label: row.label, row }))), [tracks, setTracks] = useState(files.filter((f) => f.kind === 'audio')), [fresh, setFresh] = useState<PickedSound | null>(null), audio = tracks.length > 0 || !!fresh;
+  const [look, setLook] = useState<Show | null>((files.find((f) => f.kind === 'image')?.meta as { look?: Show } | undefined)?.look ?? null), [own, setOwn] = useState(audio), [more, setMore] = useState(!!(old?.how || old?.tools)), [sure, setSure] = useState(false), saved = useRef(old?.id ?? null), done = useRef(new Set<string>());
   const ratio = shots[0]?.photo ? shots[0].photo.width / shots[0].photo.height : shots[0]?.row?.width && shots[0].row.height ? shots[0].row.width / shots[0].row.height : 1, show: Show = look ?? (ratio > 0.8 && ratio < 1.25 ? 'print' : 'raw');
   const lack = !v.title.trim() ? t.needTitle : v.kind === 'sound' && !audio ? t.needAudio : v.kind === 'sound' && !own ? t.needOwn : !shots.length && !audio && !v.body.trim() ? t.needBody : null;
 
@@ -56,19 +56,19 @@ function Form({ old, files, on, kind: first }: { old: Row<'things'> | null; file
     const had = (await db.list('thing_topics', { where: { thing_id } })).map((x) => x.topic_id);
     for (const topic_id of had) if (!tags.includes(topic_id)) await db.remove('thing_topics', { thing_id, topic_id });
     for (const topic_id of tags) if (!had.includes(topic_id)) await db.insert('thing_topics', { thing_id, topic_id });
-    for (const f of files) if (f.kind === 'image' ? !shots.some((s) => s.row?.id === f.id) : f.kind === 'audio' && audio?.row?.id !== f.id) { await db.remove('thing_files', { id: f.id }); for (const p of [f.path, f.thumb_path]) if (p) await store.drop('things', p); }
+    for (const f of files) if (f.kind === 'image' ? !shots.some((s) => s.row?.id === f.id) : f.kind === 'audio' && !tracks.some((x) => x.id === f.id)) { await db.remove('thing_files', { id: f.id }); for (const p of [f.path, f.thumb_path]) if (p) await store.drop('things', p); }
     for (const [sort, s] of shots.entries()) {
       const meta = { look: show }, label = s.label.trim();
       if (s.row) await db.update('thing_files', { id: s.row.id }, { sort, label, meta: { ...(s.row.meta as object), ...(look ? meta : {}) } });
       else if (!done.current.has(s.key)) { await db.insert('thing_files', { thing_id, sort, label, meta, ...(await uploadPhoto(s.photo!)) }); done.current.add(s.key); }
     }
-    if (audio?.pick && !done.current.has(audio.pick.uri)) { const a = audio.pick; await db.insert('thing_files', { thing_id, kind: 'audio', sort: 50, label: a.name.replace(/\.[^.]+$/, '').slice(0, 60), bytes: a.size ?? null, meta: { own: true }, path: await store.put('things', { uri: a.uri, name: a.name, type: a.mimeType, bytes: a.size }) }); done.current.add(a.uri); }
+    if (fresh && !done.current.has(fresh.file.uri)) { await soundFile(thing_id, fresh, (fresh.file.name ?? '').replace(/\.[^.]+$/, '').slice(0, 60)); done.current.add(fresh.file.uri); }
     return thing_id;
   };
   const go = useAct(async (out: boolean) => { const id = await persist(); if (out && !live) await db.rpc('publish', { thing: id }); return { id, out }; }, ({ id, out }) => { say(live ? t.saved : out ? t.out : t.kept); if (out || live) { if (live && router.canGoBack()) router.back(); else router.replace(`/thing/${id}`); } else router.replace('/me'); });
   const del = useAct(async () => { for (const f of files) for (const p of [f.path, f.thumb_path]) if (p) await store.drop('things', p); await db.remove('things', { id: old!.id }); }, () => router.replace('/me'));
   const add = useAct(async () => { const list = await pickPhotos(MAX - shots.length); setShots((s) => [...s, ...list.map((photo) => ({ key: photo.uri, label: '', photo }))]); });
-  const sound = useAct(async () => { const r = await DocumentPicker.getDocumentAsync({ type: 'audio/*', copyToCacheDirectory: true }); if (!r.canceled) { setAudio({ name: r.assets[0].name, pick: r.assets[0] }); setOwn(false); } });
+  const sound = useAct(async () => { const x = await pickSound(); if (x) { setFresh(x); setOwn(false); } });
   const wants = [{ id: 'show', name: t.show }, { id: 'look', name: t.ask }, { id: 'together', name: t.together }, { id: 'give', name: t.give }] as const;
 
   return (
@@ -79,7 +79,10 @@ function Form({ old, files, on, kind: first }: { old: Row<'things'> | null; file
       {from ? <Glass><T look="bold">{t.from(from.title)}</T></Glass> : null}
       <Glass style={{ gap: 14 }}>
         <Choice label={t.kind} value={v.kind} options={(['work', 'sound', 'idea', 'meet'] as const).map((id) => ({ id, name: t[id] }))} onChange={(kind) => set({ kind, ...(kind === 'meet' ? { want: 'together' } : {}) })} />
-        {v.kind === 'sound' ? <>{audio ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><T look="bold" numberOfLines={1} style={{ flex: 1 }}>{audio.name}</T><IconButton name="trash" label={t.drop} onPress={() => setAudio(null)} /></View> : <Clear title={t.audio} icon="file" busy={sound.busy} onPress={() => sound.run()} />}{audio ? <Toggle title={t.own} text={t.ownText} value={own} onChange={setOwn} /> : null}</> : null}
+        {v.kind === 'sound' ? <>
+          {[...tracks.map((x) => ({ key: x.id, name: x.label || t.sound, drop: () => setTracks((all) => all.filter((y) => y.id !== x.id)) })), ...(fresh ? [{ key: 'fresh', name: fresh.file.name ?? t.sound, drop: () => setFresh(null) }] : [])].map((x) => <View key={x.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><T look="bold" numberOfLines={1} style={{ flex: 1 }}>{x.name}</T><IconButton name="trash" label={t.drop} onPress={x.drop} /></View>)}
+          {fresh ? null : <Clear title={t.audio} icon="file" busy={sound.busy} onPress={() => sound.run()} />}{audio ? <Toggle title={t.own} text={t.ownText} value={own} onChange={setOwn} /> : null}
+        </> : null}
         {shots.map((s, i) => <View key={s.key} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Thumb shot={s} /><View style={{ flex: 1 }}><Field label={t.step} placeholder={t.stepHint} maxLength={60} value={s.label} onChangeText={(label) => setShots((all) => all.map((x, n) => (n === i ? { ...x, label } : x)))} /></View><IconButton name="trash" label={t.drop} onPress={() => setShots((all) => all.filter((_, n) => n !== i))} /></View>)}
         {shots.length < MAX ? <Clear title={t.photos} icon="image" busy={add.busy} onPress={() => add.run()} /> : null}
         {shots.length && show !== 'cut' ? <View style={{ gap: 6 }}><T look="bold" size={15}>{t.look}</T><Choice label={t.look} value={show} options={(['print', 'leaf', 'raw'] as const).map((id) => ({ id, name: t[id] }))} onChange={setLook} /></View> : null}
